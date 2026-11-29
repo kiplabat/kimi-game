@@ -1,4 +1,4 @@
-# kimi/game reference (v0.4)
+# kimi/game reference (v0.5)
 
 A small game engine: one module script, the same calls in 2D (canvas) and 3D (three.js). Keys, mouse, touch, gamepads, title card, pause, game over, high scores, sound and the report are built in.
 
