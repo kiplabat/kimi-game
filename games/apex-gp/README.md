@@ -1,0 +1,135 @@
+# Apex Grand Prix
+
+A grand prix racing game made with [kimi/game](../../README.md) on three.js. Twenty-two cars on the real
+layouts of the calendar's circuits, whole race weekends (practice, qualifying, sprint weekends, the race),
+pit stops, weather, team radio, a career with a team, and a mode where the computer drives every car and
+you direct the cameras. Everything is made in code and it runs offline.
+
+**The teams, drivers, liveries and sponsors are original.** There are eleven invented teams and twenty-two
+invented drivers on a grid the size of the current one, racing to the current weekend formats and rules.
+The game is not affiliated with Formula 1, the FIA, any team, driver or circuit.
+
+## Play
+
+- In a browser: `npm ci && npm run build` at the repository root, then open `dist/play/apex-gp.html`.
+- Desktop (Windows and Linux): see [Desktop app](#desktop-app).
+- In KimiLM: it is one of the built-in games.
+
+### Modes
+
+| | |
+|---|---|
+| **Career** | Sign for one of the eleven teams and take one of its two cars. A 22-round season with both championships, saved between sessions. |
+| **Race weekend** | One circuit, the whole weekend. Sprint weekends: practice, sprint qualifying, the sprint, qualifying, the race. Others: three practice sessions, qualifying, the race. |
+| **Quick race** | Straight to the grid: choose the circuit, the car, the distance, the weather and where you start. |
+| **Time trial** | The track to yourself. |
+| **Watch a race** | The computer drives all 22 cars. Follow any car, cut between cameras, listen to its radio, run the race at up to 8×. |
+
+Any session can be simulated instead of driven, and practice can be skipped.
+
+### Controls
+
+| Keyboard | Gamepad | |
+|---|---|---|
+| W / ↑ | RT | throttle |
+| S / ↓ | LT | brake (hold at a standstill to reverse) |
+| A D / ← → | left stick | steer |
+| Shift | A | deploy the battery (boost) |
+| Q | X | ask for a pit stop (or cancel it) |
+| T | Y | choose the tyres for the stop |
+| C | RB | next camera |
+| B | LB | look behind |
+| R | | back on the track |
+| Enter | B | leave the garage · confirm |
+| Tab, [ ] | | watch another car (when watching) |
+| + − | | faster, slower (when watching) |
+| H | | hide or show the timing |
+| Esc / P | Start | pause |
+
+Driving aids (Settings): steering help (off, light, strong), braking help, the racing line on the road,
+a pit lane assistant that drives the car from the pit entry to the pit exit, traction control and
+anti-lock brakes. Four levels of opponent.
+
+## What is in it
+
+- **Circuits:** the 24 venues of the 2026 calendar as first announced. Two of them were cancelled that
+  year; they are left out of a career season (22 rounds) and can be driven on their own. Six are sprint
+  weekends. The centre lines are the real layouts, from open map data (see [Credits](#credits)), and each
+  lap is within about half a percent of the official length.
+- **The rules as they are now:** qualifying in three parts with six cars out in each of the first two;
+  sprint qualifying on mediums, mediums and softs; points to the top ten (top eight in a sprint); two
+  dry compounds in a dry race; a pit lane speed limit; track limits (three warnings, then five seconds);
+  jump starts; blue and yellow flags. The wings open on the marked straights for everyone (straight
+  mode), and a car within a second of the one ahead at the line gets overtake mode: more electrical
+  power for longer on the next lap.
+- **The car:** downforce that grows with speed, a friction circle shared by braking and cornering,
+  power-limited acceleration, a battery to deploy and harvest, slipstream, five tyre compounds that warm
+  and wear, fuel weight, damage. The computer's drivers use the same car model.
+- **The race:** five red lights and a random hold, strategies that differ from car to car, pit stops with
+  a crew of twelve (jacks, four wheel guns, tyres off and on, a stop light), double stacking, rain that
+  arrives and passes with intermediates and wets, retirements and yellow flags, a classification with
+  penalties applied.
+- **Team radio:** an engineer who gives the gaps, calls the stops, warns about tyres, weather, flags and
+  blue flags, and a driver who answers. Subtitles always; spoken by the system's speech voice where the
+  browser has one.
+- **Cameras:** chase (near and far), on board, cockpit, nose, front wing, trackside television cameras
+  that follow and zoom, a helicopter, an orbit, and a look behind.
+- **The podium:** the top three on the steps in their team's overalls, trophies, the spray, confetti,
+  the winning team below, an original fanfare.
+
+## What it is not
+
+- The scenery captures each place's character: the kind of country, the time of day, night races under
+  floodlights, harbours, city blocks, a few generic landmark shapes. It is **not** a survey: buildings,
+  stands and trees are not where the real ones are.
+- Elevation is approximate. It comes from a few key points per lap, not from measured data.
+- Kerbs, run-off and walls are placed by rule from the layout (tight walls on the street circuits, gravel
+  or asphalt run-off elsewhere), not copied from the real circuits. Pit lanes are placed beside the
+  start straight.
+- There is no safety car, no red flag and no formation lap.
+- Lap times: the computer's best race laps are within a few percent of real qualifying laps on most
+  circuits (see the tests), not a match for them.
+
+## Code
+
+About 4,300 lines. The simulation has no three.js and no DOM, so whole sessions run in node.
+
+| | |
+|---|---|
+| `src/data/circuits.gen.js` | The centre lines, generated by `tools/circuits.mjs` (10 m samples, scaled to the official length) |
+| `src/data/circuits.js` | Laps, time of day, sprint weekends, elevation points, banking, theme, water and landmarks per circuit |
+| `src/data/teams.js` | The eleven teams and twenty-two drivers |
+| `src/sim/track.js` | A circuit as numbers: heights, banking, walls and run-off, the pit lane, the grid, the racing line (minimum curvature) |
+| `src/sim/car.js` | The car, tyres and collisions |
+| `src/sim/ai.js` | The speed profile and the computer's drivers |
+| `src/sim/session.js` | Practice, qualifying, sprint qualifying, sprint and race: timing, pit stops, weather, flags, penalties, results |
+| `src/sim/season.js` | Weekend formats, the calendar, a career, standings |
+| `src/sim/radio.js` | Team radio from the session's events |
+| `src/view/` | Meshes for the circuit and its scenery, the cars and liveries, people (crews, podium), cameras, HUD, menus, sound, sky and the frame |
+| `src/main.js` | The game: sessions, driving, menus |
+
+```sh
+npm test                              # includes test/apex-gp.test.mjs: all 24 circuits, races, pit stops, qualifying, rain
+node games/apex-gp/tools/circuits.mjs path/to/f1-circuits.geojson   # regenerate the centre lines
+```
+
+Useful addresses for looking at things: `apex-gp.html?watch&circuit=monaco&laps=5`,
+`?race&circuit=spa&laps=3&wet=wet`, `?quali&circuit=suzuka`.
+
+## Desktop app
+
+```sh
+npm ci && npm run build           # at the repository root
+cd games/apex-gp/desktop
+npm install && npm run dist       # dist/: an installer and a zip (Windows), an AppImage and a tar.gz (Linux)
+```
+
+The workflow **Apex Grand Prix desktop** builds both and publishes them as the release `apex-gp-v<version>`
+(run it from Actions, or push that tag). On KimiOS, Fedora Silverblue or anywhere without FUSE:
+
+    sh install-linux.sh apex-gp-0.1.0-linux-x64.tar.gz
+
+## Credits
+
+- Circuit centre lines: [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits), © Tomislav Bacinger, MIT licence.
+- [three.js](https://threejs.org), MIT licence.
