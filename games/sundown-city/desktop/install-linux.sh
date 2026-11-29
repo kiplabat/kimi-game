@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs Sundown City for this user from the Linux .tar.gz (no root, no FUSE needed: works on
 # KimiOS, Fedora Silverblue and other immutable systems). Usage:
-#   sh install-linux.sh sundown-city-0.2.0-linux-x64.tar.gz
+#   sh install-linux.sh sundown-city-0.3.0-linux-x64.tar.gz
 # Remove it again with: sh install-linux.sh --remove
 set -e
 DEST="$HOME/.local/share/sundown-city"

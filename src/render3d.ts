@@ -436,6 +436,8 @@ export class Render3D implements Renderer {
   private timer: any = null;
   private queries: any[] = [];
   private lastDraw = 0;
+  /** Whether this browser could draw with WebGPU (checked once; the engine draws with WebGL 2 today). */
+  webgpu: "unknown" | "yes" | "no" = "unknown";
   /** Entities with a mesh are hidden beyond this distance from the camera (0: never). Per entity: { cull: m }. */
   cullDistance = 0;
   private modeCam: any = { kind: "topdown", e: null, height: 22, distance: 14, lerp: 5, lead: 0.35 };
@@ -485,6 +487,9 @@ export class Render3D implements Renderer {
     this.quality = q === "low" ? 0 : q === "medium" ? 1 : q === "high" ? 3 : cores >= 8 ? 3 : 2;
     this.qualityMax = q === "auto" ? 3 : this.quality;
     this.makeLadder();
+    const nav: any = typeof navigator !== "undefined" ? navigator : null;
+    if (nav?.gpu?.requestAdapter) nav.gpu.requestAdapter().then((a: any) => { this.webgpu = a ? "yes" : "no"; }, () => { this.webgpu = "no"; });
+    else this.webgpu = "no";
     this.step = this.ladder.findIndex(([lq]) => lq <= this.quality);
     this.applyQuality();
     // the budget this machine settled on last time (measured once, kept)
@@ -817,7 +822,9 @@ export class Render3D implements Renderer {
     if (sm.enabled) {
       sm.autoUpdate = false;
       const every = this.shadowN || (this.quality >= 2 ? 1 : 2);
-      if (++this.shadowFrame >= every) { this.shadowFrame = 0; sm.needsUpdate = true; this.shadowCount++; }
+      // Infinity: a cached shadow map, redrawn only when the game calls refreshShadows()
+      if (every !== Infinity && ++this.shadowFrame >= every) { this.shadowFrame = 0; sm.needsUpdate = true; }
+      if (sm.needsUpdate) this.shadowCount++;
       const now = performance.now();
       if (now - this.shadowAt > 1000) { this.shadowRate = this.shadowCount; this.shadowCount = 0; this.shadowAt = now; }
     } else this.shadowRate = 0;
@@ -869,10 +876,14 @@ export class Render3D implements Renderer {
     this.inst.push(i);
     return i;
   }
+  /** A picture as a texture (sRGB, mipmapped): a file in the game's folder, or a URL from media.image(). */
+  texture(url: string): Promise<THREE.Texture> {
+    return new THREE.TextureLoader().loadAsync(url).then((t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
+  }
   /** Merge static meshes under root into one mesh per material per ground cell. */
   bake(root: THREE.Object3D, opts?: BakeOpts) { return bake(root, opts); }
   /** Redraw the sun's shadows every n frames (1 = always; 0 = by quality). Call refreshShadows() after a big change. */
-  shadowEvery(n: number) { this.shadowN = Math.max(0, Math.round(n)); }
+  shadowEvery(n: number) { this.shadowN = n === Infinity ? Infinity : Math.max(0, Math.round(n)); }
   refreshShadows() { this.renderer.shadowMap.needsUpdate = true; }
   /** fn(scale) now and whenever the resolution scale changes (0.5..1). For your own pipeline. */
   onScale(fn: (s: number) => void) { this.scaleFns.push(fn); fn(this.scale); }
@@ -934,6 +945,7 @@ export class Render3D implements Renderer {
       shadows: this.renderer.shadowMap.enabled,
       shadowsPerSec: this.shadowRate,
       submitMs: +this.submitMs.toFixed(1),
+      webgpu: this.webgpu,
       gpuMs: this.gpuMs < 0 ? null : +this.gpuMs.toFixed(1),
       culled: this.culledEntities,
       instances: this.inst.reduce((a, i) => a + i.visible, 0) + "/" + this.inst.reduce((a, i) => a + i.count, 0),

@@ -34,6 +34,28 @@ for (const name of readdirSync(join(root, "examples"))) {
     `<body><script type="module">${banner}\n${js}</script></body></html>\n`);
   console.log("dist/play/" + name + ".html", (js.length / 1024).toFixed(0) + " KB");
 }
+// templates (templates/<kind>/game.js): a page each to try them (dist/play/template-<kind>.html), and the
+// unbundled source as a KimiLM-ready index.html (dist/templates/<kind>.html, kimi/game from the import map)
+if (existsSync(join(root, "templates"))) {
+  mkdirSync(join(root, "dist/templates"), { recursive: true });
+  const list = [];
+  for (const name of readdirSync(join(root, "templates"))) {
+    const entry = join(root, "templates", name, "game.js");
+    if (!existsSync(entry)) continue;
+    const src = readFileSync(entry, "utf8");
+    const out = await esbuild.build({ entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [kimiAlias], logLevel: "warning" });
+    const title = (src.match(/title: "([^"]+)"/) ?? [, name])[1];
+    const head = `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">` +
+      `<title>${title}</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}</style></head><body>`;
+    writeFileSync(join(root, "dist/play", "template-" + name + ".html"), `${head}<script type="module">${banner}\n${out.outputFiles[0].text.replace(/<\/script/gi, "<\\/script")}</script></body></html>\n`);
+    writeFileSync(join(root, "dist/templates", name + ".html"), `${head}\n<script type="module">\n${src.replace(/<\/script/gi, "<\\/script")}</script>\n</body></html>\n`);
+    const about = (src.match(/^\/\/ TEMPLATE: [^—]+— ([^\n]+(?:\n\/\/ [^\n]+)*)/m) ?? [, ""])[1].replace(/\n\/\/ /g, " ");
+    const dims = /mode: "3d"/.test(src) ? "3D" : "2D";
+    list.push({ kind: name, title, dims, about, lines: src.split("\n").length });
+  }
+  writeFileSync(join(root, "dist/templates/index.json"), JSON.stringify(list, null, 1) + "\n");
+  console.log("dist/templates/", list.length, "templates");
+}
 // full games (games/<name>/src/main.js) → dist/play/<name>.html, plus games/<name>/build/ (index.html + game.js)
 // for the desktop app and the KimiLM app, all offline: three.js, its addons and the engine are bundled in.
 if (existsSync(join(root, "games"))) {

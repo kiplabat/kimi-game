@@ -10,7 +10,7 @@ import { Render2D, type Renderer, type Bounds } from "./renderer";
 import { Render3D } from "./render3d";
 import { addHighScore, highScores } from "./storage";
 
-export const VERSION = "0.3.0";
+export const VERSION = "0.4.0";
 const STEP = 1 / 60;
 
 export interface GameOpts {
@@ -315,6 +315,8 @@ export class Game {
           /** Redraw shadows every n frames (0: by quality); refreshShadows() after a big change. */
           shadowEvery: (n: number) => r.shadowEvery(n),
           refreshShadows: () => r.refreshShadows(),
+          /** Load a picture as a texture (a file, or a URL from media.image()). */
+          texture: (url: string) => r.texture(url),
           /** fn(scale 0.5..1) now and when the adaptive resolution changes (for your own pipeline). */
           onScale: (fn: (s: number) => void) => r.onScale(fn),
           get scale() { return r.renderScale; },
@@ -484,7 +486,7 @@ function formatReport(r: ReturnType<Game["report"]>) {
   return [
     `${r.engine}  ${r.mode}  ${r.state}`,
     `scene ${r.scene}  t=${r.sceneTime}s  ×${r.timeScale}`,
-    `fps ${r.fps}  frame ${r.frameMs}ms  step ${r.stepMs}ms` + ((r.render as any).submitMs !== undefined ? `\ndraw (cpu) ${(r.render as any).submitMs}ms  gpu ${(r.render as any).gpuMs ?? "n/a"}${(r.render as any).gpuMs !== null ? "ms" : ""}` : ""),
+    `fps ${r.fps}  frame ${r.frameMs}ms  step ${r.stepMs}ms` + ((r.render as any).submitMs !== undefined ? `\ndraw (cpu) ${(r.render as any).submitMs}ms  gpu ${(r.render as any).gpuMs ?? "n/a"}${(r.render as any).gpuMs !== null ? "ms" : ""}  webgpu ${(r.render as any).webgpu}` : ""),
     rd.renderer + (rd.quality !== undefined ? `  q${rd.quality} ×${rd.scale}${rd.bloom ? " bloom" : ""}${rd.shadows ? ` shadows ${rd.shadowsPerSec}/s` : ""}` : ""),
     rd.drawCalls !== undefined ? `draw calls ${rd.drawCalls}  tris ${rd.triangles}` : "",
     rd.instances !== undefined ? `instances ${rd.instances}  culled ${rd.culled}` : "",

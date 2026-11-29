@@ -95,6 +95,20 @@ export class SkySystem {
     this.update(0, new THREE.Vector3());
   }
 
+  /**
+   * Cached shadows (Low and Medium): the sun's map holds only what stands still and is redrawn when the
+   * player has moved 12 m, the sun has moved about half a degree, or 4 s have passed. Cars and people
+   * keep their contact shadows. High and up redraw every frame and include everything.
+   */
+  setCached(on, refresh) {
+    this.cached = on;
+    this.refresh = refresh;
+    this.lastFocus = null;
+    const L = this.sun.shadow.camera.layers;
+    L.set(0);
+    if (!on) L.enable(1);
+  }
+
   setShadowSize(s) {
     const sc = this.sun.shadow.camera;
     sc.left = sc.bottom = -s; sc.right = sc.top = s;
@@ -132,8 +146,19 @@ export class SkySystem {
 
     // the light that casts shadows: the sun by day, the moon by night
     const light = sunUp ? this.sunDir : new THREE.Vector3(-this.sunDir.x, -this.sunDir.y, 0.2).normalize();
-    this.sun.position.copy(focus).addScaledVector(light, 200);
-    this.sun.target.position.copy(focus);
+    this.shadowAge = (this.shadowAge ?? 0) + dt;
+    const due = !this.cached || !this.lastFocus || this.lastFocus.distanceToSquared(focus) > 144 ||
+      this.lastLight.angleTo(light) > 0.009 || this.shadowAge > 4;
+    if (due) {
+      this.sun.position.copy(focus).addScaledVector(light, 200);
+      this.sun.target.position.copy(focus);
+      if (this.cached) {
+        (this.lastFocus ??= new THREE.Vector3()).copy(focus);
+        (this.lastLight ??= new THREE.Vector3()).copy(light);
+        this.shadowAge = 0;
+        this.refresh?.();
+      }
+    }
     const low = THREE.MathUtils.smoothstep(elev, 0.0, 0.35);
     const warm = new THREE.Color(1.0, 0.55 + 0.4 * low, 0.32 + 0.6 * low);
     if (sunUp) { this.sun.color.copy(warm); this.sun.intensity = 0.25 + 4.1 * THREE.MathUtils.smoothstep(elev, -0.05, 0.25); }

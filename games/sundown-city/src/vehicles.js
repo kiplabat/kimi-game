@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { DYNAMIC } from "./characters.js";
 import { N, roadCentre, LANE, HALF } from "./layout.js";
 import { M, liveryTexture } from "./materials.js";
 import { Person, civilianLook } from "./characters.js";
@@ -186,6 +187,7 @@ function buildMesh(type, paint, i) {
     for (const [x, z, f] of [[ax, wz, true], [ax, -wz, true], [-ax, wz, false], [-ax, -wz, false]]) { const w = wheel(r, big ? 0.3 : 0.24, x, z, f); add(w.g); wheels.push(w); }
   }
   const merged = mergeVehicle(body, p);
+  root.traverse((o) => o.layers.set(DYNAMIC));
   return { root, body, wheels, bar: !!bar, merged };
 }
 
@@ -456,6 +458,7 @@ export class Vehicles {
     for (const im of [this.tires, this.rims]) {
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       im.frustumCulled = false; im.count = 0; im.receiveShadow = true;
+      im.layers.set(DYNAMIC);
       ctx.g.three.scene.add(im);
     }
     this.tires.castShadow = true;

@@ -72,6 +72,19 @@ Every level has:
 
 From Medium up, every window has a room behind it. This is interior mapping: the view ray is cast into a box behind the glass, so there are no extra triangles.
 
+### 0.3
+- **Cached shadows at Low and Medium:**
+  - The sun's shadow map holds only what stands still. It is redrawn when you have moved 12 m, when the sun has moved about half a degree, or every 4 s.
+  - Cars, people and guns are on their own layer and keep their contact shadows.
+  - High and Ultra still redraw every frame with everything in the map.
+- **Distant detail:** railings, shutters, counters and kiosks are not drawn past 160–200 m.
+- **Benchmark:** open the game with `?bench` (desktop app: `sundown-city --bench`). It visits the same views at every quality level and shows a table to copy: ms per frame, GPU ms, CPU draw ms, draw calls and triangles.
+- **In KimiLM, with your image and music models:**
+  - the billboards get pictures made for the city;
+  - the car radio plays a track made for it.
+  
+  KimiLM asks you once and keeps what it makes. Without the models, the code-made adverts stay and the radio plays the engine's own music.
+
 ### Performance (0.2)
 
 The work went into drawing less:
@@ -91,7 +104,7 @@ Against 0.1 at the same spot: 55–65 % fewer draw calls and 70–85 % fewer tri
   - **Linux:** run the `.AppImage`.
   - **KimiOS, Fedora Silverblue or anywhere without FUSE:** download the `.tar.gz` and `install-linux.sh`, then run:
     ```sh
-    sh install-linux.sh sundown-city-0.2.0-linux-x64.tar.gz
+    sh install-linux.sh sundown-city-0.3.0-linux-x64.tar.gz
     ```
     This puts the game in your apps menu. `sh install-linux.sh --remove` uninstalls it.
 - **In a browser:** open `dist/play/sundown-city.html`. It is one file with nothing to install.
