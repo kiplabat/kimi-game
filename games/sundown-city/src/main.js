@@ -228,12 +228,15 @@ function wire(ctx) {
   document.addEventListener("pointerlockchange", () => {
     if (!document.pointerLockElement && g.state === "play" && !ctx.inMenu && !inp.isTouch) g.pause();
   });
-  g.root.addEventListener("click", () => { if (!ctx.inMenu && g.state === "play" && !inp.freeLook) inp.lockPointer(); });
-  // some embedded viewers refuse pointer lock: look with plain mouse movement instead
+  // Capture the mouse on every press while playing: a capture asked for after loading can be refused
+  // (the click that started the game is too old by then), so the first press in the game takes it.
+  const capture = () => { if (!ctx.inMenu && g.state === "play" && !inp.locked) inp.lockPointer(); };
+  g.root.addEventListener("mousedown", capture);
+  let told = false;
   document.addEventListener("pointerlockerror", () => {
-    if (inp.freeLook) return;
-    inp.freeLook = true;
-    hud.killFeed("mouse look without capture: keep the cursor inside the window", "#bfe3ff");
+    if (told) return;
+    told = true;
+    hud.killFeed("click once to capture the mouse", "#bfe3ff");
   });
 }
 

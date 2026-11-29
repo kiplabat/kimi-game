@@ -53,6 +53,8 @@ The city, its brands and its gang are fictional.
 | Esc | Start | pause · settings |
 | F3 | | engine report |
 
+The mouse is captured by the game, so you can turn as far as you like in any direction. If the browser has not captured it yet (it shows "click once to capture the mouse"), click once in the game; until then the view also turns while the cursor rests near an edge.
+
 ### Graphics
 
 Quality is set automatically. While you play it moves down a ladder that lowers the resolution (to 50 % at the least) before it drops effects. It remembers where your machine settled for the next start. You can also choose it in Settings:
@@ -104,7 +106,7 @@ Against 0.1 at the same spot: 55–65 % fewer draw calls and 70–85 % fewer tri
   - **Linux:** run the `.AppImage`.
   - **KimiOS, Fedora Silverblue or anywhere without FUSE:** download the `.tar.gz` and `install-linux.sh`, then run:
     ```sh
-    sh install-linux.sh sundown-city-0.3.0-linux-x64.tar.gz
+    sh install-linux.sh sundown-city-0.3.1-linux-x64.tar.gz
     ```
     This puts the game in your apps menu. `sh install-linux.sh --remove` uninstalls it.
 - **In a browser:** open `dist/play/sundown-city.html`. It is one file with nothing to install.
