@@ -78,7 +78,7 @@ From Medium up, every window has a room behind it. This is interior mapping: the
   - Cars, people and guns are on their own layer and keep their contact shadows.
   - High and Ultra still redraw every frame with everything in the map.
 - **Distant detail:** railings, shutters, counters and kiosks are not drawn past 160–200 m.
-- **Benchmark:** open the game with `?bench`. It visits the same views at every quality level and shows a table to copy: ms per frame, GPU ms, CPU draw ms, draw calls and triangles.
+- **Benchmark:** open the game with `?bench` (desktop app: `sundown-city --bench`). It visits the same views at every quality level and shows a table to copy: ms per frame, GPU ms, CPU draw ms, draw calls and triangles.
 - **In KimiLM, with your image and music models:**
   - the billboards get pictures made for the city;
   - the car radio plays a track made for it.

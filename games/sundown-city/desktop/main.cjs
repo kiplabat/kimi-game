@@ -25,7 +25,8 @@ function create() {
   });
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.loadFile(path.join(__dirname, "app", "index.html"));
+  // --bench runs the benchmark (the same views at every quality level, a table to copy)
+  win.loadFile(path.join(__dirname, "app", "index.html"), process.argv.includes("--bench") ? { search: "bench" } : {});
 }
 
 app.whenReady().then(() => {
