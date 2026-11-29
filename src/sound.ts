@@ -169,6 +169,31 @@ function startMusic(opts: { style?: "drive" | "calm" | "tense"; bpm?: number; in
   return m;
 }
 
+/** A recorded track (a file, or music made by the person's music model): loops on the music bus. */
+export interface Track { stop(): void; volume(v: number): Track; readonly playing: boolean }
+function playTrack(url: string, opts: { volume?: number; loop?: boolean } = {}): Promise<Track | null> {
+  const c = ac();
+  if (!c) return Promise.resolve(null);
+  return fetch(url).then((r) => r.arrayBuffer()).then((buf) => c.decodeAudioData(buf)).then((data) => {
+    current?.stop();
+    const src = c.createBufferSource();
+    src.buffer = data;
+    src.loop = opts.loop !== false;
+    const gain = c.createGain();
+    gain.gain.value = opts.volume ?? 0.8;
+    src.connect(gain).connect(musicBus);
+    src.start();
+    let playing = true;
+    src.onended = () => { playing = false; };
+    const t: Track = {
+      stop() { if (playing) { playing = false; try { src.stop(); } catch { /* already */ } } },
+      volume(v: number) { gain.gain.value = Math.max(0, v); return t; },
+      get playing() { return playing; },
+    };
+    return t;
+  }).catch(() => null);
+}
+
 /** Effects: sound.shoot(), sound.hit(), sound.coin(), … Music: sound.music({style}). */
 export const sound = {
   unlock() {
@@ -192,6 +217,8 @@ export const sound = {
     musicFilter.frequency.setTargetAtTime(f, ctx.currentTime, 0.08);
   },
   music: startMusic,
+  /** Play a recorded track (URL), looping by default; resolves null if it cannot be played. */
+  track: playTrack,
   stopMusic() { current?.stop(); },
 
   shoot() { if (throttle("shoot", 45)) tone(vary(920), 380, 0.09, "square", 0.08); },

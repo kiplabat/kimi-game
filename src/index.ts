@@ -19,6 +19,7 @@ export { overlap, raycast, raycast3, type Ray3Hit } from "./physics";
 export { addHighScore, highScores, load, save } from "./storage";
 export { KITS, PRESETS } from "./render3d";
 export { Instances, bake } from "./big";
+export { media } from "./media";
 export { SHAPES_2D } from "./renderer";
 
 const SHAPES = [

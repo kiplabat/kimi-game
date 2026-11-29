@@ -82,6 +82,21 @@ Rendering a city on a laptop's integrated GPU is about drawing less, less often,
 - **Paused games** redraw five times a second instead of every frame.
 - **The report** shows CPU draw time, GPU time (where the browser exposes timer queries), the resolution scale, shadow redraws per second, instances drawn out of the total, and culled entities. Frame time is no longer clamped at 100 ms, so a slow machine shows its real numbers.
 
+## 0.4: templates, generated media, cached shadows
+
+- **Templates** (`templates/<kind>/game.js`): a whole working game of each common kind, in 50–90 lines on the engine:
+  - `paddle`, `shooter`, `platformer`, `racer` (3D), `maze` (A*), `board` (minimax), `tower` (tower defence), `sports` and `arena3d` (3D);
+  - each is built to `dist/play/template-<kind>.html` to try;
+  - each is also built to `dist/templates/<kind>.html`, a KimiLM-ready page;
+  - `dist/templates/index.json` lists them.
+  
+  A model that starts from the closest template only changes what was asked, so it writes a game several times faster than one it starts from nothing. KimiLM's App builder starts every new game this way.
+- **`media`** (scope G3):
+  - Inside KimiLM, `media.image(prompt)` and `media.music(prompt)` use the person's own image and music models; anywhere else they resolve null, and the game keeps its code-made look.
+  - `g.three.texture(url)` and `sound.track(url)` load the results.
+- **Cached shadows:** `g.three.shadowEvery(Infinity)` plus `refreshShadows()`. The sun's map is redrawn only when the game asks.
+- **WebGPU probe:** the report says whether the browser could draw with WebGPU. The engine still draws with WebGL 2 everywhere.
+
 ## Build and test
 
 ```sh
@@ -89,6 +104,7 @@ npm install
 npm run build     # dist/kimi-game.js (three external), .min.js, dist/play/*.html
 npm run check     # TypeScript
 npm test          # physics, AI, scene, instance-culling and bake tests (node, no browser)
+# templates: open dist/play/template-<kind>.html
 npm run serve     # then open http://localhost:8080/examples/star-arena/
 ```
 

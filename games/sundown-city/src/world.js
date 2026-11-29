@@ -184,19 +184,34 @@ export class World {
     for (const m of this.b.meshes(mats)) three.add(m);
     three.add(this.statics);
     this.baked = this.g.three.bake(this.statics, { cell: CELL });
+    // detail (railings, shutters, counters, kiosks, signs) is not drawn far away: a coarse HLOD
+    const DETAIL = new Set(["metal", "darkMetal", "wood", "tile", "lamp", "ceilLamp", "corrugated"]);
+    this.detail = [...three.children.filter((m) => m.isMesh && DETAIL.has(m.name)), ...this.baked.meshes.filter((m) => m.material.userData.detail)];
+    this.detailFar = 160;
     this.buildNav();
     this.cityMap = bakeCityMap(this);
   }
 
+  /** Hide detail meshes whose cell is farther than detailFar (called every frame; about a hundred checks). */
+  cullDetail(cam) {
+    const p = cam.position, far = this.detailFar;
+    for (const m of this.detail) {
+      const s = m.geometry.boundingSphere;
+      const d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius;
+      m.visible = d < far;
+    }
+  }
+
   /** How far each kind of thing is drawn: called when the view distance changes with quality. */
   setView(view) {
+    this.detailFar = Math.min(200, view * 0.6);
     for (const i of Object.values(this.inst)) i.setView(view);
     for (const i of Object.values(this.props)) i.setView(view);
   }
 
   /** An instanced prop kind, made once (mat may be a function so it is only built the first time). */
   prop(name, make, mat, opts = {}) {
-    if (!this.props[name]) this.props[name] = new Instancer(this.g, make(), typeof mat === "function" ? mat() : mat, { farK: 0.6, ...opts });
+    if (!this.props[name]) this.props[name] = new Instancer(this.g, make(), typeof mat === "function" ? mat() : mat, { farK: 0.6, near: 75, ...opts });
     return this.props[name];
   }
 
@@ -231,6 +246,8 @@ export class World {
     const frame = new THREE.Group();
     const panel = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), new THREE.MeshStandardMaterial({ map: adTexture(ad), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.5 }));
     panel.material.emissiveMap = panel.material.map;
+    panel.name = "billboard";
+    ((this.adMats ??= {})[ad] ??= []).push(panel.material);
     panel.material.userData.night = 0.9;
     this.sky.lamps.push(panel.material);
     panel.position.set(0, 4.5, 0);
@@ -384,7 +401,7 @@ export class World {
     const g = new THREE.Group();
     const counter = new THREE.Mesh(new THREE.BoxGeometry(3, 1.05, 1.4), M.wood());
     counter.position.y = 0.52;
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.06, 2.6), mat("kioskRoof" + color, () => new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.6 })));
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.06, 2.6), mat("kioskRoof" + color, () => { const k = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.6 }); k.userData.detail = true; return k; }));
     roof.position.set(0, 2.5, 0.2); roof.rotation.x = 0.15;
     g.add(counter, roof);
     for (const px of [-1.6, 1.6]) for (const pz of [-0.9, 1.2]) {
@@ -394,7 +411,7 @@ export class World {
     // goods on the counter
     for (let k = 0; k < 6; k++) {
       const hue = Math.floor(hash2(x + k, z) * 8) / 8;
-      const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 0.3), mat("goods" + hue, () => new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(hue, 0.7, 0.5), roughness: 0.6 })));
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.25, 0.3), mat("goods" + hue, () => { const k = new THREE.MeshStandardMaterial({ color: new THREE.Color().setHSL(hue, 0.7, 0.5), roughness: 0.6 }); k.userData.detail = true; return k; }));
       box.position.set(-1.2 + k * 0.48, 1.18, -0.2); g.add(box);
     }
     g.position.set(x, 0, z); g.rotation.y = rot;

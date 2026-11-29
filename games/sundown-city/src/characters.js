@@ -140,6 +140,9 @@ function piece(geo, mat, x, y, z, rz = 0) { const m = new THREE.Mesh(geo, mat); 
 const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d);
 const cyl = (r, l) => { const g = new THREE.CylinderGeometry(r, r, l, 10); g.rotateZ(Math.PI / 2); return g; };
 
+/** The layer of things that move (people, cars, guns): the camera sees it; the sun's shadow map only at High and up. */
+export const DYNAMIC = 1;
+
 // Each weapon is built once from its parts, merged into one mesh per material, then shared:
 // a gun in someone's hands costs two or three draw calls, not six.
 const weaponCache = new Map();
@@ -147,7 +150,7 @@ export function weaponModel(kind) {
   let proto = weaponCache.get(kind);
   if (!proto) { proto = buildWeapon(kind); weaponCache.set(kind, proto); }
   const g = new THREE.Group();
-  for (const [geo, mat] of proto.parts) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; g.add(m); }
+  for (const [geo, mat] of proto.parts) { const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.layers.set(DYNAMIC); g.add(m); }
   const muzzle = new THREE.Object3D();
   muzzle.name = "muzzle";
   muzzle.position.copy(proto.muzzle);
@@ -220,6 +223,7 @@ export class Person {
     this.body = new THREE.Group(); // leans and falls
     this.body.add(mesh);
     this.group.add(this.body);
+    mesh.layers.set(DYNAMIC); // moves: on the dynamic layer (see sky.js, cached shadows)
     this.phase = Math.random() * 10;
     this.weapon = null;
     this.weaponKind = null;

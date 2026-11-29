@@ -2,7 +2,7 @@
 // Everything (city, people, cars, weapons, sound) is made in code; it runs offline.
 
 import * as THREE from "three";
-import { game, load, save } from "kimi/game";
+import { game, load, save, media, sound } from "kimi/game";
 import { makePlan } from "./layout.js";
 import { World } from "./world.js";
 import { SkySystem } from "./sky.js";
@@ -68,7 +68,14 @@ g.scene("play", (s) => {
       setVehicleQuality(q);
       g.three.cullDistance = Math.min(200, VIEW[q] * 0.75);
       ctx.lightsQ?.(q);
+      // Low and Medium: the sun's shadow map is cached and holds what stands still; High and up redraw it
+      // every frame with cars and people in it
+      g.three.shadowEvery(q <= 1 ? Infinity : 0);
+      sky.setCached(q <= 1, () => g.three.refreshShadows());
+      g.three.refreshShadows();
     });
+    g.three.camera.layers.enable(1); // the dynamic layer (people, cars, guns)
+    generatedArt(ctx);
     hud.buildMap(ctx.world);
     ctx.fx = new FX(g, s);
     ctx.vehicles = new Vehicles(ctx);
@@ -351,6 +358,8 @@ function lights(ctx) {
     }
     for (const l of lamps) l.intensity = sky.night * 22;
     ctx.vehicles.drawWheels();
+    ctx.world.cullDetail(cam);
+    radio(ctx, player);
     // contact shadows under what is on screen
     const cs = fx.contact;
     cs.begin();
@@ -390,3 +399,83 @@ function lights(ctx) {
 }
 
 g.start("play");
+
+
+// ---------------------------------------------------------------------------
+// Generated art and music (scope G3). Inside KimiLM, with the person's image and music models, the
+// billboards get pictures made for this city and the car radio plays a track made for it. KimiLM asks
+// once, makes them in the background and keeps them; until then (and anywhere else) the code-made
+// adverts and the engine's own music stay.
+// ---------------------------------------------------------------------------
+const AD_PROMPTS = [
+  "a bold billboard poster for a fictional cola drink, a cold glass bottle with ice and red splash, flat graphic design, no text",
+  "a billboard poster for a fictional city bus line, a bright green bus on a sunny avenue, flat graphic design, no text",
+  "a billboard poster for a fictional mobile network, a phone glowing over a city skyline at night, flat graphic design, no text",
+  "a billboard poster for a fictional operating system, abstract glowing shapes, clean modern design, no text",
+  "a billboard poster for fictional fresh milk, a glass of milk and green hills, flat graphic design, no text",
+  "a billboard poster about motorbike helmet safety, a rider in a bright helmet, flat graphic design, no text",
+];
+async function generatedArt(ctx) {
+  if (!media.available) return;
+  const mats = ctx.world.adMats ?? {};
+  for (const [ad, list] of Object.entries(mats)) {
+    const url = await media.image(AD_PROMPTS[ad % AD_PROMPTS.length], { width: 768, height: 384 });
+    if (!url) return; // no image model, or the person said no: keep the code-made adverts
+    const tex = await ctx.g.three.texture(url).catch(() => null);
+    if (!tex) continue;
+    for (const m of list) { m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; }
+  }
+}
+let radioOn = false, radioTrack = null, radioMusic = null, radioUrl;
+function radio(ctx, player) {
+  const want = !!player.vehicle && !ctx.inMenu && ctx.g.state === "play";
+  if (want === radioOn) return;
+  radioOn = want;
+  if (!want) { radioTrack?.stop(); radioTrack = null; radioMusic?.stop(); radioMusic = null; return; }
+  radioMusic = sound.music({ style: "drive", intensity: 0.5 });
+  if (radioUrl === undefined) {
+    radioUrl = null;
+    media.music("upbeat instrumental city driving music, funk bass, bright synths, 110 bpm", { seconds: 90 }).then((u) => { radioUrl = u; });
+  } else if (radioUrl) {
+    sound.track(radioUrl, { volume: 0.7 }).then((t) => { if (radioOn) { radioMusic?.stop(); radioMusic = null; radioTrack = t; } else t?.stop(); });
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Benchmark (?bench): the same views at every quality level, with the engine's timings, so two
+// machines can be compared (scope R2). The table is shown and kept in window.__bench.
+// ---------------------------------------------------------------------------
+if (new URLSearchParams(location.search).has("bench")) {
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  (async () => {
+    while (!(window.__city && window.__city.ready && !window.__city.inMenu)) await sleep(500);
+    const c = window.__city, t = c.g.three, p = c.player, pl = c.world.spots.plaza;
+    c.g.opts.adaptive = false;
+    const views = [
+      ["street", 7.5, -40, Math.PI / 2],
+      ["plaza", pl[0] - 30, pl[1] - 24, 0.65],
+    ];
+    const rows = [];
+    for (const q of [0, 1, 2, 3]) {
+      t.setQuality(q);
+      for (const [name, x, z, yaw] of views) {
+        p.e.x = p.e.ox = x; p.e.z = p.e.oz = z; p.yaw = yaw; p.pitch = 0;
+        await sleep(3000);
+        let frames = 0, run = true;
+        const f = () => { if (run) { frames++; requestAnimationFrame(f); } };
+        requestAnimationFrame(f);
+        const t0 = performance.now(); await sleep(4000); run = false;
+        const r = c.g.report().render;
+        rows.push({ quality: q, view: name, ms: Math.round((performance.now() - t0) / frames), gpuMs: r.gpuMs, cpuDrawMs: r.submitMs, drawCalls: r.drawCalls, triangles: r.triangles });
+      }
+    }
+    window.__bench = rows;
+    console.log("bench", JSON.stringify(rows));
+    const box = document.createElement("pre");
+    box.style.cssText = "position:fixed;inset:10% 15%;z-index:99;background:#0b0f16ee;color:#e8eef5;font:13px/1.5 ui-monospace,monospace;padding:18px;border-radius:12px;overflow:auto;user-select:text";
+    box.textContent = "Sundown City benchmark (copy this)\n\nquality view    ms/frame  gpu ms  cpu draw ms  draws  triangles\n" +
+      rows.map((r) => `${String(r.quality).padEnd(8)}${r.view.padEnd(8)}${String(r.ms).padStart(8)}  ${String(r.gpuMs ?? "n/a").padStart(6)}  ${String(r.cpuDrawMs).padStart(11)}  ${String(r.drawCalls).padStart(5)}  ${String(r.triangles).padStart(9)}`).join("\n") +
+      `\n\nwebgpu: ${c.g.report().render.webgpu}  screen: ${innerWidth}×${innerHeight} at ${devicePixelRatio}×`;
+    document.body.appendChild(box);
+  })();
+}
