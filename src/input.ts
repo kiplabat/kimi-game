@@ -56,6 +56,10 @@ export class Input {
   wantsAimStick = false;
   /** Mouse look without pointer lock (when a page or frame refuses the lock). */
   freeLook = false;
+  /** Where the cursor is over the game (0..1), for turning at the edges when the mouse could not be captured. */
+  private edge = { x: 0.5, y: 0.5 };
+  private wantLock = false;
+  private lockPending = false;
 
   constructor(private root: HTMLElement) {
     addEventListener("keydown", (e) => {
@@ -75,6 +79,9 @@ export class Input {
     root.addEventListener("wheel", (e) => { this.wheelAcc += Math.sign(e.deltaY); e.preventDefault(); }, { passive: false });
     addEventListener("mousemove", (e) => {
       if (document.pointerLockElement || this.freeLook) { this.lookAcc.x += e.movementX; this.lookAcc.y += e.movementY; }
+      const rc = this.root.getBoundingClientRect();
+      this.edge.x = rc.width ? (e.clientX - rc.left) / rc.width : 0.5;
+      this.edge.y = rc.height ? (e.clientY - rc.top) / rc.height : 0.5;
     });
     root.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return;
@@ -125,8 +132,24 @@ export class Input {
 
   /** Lock the mouse to the game (needs a click or key press first). */
   lockPointer() {
-    if (document.pointerLockElement || this.touch.on) return;
-    try { const r = (this.root.querySelector("canvas") ?? this.root).requestPointerLock?.() as any; r?.catch?.(() => {}); } catch {}
+    if (!this.wantLock) {
+      this.wantLock = true;
+      // A capture can be refused (no recent click, or a frame that forbids it). Until one succeeds, look with
+      // plain mouse movement and keep turning while the cursor rests at an edge; a later click tries again.
+      document.addEventListener("pointerlockerror", () => { if (!document.pointerLockElement) this.freeLook = true; });
+      document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement) this.freeLook = false; });
+    }
+    if (document.pointerLockElement || this.touch.on || this.lockPending) return;
+    const el: any = this.root.querySelector("canvas") ?? this.root;
+    const done = () => { this.lockPending = false; };
+    const fail = () => { this.lockPending = false; if (!document.pointerLockElement) this.freeLook = true; };
+    this.lockPending = true;
+    setTimeout(done, 1500); // browsers without a promise here
+    try {
+      // raw movement (no pointer acceleration) where the system supports it; plain capture otherwise
+      const r = el.requestPointerLock?.({ unadjustedMovement: true });
+      if (r?.then) r.then(done, () => { try { const r2 = el.requestPointerLock?.(); r2?.then ? r2.then(done, fail) : done(); } catch { fail(); } });
+    } catch { fail(); }
   }
   get locked() { return !!document.pointerLockElement; }
   /** Mouse movement since the last call (pixels), plus the right stick and the touch aim stick scaled to match. */
@@ -141,6 +164,14 @@ export class Input {
     if (this.touch.aim.id >= 0) {
       x += ((this.touch.aim.x - this.touch.aim.ox) / 50) * 700 * dt;
       y += ((this.touch.aim.y - this.touch.aim.oy) / 50) * 500 * dt;
+    }
+    if (this.freeLook && !document.pointerLockElement && !this.touch.on) {
+      // not captured: the cursor stops at the window's edge, so resting near an edge keeps turning that way
+      const M = 0.14, ex = this.edge.x, ey = this.edge.y;
+      const kx = ex < M ? -(M - ex) / M : ex > 1 - M ? (ex - (1 - M)) / M : 0;
+      const ky = ey < M ? -(M - ey) / M : ey > 1 - M ? (ey - (1 - M)) / M : 0;
+      x += Math.max(-1, Math.min(1, kx)) * 1100 * dt;
+      y += Math.max(-1, Math.min(1, ky)) * 500 * dt;
     }
     return { x, y };
   }

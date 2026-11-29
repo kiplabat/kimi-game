@@ -21,6 +21,7 @@ Every call is the same in 2D and 3D: `sprite.ship()` is a vector ship on a canva
 | [`paddle-duel`](examples/paddle-duel/game.js) | 48 | 2D: mouse or keys, a computer that predicts bounces, particles, first to 7 |
 | [`star-arena`](examples/star-arena/game.js) | ~360 | 3D showcase, described below |
 | [`games/sundown-city`](games/sundown-city/README.md) | ~5,200 | An open-world third-person action game: a city you can enter, cars and motorbikes, six weapons with a scope, gang and police AI, missions, day and night. Ships as a desktop app (Windows and Linux) and in KimiLM |
+| [`games/apex-gp`](games/apex-gp/README.md) | ~4,300 | A grand prix racing game: 22 cars on the real layouts of the calendar's 24 circuits, practice, qualifying, sprint weekends and races, pit stops with a crew, rain, team radio, a career, nine cameras, and a mode to just watch. The simulation runs in node for tests. Original teams and drivers. Ships as a desktop app and in KimiLM |
 
 Star Arena is a twin-stick arena game. It shows:
 - swarms that flock;
@@ -96,6 +97,12 @@ Rendering a city on a laptop's integrated GPU is about drawing less, less often,
   - `g.three.texture(url)` and `sound.track(url)` load the results.
 - **Cached shadows:** `g.three.shadowEvery(Infinity)` plus `refreshShadows()`. The sun's map is redrawn only when the game asks.
 - **WebGPU probe:** the report says whether the browser could draw with WebGPU. The engine still draws with WebGL 2 everywhere.
+
+## 0.5: mouse look that always captures
+
+- `input.lockPointer()` asks again on the next press when the browser refuses a capture (a capture asked for after a long load is refused, because the click that started the game is too old by then), asks for raw mouse movement where the browser offers it, and no longer stays in free look once a capture has succeeded.
+- While the mouse is not captured, free look also turns when the cursor rests near an edge of the game, so the view can always go all the way round.
+- Apex Grand Prix (`games/apex-gp`) is built on the same pieces as Sundown City: preset `"custom"`, a manual camera, its own pipeline, the engine's input, storage and adaptive quality.
 
 ## Build and test
 
