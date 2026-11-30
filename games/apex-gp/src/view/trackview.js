@@ -52,6 +52,10 @@ export class TrackBuilder {
     this.makeMaterials();
     this.hashTrack();
     this.bounds();
+    // at a crossing: how far the bridge runs each way along the upper track, and the cutting along the lower one
+    const b = T.bridge;
+    this.spanOver = b ? Math.max(T.limL[b.under], T.limR[b.under]) + 7 : -1;
+    this.spanUnder = b ? Math.max(T.limL[b.over], T.limR[b.over]) + 7 : -1;
   }
 
   makeMaterials() {
@@ -115,13 +119,53 @@ export class TrackBuilder {
     const h = T.h[best];
     return { i: best, dist: Math.sqrt(bd), d: -(x - T.x[best]) * Math.sin(h) + (z - T.z[best]) * Math.cos(h) };
   }
-  /** Is a footprint of radius r at (x, z) clear of the track (other than near sample iSelf) and of other things? */
+  /**
+   * Is a footprint clear of the track: every part of it, measured to the footprint's edge, with the run-off, the
+   * barriers and the pit lane with its buildings counted as track? The footprint is a rectangle w (along yaw) by d,
+   * or a circle of radius w when d is left out. Nothing may be built where this says no.
+   */
+  free(x, z, w, d, yaw = 0, margin = 1.5) {
+    const T = this.T, c = Math.cos(yaw), s = Math.sin(yaw), pit = T.pit, circle = d === undefined;
+    const R = (circle ? w : Math.hypot(w, d) / 2) + 60 + margin, cell = this.cell, rr = Math.ceil(R / cell), gx = Math.floor(x / cell), gz = Math.floor(z / cell);
+    for (let a = -rr; a <= rr; a++) for (let b = -rr; b <= rr; b++) {
+      const list = this.hash.get((gx + a) * 100003 + (gz + b));
+      if (!list) continue;
+      for (const i of list) {
+        const dx = T.x[i] - x, dz = T.z[i] - z;
+        let dist;
+        if (circle) dist = Math.max(0, Math.hypot(dx, dz) - w);
+        else { const lx = dx * c + dz * s, lz = -dx * s + dz * c; dist = Math.hypot(Math.max(0, Math.abs(lx) - w / 2), Math.max(0, Math.abs(lz) - d / 2)); }
+        if (dist > 58) continue;
+        const right = dx * Math.sin(T.h[i]) - dz * Math.cos(T.h[i]) > 0; // which side of this piece of track the footprint is on
+        let lim = right ? T.limR[i] : T.limL[i];
+        if ((right ? 1 : -1) === pit.side && T.inPitSpan(i * T.ds)) lim = Math.max(lim, pit.garageD + 14);
+        if (dist < lim + margin) return false;
+      }
+    }
+    return true;
+  }
+  /** Is a footprint of radius r at (x, z) clear of the track and of other things? (iSelf is no longer needed.) */
   clear(x, z, r, iSelf = -1, margin = 3) {
-    const q = this.near(x, z, r + 70, iSelf, 140);
-    if (q) { const lim = q.d > 0 ? this.T.limR[q.i] : this.T.limL[q.i]; if (q.dist < lim + r + margin) return false; }
-    if (iSelf >= 0) { const q2 = this.near(x, z, r + 70); if (q2) { const lim = q2.d > 0 ? this.T.limR[q2.i] : this.T.limL[q2.i]; if (q2.dist < lim + Math.min(r, 3)) return false; } }
+    if (!this.free(x, z, r, undefined, 0, Math.max(0.6, margin))) return false;
     for (const k of this.keepOut) if ((k[0] - x) ** 2 + (k[1] - z) ** 2 < (k[2] + r) ** 2) return false;
     return !this.underwater(x, z);
+  }
+  /** The same for a rectangle (w along yaw, d deep). */
+  clearBox(x, z, w, d, yaw, margin = 1.5) {
+    if (!this.free(x, z, w, d, yaw, margin)) return false;
+    const r = Math.hypot(w, d) / 2 * 0.8;
+    for (const k of this.keepOut) if ((k[0] - x) ** 2 + (k[1] - z) ** 2 < (k[2] + r) ** 2) return false;
+    return !this.underwater(x, z);
+  }
+  // ---- where the track passes over itself
+  /** How far sample i is from the crossing, along the track, on the upper ("over") or the lower ("under") part. */
+  crossGap(i, which) { const b = this.T.bridge; if (!b) return 1e9; let g = Math.abs(i - b[which]); return Math.min(g, this.T.n - g) * this.T.ds; }
+  /** The nearest point of the lower track near the crossing: { i, dist, lim } (the cutting it runs in). */
+  cutting(x, z) {
+    const T = this.T, b = T.bridge; if (!b) return null;
+    let best = -1, bd = 1e12;
+    for (let k = -Math.round(110 / T.ds); k <= Math.round(110 / T.ds); k++) { const i = T.idx(b.under + k), dd = (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2; if (dd < bd) { bd = dd; best = i; } }
+    return bd < 80 * 80 ? { i: best, dist: Math.sqrt(bd), lim: Math.max(T.limL[best], T.limR[best]) } : null;
   }
   bounds() {
     const T = this.T; let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9, y0 = 1e9, y1 = -1e9, sx = 0, sz = 0;
@@ -158,6 +202,9 @@ export class TrackBuilder {
     if (th.bumpy) y += (this.noise(x / 38, z / 38) - 0.4) * 5 * smooth(8, 60, dist - (q ? (q.d > 0 ? this.T.limR[q.i] : this.T.limL[q.i]) : 0));
     for (const hl of this.hillsExtra ?? []) { const dd = Math.hypot(x - hl[0], z - hl[1]); y += hl[3] * smooth(hl[2], hl[2] * 0.25, dd); }
     if (this.underwater(x, z, q ?? undefined)) y = Math.min(y, this.waterY - 3);
+    // the lower track at a crossing runs in a cutting: the land comes down to it, with sloping sides
+    const cut = this.cutting(x, z);
+    if (cut) y = Math.min(y, this.T.y[cut.i] - 0.4 + smooth(cut.lim + 26, cut.lim + 66, cut.dist) * 60);
     return y;
   }
 
@@ -232,7 +279,8 @@ export class TrackBuilder {
           const wc = T.street ? cWall : deep ? (Math.floor(i / 6) % 2 ? tyre : mix(tyre, kerbCols[0], 0.5)) : armco;
           this.wall(solid, i, j, sd, lim0 + 0.3, lim1 + 0.3, T.street ? 0.6 : deep ? 1.4 : 0.35, T.street ? 1.1 : deep ? 1.05 : 0.9, wc);
           if ((T.street || this.fenced?.(i, sd)) && i % 2 === 0) this.fenceQuad(fence, i, j + 1, sd * (lim0 + 0.3), T.street ? 1.1 : 0.9, T.street ? 2.9 : 2.4);
-          this.skirt(ground, i, j, sd, lim0 + 0.6, lim1 + 0.6, T.street ? cRun : cFar);
+          // (on the bridge there is no earth beside the road; the tunnel's own walls stand where the skirt would)
+          if (this.crossGap(i, "over") > this.spanOver && !T.tun[i]) this.skirt(ground, i, j, sd, lim0 + 0.6, lim1 + 0.6, T.street ? cRun : cFar);
         }
       }
       for (const [g, m, cast] of [[road, M.road, false], [ground, M.ground, false], [solid, M.solid, !this.night]]) { const mesh = g.mesh(m, { cast }); if (mesh) this.group.add(mesh); }
@@ -259,7 +307,20 @@ export class TrackBuilder {
   }
   /** Ground from behind the wall out to where the terrain takes over. */
   skirt(g, i, j, sd, d0, d1, c) {
-    const out = 22, a = this.P(i, sd * d0), d = this.P(j, sd * d1), b = this.P(i, sd * (d0 + out)), e = this.P(j, sd * (d1 + out));
+    // beside the bridge's approaches the bank must not spill onto the road below: it is cut short there, and
+    // where there is no room at all a retaining wall stands in its place
+    let out = 22;
+    if (this.T.bridge && this.crossGap(i, "over") < 140) {
+      out = 0;
+      for (const o of [22, 14, 8, 3.5]) { const t0 = this.P(i, sd * (d0 + o)), t1 = this.P(j, sd * (d1 + o)), c0 = this.cutting(t0[0], t0[2]), c1 = this.cutting(t1[0], t1[2]); if ((!c0 || c0.dist > c0.lim + 3) && (!c1 || c1.dist > c1.lim + 3)) { out = o; break; } }
+      if (!out) {
+        const p = this.P(i, sd * d0), q = this.P(j, sd * d1), cu = this.cutting(p[0], p[2]), y = cu ? this.T.y[cu.i] - 1.6 : p[1] - 12, wall = [0.6, 0.61, 0.63];
+        const lo = (v) => [v[0], y, v[2]];
+        g.quad(p, q, lo(q), lo(p), wall); g.quad(q, p, lo(p), lo(q), wall);
+        return;
+      }
+    }
+    const a = this.P(i, sd * d0), d = this.P(j, sd * d1), b = this.P(i, sd * (d0 + out)), e = this.P(j, sd * (d1 + out));
     const gb = this.skirtY(i, sd, b), ge = this.skirtY(j, sd, e);
     b[1] = gb - 1.1; e[1] = ge - 1.1;
     const N = [0, 1, 0], u = (p) => [p[0] / 6, p[2] / 6], cb = this.groundColor(b[0], b[2], gb), ce = this.groundColor(e[0], e[2], ge);
@@ -366,6 +427,60 @@ export class TrackBuilder {
   }
 
   // ------------------------------------------------------------------ terrain and water
+  // ------------------------------------------------------------------ the bridge where the track crosses itself
+  buildCrossing() {
+    const T = this.T, b = T.bridge; if (!b) return;
+    const g = new Geo(), conc = col("#9a9c9f"), dark = col("#5d5f63"), half = this.spanOver, m = Math.round(half / T.ds);
+    const yU = T.y[b.under] - 1.6;
+    for (let k = -m; k < m; k++) {
+      const i = T.idx(b.over + k), j = T.idx(i + 1), wl0 = T.limL[i] + 0.7, wr0 = T.limR[i] + 0.7, wl1 = T.limL[j] + 0.7, wr1 = T.limR[j] + 0.7;
+      const a = this.P(i, -wl0, -1.0), bq = this.P(i, wr0, -1.0), c = this.P(j, wr1, -1.0), d = this.P(j, -wl1, -1.0), up = (p, h) => [p[0], p[1] + h, p[2]];
+      g.quad(a, d, c, bq, dark); g.quad(a, bq, c, d, dark);                     // the deck's underside (seen from below)
+      g.quad(d, a, up(a, 1.15), up(d, 1.15), conc); g.quad(a, d, up(d, 1.15), up(a, 1.15), conc); // its edges
+      g.quad(bq, c, up(c, 1.15), up(bq, 1.15), conc); g.quad(c, bq, up(bq, 1.15), up(c, 1.15), conc);
+    }
+    // the abutments: a wall under each end of the deck, down to the floor of the cutting, and a pier each side of the lower road
+    for (const e of [-1, 1]) {
+      const i = T.idx(b.over + e * m), p = this.P(i, (T.limR[i] - T.limL[i]) / 2, 0), w = T.limL[i] + T.limR[i] + 1.4;
+      g.box(p[0], yU, p[2], w, p[1] - 1.0 - yU, 2.2, this.hAt(i) + Math.PI / 2, conc);
+      this.keepOut.push([p[0], p[2], w / 2 + 2]);
+    }
+    const mesh = g.mesh(this.mat.solid, { cast: !this.night }); if (mesh) this.group.add(mesh);
+  }
+
+  // ------------------------------------------------------------------ tunnels
+  buildTunnels() {
+    const T = this.T, spans = this.c.tunnels ?? []; if (!spans.length) return;
+    const g = new Geo(), glow = new Geo(), conc = col("#8e9093"), dark = col("#3c3d40"), lamp = [3.2, 2.9, 2.2], H = 6.4;
+    const w = this.c.water;
+    spans.forEach(([f0, f1, o = {}]) => {
+      const i0 = Math.round(f0 * T.n), i1 = Math.round(f1 * T.n);
+      for (let k = i0; k < i1; k++) {
+        const i = T.idx(k), j = T.idx(k + 1), up = (p, h) => [p[0], p[1] + h, p[2]];
+        const L0 = T.limL[i] + 1.0, R0 = T.limR[i] + 1.0, L1 = T.limL[j] + 1.0, R1 = T.limR[j] + 1.0;
+        const a = this.P(i, -L0), bq = this.P(i, R0), c = this.P(j, R1), d = this.P(j, -L1);
+        // the roof: its underside, and its top (a slab a metre thick)
+        g.quad(up(a, H), up(d, H), up(c, H), up(bq, H), dark); g.quad(up(a, H + 1), up(bq, H + 1), up(c, H + 1), up(d, H + 1), conc);
+        for (const [p, q, sd] of [[a, d, -1], [bq, c, 1]]) {
+          // one side can be open to the water between pillars (o.open: 1 right, -1 left)
+          const open = o.open === sd;
+          if (!open) { if (sd < 0) g.quad(q, p, up(p, H), up(q, H), conc); else g.quad(p, q, up(q, H), up(p, H), conc); if (sd < 0) g.quad(p, q, up(q, H + 1), up(p, H + 1), conc); else g.quad(q, p, up(p, H + 1), up(q, H + 1), conc); }
+          else { g.box((p[0] + q[0]) / 2, p[1] + H - 0.9, (p[2] + q[2]) / 2, T.ds + 0.05, 1.9, 0.9, this.hAt(i), conc); if (k % 4 === 0) g.box(p[0], p[1], p[2], 0.9, H, 0.9, this.hAt(i), conc); }
+        }
+        // lamps along the roof
+        if (k % 3 === 0) for (const e of [-0.45, 0.45]) { const p = this.P(i, e * T.hw, H - 0.12); glow.box(p[0], p[1], p[2], 1.6, 0.1, 0.28, this.hAt(i), lamp); }
+      }
+      // the portals: a deep lintel over each mouth
+      for (const k of [i0, i1]) { const i = T.idx(k), p = this.P(i, (T.limR[i] - T.limL[i]) / 2, H); g.box(p[0], p[1], p[2], T.limL[i] + T.limR[i] + 3.6, 3.2, 1.6, this.hAt(i) + Math.PI / 2, conc); }
+      // what stands on top (a building over a street tunnel)
+      if (o.over) { const im = T.idx(Math.round((i0 + i1) / 2)), p = this.P(im, (T.limR[im] - T.limL[im]) / 2, H + 1), len = (i1 - i0) * T.ds * 0.7; const bg = new Geo(); bg.box(p[0], p[1], p[2], len, o.over, T.limL[im] + T.limR[im] + 26, this.hAt(im), col("#e6dcc8"), { uv: 19.2, uvy: 25.6, top: col("#b5553a") }); const bm = bg.mesh(this.mat.build, { cast: !this.night }); if (bm) this.group.add(bm); this.keepOut.push([p[0], p[2], len * 0.5]); }
+    });
+    void w;
+    const mesh = g.mesh(this.mat.solid, { cast: !this.night }); if (mesh) this.group.add(mesh);
+    this.mat.tunnelLamp = new THREE.MeshBasicMaterial({ color: 0xfff0cc }); // on by day as well
+    const gm = glow.mesh(this.mat.tunnelLamp, { cast: false }); if (gm) this.group.add(gm);
+  }
+
   buildTerrain() {
     const T = this.T, th = this.theme, bb = this.bb, margin = this.quality >= 2 ? 620 : 420, cell = this.quality >= 2 ? 14 : 20;
     const x0 = bb.x0 - margin, z0 = bb.z0 - margin, nx = Math.ceil((bb.x1 - bb.x0 + 2 * margin) / cell), nz = Math.ceil((bb.z1 - bb.z0 + 2 * margin) / cell);
@@ -375,6 +490,7 @@ export class TrackBuilder {
       const x = x0 + b * cell, z = z0 + a * cell, k = a * (nx + 1) + b, q = this.near(x, z, 400);
       let y = this.ground(x, z, q);
       if (q) { const lim = q.d > 0 ? T.limR[q.i] : T.limL[q.i], low = 1 - smooth(lim + 9, lim + 32, q.dist); if (low > 0) y = Math.min(y, (q.dist < lim + 9 ? T.y[q.i] : y) - (1.5 + Math.abs(Math.tan(T.bank[q.i])) * Math.min(q.dist, lim + 3)) * low); }
+      { const cut = this.cutting(x, z); if (cut) y = Math.min(y, T.y[cut.i] - 1.5 + smooth(cut.lim + 26, cut.lim + 66, cut.dist) * 60); }
       pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
       const v = this.noise(x / 60, z / 60), under = y < this.waterY + 0.6;
       const c = this.groundColor(x, z, y);

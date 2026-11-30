@@ -6,18 +6,19 @@
 import * as THREE from "three";
 import { game, load, save, ads, stream } from "kimi/game";
 import { CIRCUITS, circuit } from "./data/circuits.js";
+import ADSPACE from "./data/adspace.json";
 import { TEAMS, DRIVERS, team } from "./data/teams.js";
 import { buildTrack } from "./sim/track.js";
 import { speedProfile } from "./sim/ai.js";
 import { BASE, STEER_MAX, WHEELBASE, TYRES } from "./sim/car.js";
 import { Session, KIND } from "./sim/session.js";
-import { Season, entries as entryList, quickGrid, quickResult, raceLaps, LENGTHS, DIFFICULTY, weekend, calendar } from "./sim/season.js";
+import { Season, entries as entryList, formed, quickGrid, quickResult, raceLaps, LENGTHS, DIFFICULTY, weekend, calendar } from "./sim/season.js";
 import { Radio } from "./sim/radio.js";
 import { Sky } from "./view/sky.js";
 import { Pipeline, VIEW } from "./view/render.js";
 import { TrackBuilder } from "./view/trackview.js";
 import { plan, buildScenery } from "./view/scenery.js";
-import { CarView } from "./view/carview.js";
+import { CarView, setTyreBrand } from "./view/carview.js";
 import { Cameras, VIEWS } from "./view/cameras.js";
 import { Director } from "./view/director.js";
 import { FX } from "./view/fx.js";
@@ -26,7 +27,9 @@ import { HUD, fmt } from "./view/hud.js";
 import { Audio } from "./view/audio.js";
 import { UI, KEYS } from "./view/ui.js";
 
-const SET_KEY = "apex-gp:settings", CAREER_KEY = "apex-gp:career", TOUR_KEY = "apex-gp:broadcast";
+const SET_KEY = "apex-gp:settings", CAREER_KEY = "apex-gp:career", TOUR_KEY = "apex-gp:broadcast", WEEKEND_KEY = "apex-gp:weekend";
+// a session left in the middle, one for each way of playing: career | weekend | tour (a season broadcast) | single
+const RESUME_KEY = (ctx) => "apex-gp:resume:" + ctx, CONTEXTS = ["career", "weekend", "tour", "single"];
 const params = new URLSearchParams(location.search);
 let settings = { quality: "auto", volume: 0.8, voice: true, difficulty: "medium", length: "short", interval: false, camera: "chase", ads: true,
   assists: { steer: "light", brake: true, tc: true, abs: true, pit: true, line: true } };
@@ -47,7 +50,7 @@ inp.bind("nextcar", ["Tab", "BracketRight"]); inp.bind("prevcar", ["BracketLeft"
 inp.bind("faster", ["Equal", "NumpadAdd"]); inp.bind("slower", ["Minus", "NumpadSubtract"]);
 addEventListener("keydown", (e) => { if (e.code === "Tab") e.preventDefault(); });
 
-const app = { g, T: null, B: null, S: null, views: [], radio: null, focus: null, inMenu: true, speedX: 1, tracks: new Map(), evSeen: 0, opts: null, steer: 0, revT: 0, attract: false, podium: null, hudOn: true, t: 0 };
+const app = { saved: {}, g, T: null, B: null, S: null, views: [], radio: null, focus: null, inMenu: true, speedX: 1, tracks: new Map(), evSeen: 0, opts: null, steer: 0, revT: 0, attract: false, podium: null, hudOn: true, t: 0 };
 window.__apex = app;
 
 g.scene("play", (s) => {
@@ -65,15 +68,20 @@ g.scene("play", (s) => {
     app.crews = new Crews(t.scene);
     app.pipe.onQuality((q) => { g.three.shadowEvery(0); app.q = q; });
     app.pipe.beforeRender = frame;
-    const [st, career, tour] = await Promise.all([load(SET_KEY, {}), load(CAREER_KEY, null), load(TOUR_KEY, null)]);
+    const [st, career, tour, wk, ...kept] = await Promise.all([load(SET_KEY, {}), load(CAREER_KEY, null), load(TOUR_KEY, null), load(WEEKEND_KEY, null), ...CONTEXTS.map((c) => load(RESUME_KEY(c), null))]);
     app.tour = tour ? new Season(tour) : null;
+    app.weekend = wk && !wk.finished ? new Season(wk) : null;
+    CONTEXTS.forEach((c, k) => { if (kept[k]?.v === 1 && kept[k].state) app.saved[c] = kept[k]; });
     app.director = new Director();
     settings = { ...settings, ...(st ?? {}), assists: { ...settings.assists, ...(st?.assists ?? {}) } };
     app.career = career ? new Season(career) : null;
     applySettings();
     // adverts: the house brands at once; the operator's manifest when the computer is online
-    ads.configure({ game: "apex-gp", online: settings.ads !== false });
+    ads.configure({ game: "apex-gp", online: settings.ads !== false, local: settings.adsLocal !== false });
+    // what this game has for an advertiser to choose from
+    ads.inventory(ADSPACE); // (data/adspace.json: the operator's tool reads the same list)
     await ads.start();
+    teamAds(); ads.onChange(() => { app.teamsStale = true; });
     stream.badge(g.root);
     setProgress(0.3);
     const first = params.get("circuit") ?? CIRCUITS[Math.floor(Math.random() * CIRCUITS.length)].id;
@@ -81,11 +89,14 @@ g.scene("play", (s) => {
     setProgress(1);
     app.ready = true;
     if (params.has("watch") || params.has("race") || params.has("quali")) {
-      const list = entryList(params.has("watch") ? null : { name: "You", code: "YOU", seat: params.get("seat") ?? "serrano" });
-      run({ circuit: first, type: params.has("quali") ? "quali" : "race", entries: list, grid: quickGrid(list), laps: +(params.get("laps") ?? 3), watch: params.has("watch"), wet: params.get("wet") ?? "dry", onDone: mainMenu });
+      const list = formed(entryList(params.has("watch") ? null : { name: "You", code: "YOU", seat: params.get("seat") ?? "serrano" }), circuit(first));
+      run({ ctx: "single", circuit: first, type: params.has("quali") ? "quali" : "race", entries: list, grid: quickGrid(list), laps: +(params.get("laps") ?? 3), watch: params.has("watch"), wet: params.get("wet") ?? "dry", onDone: mainMenu });
     } else { attract(); mainMenu(); }
   });
   s.on("tick", tick);
+  // leaving the page, or the window being closed, keeps the session exactly where it is
+  for (const ev of ["pagehide", "beforeunload"]) addEventListener(ev, () => keep());
+  document.addEventListener("visibilitychange", () => { if (document.hidden) keep(); });
   // any press starts the sound (browsers want a gesture first)
   for (const ev of ["mousedown", "keydown", "touchstart"]) addEventListener(ev, () => app.audio.start(), { passive: true });
   g.on("pause", () => { if (app.inMenu || app.attract) { g.resume(); return; } g.ui.hideCard(); pauseMenu(); });
@@ -104,7 +115,9 @@ const later = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 // ------------------------------------------------------------------------------------------ circuits
 async function loadCircuit(id, cover = 0) {
   const c = circuit(id), scene = g.three.scene;
-  if (app.B && app.T?.id === id) { app.sky.set(c.hour, cover); return; }
+  ads.scene(id); // a campaign can ask for a circuit
+  const repaint = app.teamsStale && teamAds(); // an advertiser has taken a team, or given one back: the garages are painted again
+  if (app.B && app.T?.id === id && !repaint) { app.sky.set(c.hour, cover); return; }
   endSession();
   app.B?.dispose(); app.lineMesh?.geometry.dispose(); if (app.lineMesh) scene.remove(app.lineMesh);
   await later();
@@ -116,7 +129,7 @@ async function loadCircuit(id, cover = 0) {
   const q = g.three.quality ?? 2;
   const B = (app.B = new TrackBuilder(T, app.sky, q));
   plan(B);
-  B.buildRibbon(); await later(0);
+  B.buildRibbon(); B.buildCrossing(); B.buildTunnels(); await later(0);
   B.buildPaint(); B.buildStartLights(); B.buildPits(); await later(0);
   B.buildTerrain(); await later(0);
   buildScenery(B);
@@ -156,12 +169,19 @@ async function run(o) {
   if (!o.attract) app.ui.progress(circuit(o.circuit).name, "Getting the circuit ready…")(0.4);
   await loadCircuit(o.circuit);
   endSession();
+  o.seed ??= (Math.random() * 1e6) | 0; o.difficulty ??= settings.difficulty; // (kept with a saved session, so that it can be made again exactly)
   const S = (app.S = makeSession(o)); app.opts = o; app.evSeen = 0; app.speedX = o.speed ?? 1; app.steer = 0; app.t = 0;
-  const sponsors = ads.plan(TEAMS.length, "cars"); // each team carries an advert
-  for (const c of S.cars) c.sponsor = sponsors[TEAMS.indexOf(c.team)];
+  const rec = o.resume ?? null, back = !!rec && S.restore(rec.state); // going on from where a session was left
+  o.resume = null; app.keptAt = performance.now();
+  if (rec && !back) forget(o.ctx);
+  // the cars' ad space: the rear wing, the sidepods, the nose and the helmets are let separately (a team that an
+  // advertiser has taken over carries that advertiser everywhere), and one supplier has the tyres
+  const N = TEAMS.length, parts = { wing: ads.plan(N, "cars", "car.wing"), sidepod: ads.plan(N, "cars", "car.sidepod"), nose: ads.plan(N, "cars", "car.nose"), helmet: ads.plan(N, "cars", "helmet") };
+  for (const c of S.cars) { const k = TEAMS.indexOf(c.team), own = c.team.owner?.creative; c.sponsor = Object.fromEntries(Object.keys(parts).map((p) => [p, own ?? parts[p][k]])); }
+  const tyres = ads.plan(1, "tyres", "tyre")[0]; setTyreBrand(tyres && tyres.campaign !== "house" ? tyres : null); // (the house brands do not make tyres)
   app.views = S.cars.map((c) => new CarView(c, g.three.scene, app.q));
   app.player = o.watch || o.attract ? null : S.player;
-  app.focus = app.player ?? S.order?.[0] ?? S.cars[0];
+  app.focus = app.player ?? (back && S.cars.find((c) => c.driver.id === rec.view?.focus)) ?? S.order?.[0] ?? S.cars[0];
   app.names = (id) => { const e = o.entries.find((x) => x.driver.id === id); return { name: e.driver.name, code: e.driver.code, team: e.team.id, player: !!e.player && !o.watch }; };
   if (!app.player) for (const c of S.cars) c.auto = true;
   // nobody at the wheel: the director covers the session (V, or taking a camera yourself, switches it off)
@@ -171,11 +191,73 @@ async function run(o) {
   app.lineMesh.visible = settings.assists.line && !!app.player;
   app.hud.show(!o.attract); app.hudOn = true;
   app.tyreChoice = S.isRace ? null : (S.K.tyres?.[0] ?? "S");
+  if (back) { // what had already happened is not announced again, and the cameras are as they were
+    app.evSeen = app.radio.seen = app.director.ev = S.events.length;
+    const v = rec.view ?? {};
+    if (v.speedX) app.speedX = v.speedX;
+    if (!app.player) { if (v.cam) app.cams.set(v.cam); app.directing = v.directing !== false; }
+    if (v.tyre) app.tyreChoice = v.tyre;
+    if (app.player) app.steer = app.player.steer ?? 0;
+  }
   if (!o.attract) { app.ui.close(); app.inMenu = false; app.hud.message(o.title ?? S.K.name, circuit(o.circuit).name + " · " + circuit(o.circuit).country, 3); }
+  // somebody at the wheel is not dropped into a corner at speed: the session waits for them
+  if (back && app.player && S.state !== "done") { app.inMenu = true; app.ui.screen({ mid: true, title: "Ready?", sub: `${o.title ?? S.K.name} · ${circuit(o.circuit).name} · ${rec.label}`, parts: [app.ui.html("The session is exactly where you left it.", "note")], buttons: [{ label: "Go on", pri: true, go: () => { app.ui.close(); app.inMenu = false; } }] }); }
   g.three.refreshShadows();
 }
+/**
+ * Teams that advertisers have taken over race under the advertiser's name and colours (ads engine, placement
+ * "team"). The team itself is the same: its cars, drivers, garage and points. Returns true when anything changed.
+ */
+function teamAds() {
+  app.teamsStale = false;
+  const before = TEAMS.map((t) => t.name + t.livery.join()).join("|");
+  for (const t of TEAMS) { t.own ??= { name: t.name, short: t.short, livery: t.livery }; Object.assign(t, t.own, { owner: null }); }
+  const bought = ads.teams(TEAMS.map((t) => t.id).reverse()); // when the advertiser names no team, from the back of the list
+  for (const [id, b] of Object.entries(bought)) Object.assign(team(id), { name: b.name, short: b.short ?? b.name.split(" ")[0].slice(0, 12), livery: b.livery, owner: b });
+  return TEAMS.map((t) => t.name + t.livery.join()).join("|") !== before;
+}
+
+// ------------------------------------------------------------------------------------------ leaving and coming back
+/** Where a session stands, in a few words. */
+function standing(S, o) {
+  const me = S.player && !o.watch ? S.player : null, pos = me ? ` · P${(S.order?.indexOf(me) ?? 0) + 1}` : "";
+  if (S.state === "done") return "finished: the result is waiting";
+  if (S.isRace) { const lead = S.order?.[0] ?? S.cars[0], lap = clamp((lead?.tm.laps ?? 0) + 1, 1, S.laps); return (S.state === "grid" || S.state === "pre" ? "on the grid" : `lap ${lap} of ${S.laps}`) + pos + (me ? "" : lead && S.state !== "grid" ? ` · ${lead.driver.name} leads` : ""); }
+  const left = Math.max(0, (S.partEnd ?? S.t) - S.t), part = S.K.parts?.[S.part];
+  return `${part ? part + " · " : ""}${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")} left` + (me && S.order?.includes(me) && me.tm.best ? pos : "");
+}
+/** Keep the session exactly as it is now (see sim/state.js), with what is needed to make it again. */
+function keep() {
+  const S = app.S, o = app.opts;
+  if (!S || !o || app.attract || !o.ctx || app.podium || !app.ready) return null;
+  app.keptAt = performance.now();
+  const season = o.ctx === "career" ? app.career : o.ctx === "weekend" ? app.weekend : o.ctx === "tour" ? app.tour : null;
+  const rec = { v: 1, ctx: o.ctx, at: Date.now(), label: standing(S, o), title: o.title ?? S.K.name, circuit: o.circuit, year: season?.year, round: season?.round, stage: season?.stage,
+    opts: { circuit: o.circuit, type: o.type, name: o.name, laps: o.laps, wet: o.wet, watch: !!o.watch, title: o.title, difficulty: o.difficulty, runs: o.runs, minutes: o.minutes, stops: o.stops, seed: o.seed, grid: o.grid, career: o.career, tour: o.tour, ctx: o.ctx, speed: o.speed,
+      entries: o.entries.map((e) => ({ driver: e.driver, team: e.team.id, player: !!e.player, ...(e.pace != null ? { pace: e.pace } : {}) })) },
+    view: { cam: app.cams.view, focus: app.focus?.driver.id, directing: app.directing, speedX: app.speedX, tyre: app.tyreChoice },
+    state: S.snapshot() };
+  app.saved[o.ctx] = rec;
+  save(RESUME_KEY(o.ctx), rec);
+  return rec;
+}
+function forget(ctx) { if (!ctx) return; if (app.saved[ctx]) { delete app.saved[ctx]; save(RESUME_KEY(ctx), null); } }
+/** The session kept for this way of playing, when it is still the one that is next (same season, round and session). */
+function kept(ctx, season = null) {
+  const r = app.saved[ctx];
+  if (!r) return null;
+  if (season && (r.year !== season.year || r.round !== season.round || r.stage !== season.stage || season.finished)) return null;
+  return r;
+}
+/** Go on with a kept session. extra: where it leads (onDone, onQuit). */
+function goOn(rec, extra = {}) {
+  return run({ ...rec.opts, entries: rec.opts.entries.map((e) => ({ driver: e.driver, team: team(e.team), player: e.player, ...(e.pace != null ? { pace: e.pace } : {}) })), resume: rec, ...extra });
+}
+
+Object.assign(app, { keep, kept, goOn, forget, run }); // (for tools and tests, with the rest of window.__apex)
+
 function attract() {
-  const list = entryList(null);
+  const list = formed(entryList(null), circuit(app.T.id));
   run({ circuit: app.T.id, type: "race", entries: list, grid: quickGrid(list), laps: 60, watch: true, attract: true, wet: "dry", stops: false });
 }
 
@@ -218,6 +300,7 @@ function tick(dt) {
   app.radio?.update(dt);
   events(S);
   if (app.attract) { if (S.state === "done") attract(); return; }
+  if (performance.now() - (app.keptAt ?? 0) > 8000) keep(); // kept as it goes, so that even a power cut costs a few seconds at most
   // keys
   const hands = () => { if (app.directing) { app.directing = false; app.cams.also = null; app.hud.tv(""); app.hud.note("Director off · V hands the cameras back"); } };
   if (inp.pressed("cam")) { if (!car) hands(); const name = app.cams.next(); if (car || !app.directing) app.hud.camera(name); if (app.player) { settings.camera = app.cams.view; save(SET_KEY, settings); } }
@@ -356,7 +439,7 @@ function finish(results) {
     parts: [app.ui.results(results, names, { parts: S.K.parts })], buttons: [{ label: S.type === "race" && !results.quick ? "To the podium" : "Continue", pri: true, go }], back: go,
     auto: o.tour ? { secs: 14, go } : null }); // a season broadcast moves on by itself
 }
-function done(results) { const o = app.opts; endSession(); app.ui.close(); (o.onDone ?? mainMenu)(results); }
+function done(results) { const o = app.opts; forget(o.ctx); endSession(); app.ui.close(); (o.onDone ?? mainMenu)(results); }
 function podium(results, then) {
   const o = app.opts, top = results.order.slice(0, 3).map((r) => o.entries.find((e) => e.driver.id === r.id));
   app.ui.close(); app.hud.show(false);
@@ -392,15 +475,17 @@ async function simulate(o) {
 function mainMenu() {
   app.inMenu = true;
   if (!app.S) attract();
-  const c = app.career;
+  const c = app.career, one = kept("single"), wk = app.weekend && !app.weekend.finished ? app.weekend : null, kc = c && kept("career", c), kt = app.tour && kept("tour", app.tour);
   app.ui.screen({ logo: true, sub: "Twenty-two cars, every circuit of the calendar, whole race weekends.",
     buttons: [
-      { label: c && !c.finished ? "Continue career" : "Career", sub: c && !c.finished ? `${c.team.name} · round ${c.round + 1} of ${c.rounds.length} · ${c.circuit.name}` : "Sign for a team and race the season", pri: true, go: () => (c && !c.finished ? hub(c) : newCareer()) },
-      { label: "Race weekend", sub: "One circuit: practice, qualifying and the race (or a sprint weekend)", go: () => setup("weekend") },
+      ...(one ? [{ label: `Go on: ${one.title}`, sub: `${circuit(one.circuit).name} · ${one.label} · exactly where you left it`, pri: true, go: () => goOn(one, { onDone: mainMenu, onQuit: mainMenu }) }] : []),
+      { label: c && !c.finished ? "Continue career" : "Career", sub: c && !c.finished ? `${c.team.name} · round ${c.round + 1} of ${c.rounds.length} · ${c.circuit.name}${kc ? ` · ${kc.title}, ${kc.label}` : ""}` : "Sign for a team and race the season", pri: !one, go: () => (c && !c.finished ? hub(c) : newCareer()) },
+      { label: wk ? "Continue the race weekend" : "Race weekend", sub: wk ? `${wk.circuit.name} · ${wk.session.name}${kept("weekend", wk) ? ` · ${kept("weekend", wk).label}` : ""}` : "One circuit: practice, qualifying and the race (or a sprint weekend)", go: () => (wk ? hub(wk) : setup("weekend")) },
+      ...(wk ? [{ label: "A new race weekend", sub: "Leaves the one in progress", go: () => setup("weekend") }] : []),
       { label: "Quick race", sub: "Straight to the grid", go: () => setup("race") },
       { label: "Time trial", sub: "The track to yourself", go: () => setup("trial") },
       { label: "Watch a race", sub: "The computer drives every car and a director covers the race; take the cameras whenever you like", go: () => setup("watch") },
-      { label: app.tour && !app.tour.finished ? "Continue the season broadcast" : "Watch a season", sub: app.tour && !app.tour.finished ? `Season ${app.tour.year} · round ${app.tour.round + 1} of ${app.tour.rounds.length} · ${app.tour.circuit.name} · ${app.tour.session.name}` : "Back to back: the computer races every session of every round, first circuit to last", go: tourMenu },
+      { label: app.tour && !app.tour.finished ? "Continue the season broadcast" : "Watch a season", sub: app.tour && !app.tour.finished ? `Season ${app.tour.year} · round ${app.tour.round + 1} of ${app.tour.rounds.length} · ${app.tour.circuit.name} · ${app.tour.session.name}${kt ? ` · ${kt.label}` : ""}` : "Back to back: the computer races every session of every round, first circuit to last", go: tourMenu },
       { label: "Stream and record", sub: "Go live on Twitch, YouTube, Kick and others, or record a clip", go: () => streamPanel(mainMenu) },
       { label: "Settings", go: () => settingsMenu(mainMenu) },
     ],
@@ -411,7 +496,7 @@ function pauseMenu() {
     { label: "Resume", pri: true, go: () => { app.ui.close(); g.resume(); } },
     { label: "Stream and record", go: () => streamPanel(pauseMenu) },
     { label: "Settings", go: () => settingsMenu(pauseMenu) },
-    { label: "Leave the session", sub: app.opts?.career ? "Back to the paddock; the session is not counted" : "Back to the menu", go: () => { const o = app.opts; g.resume(); endSession(); app.inMenu = true; (o.onQuit ?? mainMenu)(); } },
+    { label: "Leave the session", sub: "It is kept exactly as it is: come back to this instant whenever you like", go: () => { const o = app.opts; keep(); g.resume(); endSession(); app.inMenu = true; (o.onQuit ?? mainMenu)(); } },
   ], back: () => { app.ui.close(); g.resume(); } });
 }
 function streamPanel(ret) { app.ui.close(); stream.panel(g.root, { onClose: ret }); }
@@ -432,6 +517,7 @@ function settingsMenu(ret) {
     ui.pick("Volume", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: Math.round(v * 100) + "%" })), settings.volume, (v) => { settings.volume = v; applySettings(); }),
     ui.pick("Radio voice", yn, settings.voice, (v) => { settings.voice = v; applySettings(); }),
     ui.pick("Online adverts", [{ id: true, name: "On" }, { id: false, name: "Off (house brands only)" }], settings.ads !== false, (v) => { settings.ads = v; ads.setOnline(v); applySettings(); }),
+    ui.pick("Adverts for my region", [{ id: true, name: "On (worked out on this computer)" }, { id: false, name: "Off (the same for everybody)" }], settings.adsLocal !== false, (v) => { settings.adsLocal = v; ads.setLocal(v); applySettings(); }),
     ui.html(adsLine(), "note"),
     keysHtml(),
   ];
@@ -439,9 +525,11 @@ function settingsMenu(ret) {
 }
 
 function adsLine() {
-  const s = ads.status();
-  return s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser} (${c.share}%)`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
-    : "The boards, billboards and cars carry Datavera.io, KimiLM, KimiOS and SemaFacts. When online, the game checks for other advertisers; nothing about you is sent.";
+  const s = ads.status(), a = s.audience, where = a.country ?? a.regions[0] ?? "not known";
+  const who = s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser}${c.team ? ` (the team ${c.team})` : c.placements ? ` (${c.placements.join(", ")})` : ` (${c.share}%)`}`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
+    : "The boards, billboards and cars carry Datavera.io, KimiLM, KimiOS and SemaFacts.";
+  return `${who} When online, the game fetches the list of advertisers; the adverts last fetched stay, with their pictures, until the next time it is online${s.keptSince ? ` (last fetched ${s.keptSince.slice(0, 10)})` : ""}. `
+    + (s.local ? `Adverts can be meant for a region or a language: this computer works out its own (region: ${where}, from the time zone of its clock; language: ${a.language ?? "not known"}) and chooses. ` : "") + "Nothing about you is sent.";
 }
 
 /** Choose a circuit, a car and the rest, for a single event. kind: weekend | race | trial | watch */
@@ -454,12 +542,13 @@ function setup(kind) {
   if (kind === "race") parts.push(ui.pick("Start from", [{ id: "pole", name: "Pole position" }, { id: "mid", name: "Where qualifying puts you" }, { id: "random", name: "Anywhere (drawn by lot)" }, { id: "last", name: "The back" }], st.grid, (v) => (st.grid = v)));
   parts.push(ui.html(kind === "weekend" ? "Sprint weekends: practice, sprint qualifying, the sprint, qualifying and the race. Other weekends: three practice sessions, qualifying and the race." : kind === "watch" ? "Follow any car, cut between the trackside cameras, listen to its radio, speed the race up." : "", "note"));
   ui.screen({ title: titles[kind], parts, back: mainMenu, buttons: [{ label: kind === "watch" ? "Watch" : "Drive", pri: true, go: () => {
-    const c = circuit(st.circuit), player = kind === "watch" ? null : { name: "You", code: "YOU", seat: st.seat }, list = entryList(player);
-    if (kind === "weekend") { const s = new Season({ only: c.id, seat: st.seat, name: "You", code: "YOU", length: st.length, difficulty: settings.difficulty }); app.weekend = s; s.wet = st.wet; return hub(s); }
-    if (kind === "trial") return run({ circuit: c.id, type: "practice", title: "Time trial", entries: list.filter((e) => e.player), minutes: 600, wet: "dry", onDone: mainMenu });
+    const c = circuit(st.circuit), player = kind === "watch" ? null : { name: "You", code: "YOU", seat: st.seat }, list = formed(entryList(player), c); // (every single event has its own form: nobody is always the quickest)
+    if (kind === "weekend") { const s = new Season({ only: c.id, seat: st.seat, name: "You", code: "YOU", length: st.length, difficulty: settings.difficulty }); app.weekend = s; s.wet = st.wet; forget("weekend"); save(WEEKEND_KEY, s.toJSON()); return hub(s); }
+    forget("single");
+    if (kind === "trial") return run({ ctx: "single", circuit: c.id, type: "practice", title: "Time trial", entries: list.filter((e) => e.player), minutes: 600, wet: "dry", onDone: mainMenu });
     let grid = quickGrid(list);
     if (kind === "race" && st.grid !== "mid") { grid = grid.filter((id) => id !== "player"); if (st.grid === "pole") grid.unshift("player"); else if (st.grid === "random") grid.splice(Math.floor(Math.random() * (grid.length + 1)), 0, "player"); else grid.push("player"); }
-    run({ circuit: c.id, type: "race", entries: list, grid, laps: raceLaps(c, st.length), wet: st.wet, watch: kind === "watch", onDone: mainMenu });
+    run({ ctx: "single", circuit: c.id, type: "race", title: kind === "watch" ? "Watch a race" : "Quick race", entries: list, grid, laps: raceLaps(c, st.length), wet: st.wet, watch: kind === "watch", onDone: mainMenu });
   } }, { label: "Back", go: mainMenu }] });
 }
 
@@ -467,15 +556,51 @@ function newCareer() {
   const ui = app.ui;
   const name = ui.input("Your name", app.career?.name ?? "", 18), code = ui.input("Three letters for the timing screen", app.career?.code ?? "", 3), no = ui.input("Race number", String(app.career?.no ?? 27), 2);
   const len = ui.pick("Race distance", LENGTHS, settings.length), diff = ui.pick("Opponents", DIFFICULTY, settings.difficulty);
-  ui.screen({ wide: true, title: "Sign for a team", sub: "Eleven teams. The bar shows how quick the car is; a slower car makes a harder season.", back: mainMenu,
+  ui.screen({ wide: true, title: "Sign for a team", sub: "Eleven teams, close together. The bar is where each car starts from; form changes with the season, the circuit and the weekend, so no team stays in front. You can change team whenever you like.", back: mainMenu,
     parts: [name, code, no, len, diff, ui.teams((t) => {
       const ds = DRIVERS.filter((d) => d.team === t.id);
       ui.screen({ title: t.name, sub: "Whose car do you take? The other driver is your team-mate.", back: newCareer, buttons: ds.map((d) => ({ label: `Replace ${d.name}`, sub: `#${d.no} · your team-mate will be ${ds.find((x) => x !== d).name}`, go: () => {
         const nm = name.get() || "You", cd = (code.get() || nm.replace(/[^A-Za-z]/g, "").slice(0, 3) || "YOU").toUpperCase();
         app.career = new Season({ name: nm, code: cd, no: clamp(parseInt(no.get(), 10) || d.no, 1, 99), seat: d.id, length: len.get(), difficulty: diff.get() });
-        save(CAREER_KEY, app.career.toJSON()); hub(app.career);
+        forget("career"); save(CAREER_KEY, app.career.toJSON()); hub(app.career);
       } })).concat([{ label: "Back", go: newCareer }]) });
     })] });
+}
+const HELMETS = [{ id: "", name: "The colours of the seat you take" }, ...[["Red and white", "#e03131", "#ffffff"], ["Blue and yellow", "#1c4fd8", "#ffd400"], ["Green and white", "#0a8f4f", "#ffffff"], ["Black and yellow", "#141414", "#f5d400"], ["Orange and navy", "#ff7a1a", "#101820"],
+  ["Purple and lilac", "#7b2cbf", "#e0aaff"], ["White and red", "#ffffff", "#d81e2c"], ["Sky and navy", "#19b5e6", "#0b2a3d"], ["Pink and black", "#e83f8c", "#101820"], ["Gold and green", "#f7c400", "#0b7a3b"]].map(([name, a, b]) => ({ id: a + "," + b, name }))];
+/** How quick each team's car is at this round of a season, 0..1 across the field (for the bars on the team cards). */
+function paceNow(season) {
+  const m = new Map(season.entries(season.circuit).map((e) => [e.team.id, e.pace])), lo = Math.min(...m.values()), hi = Math.max(...m.values());
+  return (t) => 0.1 + (0.9 * (m.get(t.id) - lo)) / Math.max(1e-6, hi - lo);
+}
+/** Pick a seat in any team. then(driver id) */
+function pickSeat(title, sub, season, back, then) {
+  const ui = app.ui;
+  ui.screen({ wide: true, title, sub, back, parts: [ui.teams((t) => {
+    const ds = DRIVERS.filter((d) => d.team === t.id);
+    ui.screen({ title: t.name, sub: "Whose car do you take? The other driver is your team-mate.", back: () => pickSeat(title, sub, season, back, then),
+      buttons: ds.map((d) => ({ label: d.id === season.seat ? `Stay in the car you have (#${d.no})` : `Replace ${d.name}`, sub: `Your team-mate will be ${ds.find((x) => x !== d).name}`, go: () => then(d.id) })).concat([{ label: "Back", go: () => pickSeat(title, sub, season, back, then) }]) });
+  }, paceNow(season))], buttons: [{ label: "Back", go: back }] });
+}
+/** The driver and the team, at any time in a career: name, number, helmet, race distance, opponents, and a move to another team. */
+function driverMenu(season) {
+  const ui = app.ui, ret = () => hub(season), career = season === app.career;
+  const name = ui.input("Your name", season.name, 18), code = ui.input("Three letters for the timing screen", season.code, 3), no = ui.input("Race number", String(season.no), 2);
+  const helmet = ui.pick("Helmet", HELMETS, season.helmet ? season.helmet.join(",") : ""), len = ui.pick("Race distance", LENGTHS, season.length), diff = ui.pick("Opponents", DIFFICULTY, season.difficulty);
+  const persist = () => save(career ? CAREER_KEY : WEEKEND_KEY, season.toJSON());
+  const apply = () => {
+    const nm = name.get() || season.name, h = helmet.get();
+    const now = { name: nm, code: (code.get() || nm.replace(/[^A-Za-z]/g, "").slice(0, 3) || "YOU").toUpperCase(), no: clamp(parseInt(no.get(), 10) || season.no, 1, 99), helmet: h ? h.split(",") : null, length: len.get(), difficulty: diff.get() };
+    // a session left in the middle was made with the old name, colours and distance: it is started afresh
+    if (Object.keys(now).some((k) => JSON.stringify(now[k]) !== JSON.stringify(season[k]))) forget(career ? "career" : "weekend");
+    Object.assign(season, now); persist();
+  };
+  const mid = season.stage > 0 ? " The weekend goes on from the next session with you in the new car." : "";
+  ui.screen({ title: "Driver and team", sub: `${season.team.name} · #${season.no}`, back: ret, parts: [name, code, no, helmet, len, diff,
+    ui.html("Your points go with you when you move; each team keeps what it has scored. The driver whose car you leave returns to it, and the one whose car you take stands down." + mid, "note")],
+    buttons: [{ label: "Save", pri: true, go: () => { apply(); ret(); } },
+      { label: "Move to another team", sub: "Any seat, now", go: () => { apply(); pickSeat("Move to another team", "The bar shows how quick each car is at this round. It will not last: form changes with the circuit and the weekend.", season, () => driverMenu(season), (seat) => { if (seat !== season.seat) { season.move(seat); forget(career ? "career" : "weekend"); persist(); } hub(season); }); } },
+      { label: "Back", go: ret }] });
 }
 
 /** The paddock between sessions (career, or a single weekend). */
@@ -483,22 +608,30 @@ function hub(season) {
   const ui = app.ui, career = season === app.career;
   app.inMenu = true;
   if (!app.S) attract();
-  const persist = () => { if (career) save(CAREER_KEY, season.toJSON()); };
+  const ctx = career ? "career" : "weekend";
+  const persist = () => save(career ? CAREER_KEY : WEEKEND_KEY, season.toJSON());
   if (season.finished) {
     const ds = season.drivers(), pos = season.position();
-    if (!career) return mainMenu();
-    return ui.screen({ wide: true, title: `Season complete — you finished P${pos}`, sub: pos === 1 ? "World champion!" : `Champion: ${ds[0].name}`, parts: [ui.standings(ds, season.teams())], back: mainMenu,
-      buttons: [{ label: "New season", pri: true, go: newCareer }, { label: "Main menu", go: mainMenu }] });
+    forget(ctx);
+    if (!career) { app.weekend = null; save(WEEKEND_KEY, null); return mainMenu(); }
+    const next = (seat) => { app.career = season.following(seat); save(CAREER_KEY, app.career.toJSON()); hub(app.career); };
+    return ui.screen({ wide: true, title: `Season ${season.year} complete — you finished P${pos}`, sub: pos === 1 ? "World champion!" : `Champion: ${ds[0].name}`, parts: [ui.standings(ds, season.teams())], back: mainMenu,
+      buttons: [{ label: `Season ${season.year + 1} with ${season.team.short}`, sub: "The order of the teams will not be the same", pri: true, go: () => next(season.seat) },
+        { label: `Season ${season.year + 1} with another team`, go: () => pickSeat(`Season ${season.year + 1}`, "Any seat. The bar is how each car ended this season; next season is another story.", season, () => hub(season), next) },
+        { label: "A new career from nothing", go: newCareer }, { label: "Main menu", go: mainMenu }] });
   }
   const c = season.circuit, ses = season.session, list = weekend(c), o = season.next();
   const steps = list.map((x, k) => `<span style="opacity:${k < season.stage ? 0.45 : 1};${k === season.stage ? "font-weight:800;color:#ff5a4f" : ""}">${x.name}</span>`).join(" → ");
   const go = (results) => { if (results) { season.record(results); persist(); } hub(season); };
-  const base = { ...o, title: ses.name, difficulty: season.difficulty, wet: season.wet ?? "random", runs: season.length === "full" ? 2 : 1, career: true, onDone: go, onQuit: () => hub(season) };
+  const base = { ...o, ctx, title: ses.name, difficulty: season.difficulty, wet: season.wet ?? "random", runs: season.length === "full" ? 2 : 1, career: true, onDone: go, onQuit: () => hub(season) };
+  const left = kept(ctx, season); // this session, left in the middle
   const buttons = [
-    { label: `Drive ${ses.name}`, sub: o.laps ? `${o.laps} laps` : ses.type === "practice" ? "Learn the circuit; no result is at stake" : "Three knock-out parts", pri: true, go: () => run(base) },
-    { label: `Simulate ${ses.name}`, sub: "Let the session run without you", go: async () => { const res = await simulate(base); app.opts = { ...base, entries: o.entries }; app.names = (id) => { const e = o.entries.find((x) => x.driver.id === id); return { name: e.driver.name, code: e.driver.code, team: e.team.id, player: !!e.player }; }; showSimulated(res, ses, go); } },
+    ...(left ? [{ label: `Go on with ${ses.name}`, sub: `${left.label} · exactly where you left it`, pri: true, go: () => goOn(left, { onDone: go, onQuit: () => hub(season) }) }] : []),
+    { label: left ? `Start ${ses.name} again` : `Drive ${ses.name}`, sub: o.laps ? `${o.laps} laps` : ses.type === "practice" ? "Learn the circuit; no result is at stake" : "Three knock-out parts", pri: !left, go: () => { forget(ctx); run(base); } },
+    { label: `Simulate ${ses.name}`, sub: "Let the session run without you", go: async () => { forget(ctx); const res = await simulate(base); app.opts = { ...base, entries: o.entries }; app.names = (id) => { const e = o.entries.find((x) => x.driver.id === id); return { name: e.driver.name, code: e.driver.code, team: e.team.id, player: !!e.player }; }; showSimulated(res, ses, go); } },
   ];
-  if (ses.type === "practice") buttons.push({ label: "Skip to qualifying", go: () => { season.skipToQualifying(); persist(); hub(season); } });
+  if (ses.type === "practice") buttons.push({ label: "Skip to qualifying", go: () => { forget(ctx); season.skipToQualifying(); persist(); hub(season); } });
+  buttons.push({ label: "Driver and team", sub: "Your name, number and helmet, the race distance, the opponents, or a move to another team", go: () => driverMenu(season) });
   if (career) buttons.push({ label: "Standings", go: () => ui.screen({ wide: true, title: "Championship", parts: [ui.standings(season.drivers(), season.teams())], buttons: [{ label: "Back", pri: true, go: () => hub(season) }], back: () => hub(season) }) },
     { label: "Calendar", go: () => ui.screen({ wide: true, title: "Calendar", parts: [`<table><tr><th>Round</th><th>Circuit</th><th>Country</th><th>Weekend</th><th>Winner</th><th class="r">You</th></tr>${season.rounds.map((r, k) => { const h = season.history.find((x) => x.round === k); return `<tr class="${k === season.round ? "me" : ""}"><td>${k + 1}</td><td>${r.name}</td><td>${r.country}</td><td>${r.sprint ? "Sprint" : "Standard"}</td><td>${h ? DRIVERS.find((d) => d.id === h.winner)?.name ?? season.name : ""}</td><td class="r">${h?.me ? (h.me.status === "fin" ? "P" + h.me.pos : "DNF") : ""}</td></tr>`; }).join("")}</table>`], buttons: [{ label: "Back", pri: true, go: () => hub(season) }], back: () => hub(season) }) });
   buttons.push({ label: "Main menu", go: mainMenu });
@@ -522,8 +655,8 @@ function tourMenu() {
   ];
   const apply = (s) => Object.assign(s, { length: st.length, practice: st.practice, wet: st.wet, speed: st.speed, loop: st.loop });
   const buttons = [];
-  if (t) buttons.push({ label: "Continue", sub: `Season ${t.year} · round ${t.round + 1} of ${t.rounds.length} · ${t.circuit.name} · ${t.session.name}`, pri: true, go: () => { apply(t); tourNext(); } });
-  buttons.push({ label: t ? "Start a new season" : "Start", sub: `${calendar().length} rounds, from ${calendar()[0].name} to ${calendar()[calendar().length - 1].name}`, pri: !t, go: () => { app.tour = apply(new Season({ watch: true, difficulty: "pro" })); tourNext(); } });
+  if (t) buttons.push({ label: "Continue", sub: `Season ${t.year} · round ${t.round + 1} of ${t.rounds.length} · ${t.circuit.name} · ${t.session.name}${kept("tour", t) ? ` · ${kept("tour", t).label}, exactly where it stopped` : ""}`, pri: true, go: () => { apply(t); tourNext(); } });
+  buttons.push({ label: t ? "Start a new season" : "Start", sub: `${calendar().length} rounds, from ${calendar()[0].name} to ${calendar()[calendar().length - 1].name}`, pri: !t, go: () => { forget("tour"); app.tour = apply(new Season({ watch: true, difficulty: "pro" })); tourNext(); } });
   buttons.push({ label: "Back", go: mainMenu });
   ui.screen({ title: "Watch a season", sub: "The whole championship, back to back", parts, buttons, back: mainMenu });
 }
@@ -534,11 +667,13 @@ function tourNext() {
   if (!s.practice && s.session.type === "practice") s.skipToQualifying();
   const c = s.circuit, ses = s.session, o = s.next(), round = s.round;
   save(TOUR_KEY, s.toJSON());
-  run({ ...o, title: `Round ${round + 1} · ${ses.name}`, watch: true, wet: s.wet ?? "random", runs: 1, speed: s.speed ?? 1, tour: true, onQuit: mainMenu,
-    onDone: (res) => {
-      if (res) { s.record(res); save(TOUR_KEY, s.toJSON()); }
-      if (res && ses.type === "race") tourStandings(s, c, round, res); else tourNext();
-    } });
+  const lead = { onQuit: mainMenu, onDone: (res) => {
+    if (res) { s.record(res); save(TOUR_KEY, s.toJSON()); }
+    if (res && ses.type === "race") tourStandings(s, c, round, res); else tourNext();
+  } };
+  const left = kept("tour", s); // the broadcast was stopped in the middle of this session: it goes on from that instant
+  if (left) return goOn(left, lead);
+  run({ ...o, ctx: "tour", title: `Round ${round + 1} · ${ses.name}`, watch: true, wet: s.wet ?? "random", runs: 1, speed: s.speed ?? 1, tour: true, ...lead });
 }
 /** Between rounds: the championship, then on to the next circuit. */
 function tourStandings(s, c, round, res) {
@@ -553,7 +688,7 @@ function tourEnd(s) {
   const ui = app.ui, ds = s.drivers(), ts = s.teams();
   app.inMenu = true;
   if (!app.S) attract();
-  const again = () => { app.tour = Object.assign(new Season({ watch: true, difficulty: "pro", year: s.year + 1 }), { length: s.length, practice: s.practice, wet: s.wet, speed: s.speed, loop: s.loop }); tourNext(); };
+  const again = () => { forget("tour"); app.tour = s.following(); app.tour.difficulty = "pro"; tourNext(); };
   ui.screen({ wide: true, title: `Season ${s.year} · champion: ${ds[0].name}`, sub: `${ds[0].wins} win${ds[0].wins === 1 ? "" : "s"}, ${ds[0].points} points · Teams' champion: ${ts[0].name}`,
     parts: [ui.standings(ds, ts)], back: mainMenu, auto: s.loop ? { secs: 25, go: again } : null,
     buttons: [{ label: `Season ${s.year + 1}`, pri: true, go: again }, { label: "Main menu", go: mainMenu }] });

@@ -482,7 +482,7 @@ export function liveryTexture(i) {
     const name = LIVERY_NAMES[i % LIVERY_NAMES.length];
     c.font = "italic 900 34px system-ui, sans-serif";
     c.strokeText(name, 22, 44); c.fillText(name, 22, 44);
-    const ad = ads.plan(6, "vans")[i % 6];
+    const ad = ads.plan(6, "vans", "vehicle")[i % 6];
     if (ad) { c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(196, 56, 300, 52); ads.draw(c, ad, 198, 58, 296, 48); }
   });
 }

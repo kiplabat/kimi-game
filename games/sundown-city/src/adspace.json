@@ -1,0 +1,4 @@
+[
+  {"placement": "billboard", "count": 8, "shape": "billboard", "note": "on posts along the avenues and at the junctions"},
+  {"placement": "vehicle", "count": 6, "shape": "board", "note": "the sides of the minibuses in traffic"}
+]

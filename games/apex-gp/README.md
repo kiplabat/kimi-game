@@ -91,13 +91,25 @@ anti-lock brakes. Four levels of opponent.
 - **The podium:** the top three on the steps in their team's overalls, trophies, the spray, confetti,
   the winning team below, an original fanfare.
 
-## Streaming and adverts (0.2.0)
+## Streaming and adverts (0.2.0, 0.3.0)
 
 - **Stream and record** (main menu and pause menu): go live on Twitch, YouTube, Kick, Facebook, TikTok, Restream or any RTMP or WHIP address, on several at once if you like, or record a clip. Sending straight to a service needs the desktop app and [ffmpeg](https://ffmpeg.org) on the computer (Windows: `winget install ffmpeg` · Fedora: `sudo dnf install ffmpeg-free` · Ubuntu: `sudo apt install ffmpeg`); recording and WHIP also work in a browser. With OBS, add the game as a Window Capture. All music and sound is original, so nothing needs muting.
 - **Adverts**: the trackside boards, the bridges, the billboards, the banners on buildings and race control, the stand roofs, the podium wall and every car carry Datavera.io, KimiLM, KimiOS and SemaFacts. Online, the game reads [`ads/manifest.json`](../../ads/manifest.json), where advertisers can be given a share of the space ([how](../../ads/README.md)). Settings → Online adverts turns that off. Nothing about the player is sent.
+- **0.3.0, streaming**: quality is automatic unless you choose; the stream lowers its own frame rate, and then stops with a message, rather than slow the game or the computer. If a stream fails, the panel's "Details for debugging" shows what happened and opens the log file (`~/.config/Apex Grand Prix/logs/stream.log` on Linux, `%APPDATA%\Apex Grand Prix\logs\stream.log` on Windows).
+- **0.3.0, adverts**: an advertiser can take particular places (boards, walls, stands, bridges, billboards, buildings, the podium, the results screens, the cars' rear wing, sidepods and nose, the helmets, the tyre sidewalls), be the only one on a place, or take over a team, which then races under its name and colours. Campaigns can be for a region, a language, an hour or a circuit: the computer works that out by itself (Settings → Adverts for my region) and nothing is sent. With no connection, the adverts last fetched stay.
 - **Never the same twice**: grids come from a qualifying that can go well or badly for anyone (or start "anywhere", drawn by lot), every new career has its own luck, and the people in each stand, their flags and the crowd at the podium are different every session.
 - **Crowds**: the people in the stands move, each on their own; they get livelier at the start, at the flag and when cars pass, flags wave among them, and at night cameras flash.
 
+
+## 0.3.0
+
+- **No team or driver dominates.** The cars are closer than before, and form moves them: every season the order of the teams is drawn again, a team can start well and fade or grow into the year, each car likes some circuits more than others (fast or slow, street or not), and every team and driver has good and bad weekends. Over forty simulated seasons: 8.5 different winners a season on average (never fewer than 6), the champion wins 28 % of the races on average, nine different champions from six teams, and every team wins races.
+- **Change team, and the rest, whenever you like.** In a career's paddock, "Driver and team": your name, three letters, number, helmet colours, race distance, opponents, and a move to any seat in any team, at once. Your points go with you. When a season ends, the next one starts with the team you have or another.
+- **Every session goes on exactly where you left it**, in every mode: career, race weekend, quick race, time trial, watching a race, the season broadcast. Leave from the pause menu, close the window, or lose power: the session is kept as it runs (every eight seconds, and at the moment you leave) and resumes from that instant, with every car where it was, its tyres, fuel and damage, the weather, the pit stop in progress and the lights of the start. A driven session waits for you to say "Go on".
+- **Nothing is built on the track.** Every building, stand, tower and landmark is tested by its whole footprint against every part of the circuit, pit lane included. Run-off no longer reaches into the pit building.
+- **Suzuka's crossover is a bridge** over a cutting, with abutments and parapets; **Monaco has its tunnel**, lit, open to the sea on one side, with the hotel above it. The helicopter and orbit cameras hand over to a chase view inside a tunnel.
+- **Landmarks at every circuit** (generic shapes in roughly the right place, no real names or logos): a casino and a swimming pool section at Monaco, a coaster beside the big wheel at Suzuka, the old steel bridge and a hall at Montreal, supertrees and domes at Singapore, a pyramid, a lattice tower and a fountain at Las Vegas, a keep and an old wall at Baku, a jet fountain and a tall mast at Jeddah, and so on.
+- **Pit stops line up**: a car is brought onto its marks as it stops, square to the lane, and the crew works round where it stands.
 
 ## What it is not
 
@@ -149,7 +161,7 @@ npm install && npm run dist       # dist/: an installer and a zip (Windows), an 
 The workflow **Apex Grand Prix desktop** builds both and publishes them as the release `apex-gp-v<version>`
 (run it from Actions, or push that tag). On KimiOS, Fedora Silverblue or anywhere without FUSE:
 
-    sh install-linux.sh apex-gp-0.2.0-linux-x64.tar.gz
+    sh install-linux.sh apex-gp-0.3.0-linux-x64.tar.gz
 
 ## Credits
 

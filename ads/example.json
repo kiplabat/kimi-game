@@ -1,25 +1,66 @@
 {
-  "v": 1,
+  "v": 2,
   "updated": "2026-12-01",
   "campaigns": [
     {
-      "id": "acme-december",
+      "id": "acme-tyres",
       "advertiser": "Acme Tyres (an example)",
-      "share": 25,
-      "from": "2026-12-01",
-      "until": "2026-12-31",
+      "share": 100,
+      "placements": ["tyre", "bridge"],
+      "exclusive": ["tyre"],
+      "shares": { "bridge": 50 },
+      "category": "tyres",
       "games": ["apex-gp"],
+      "from": "2026-12-01", "until": "2027-11-30",
       "creatives": [
         { "brand": "ACME TYRES", "short": "ACME", "tagline": "Grip you can trust", "bg": "#101418", "fg": "#ffffff", "accent": "#f0b400", "url": "https://example.com" }
       ]
     },
     {
-      "id": "northbank",
+      "id": "northbank-team",
       "advertiser": "Northbank (an example)",
-      "share": 15,
+      "share": 100,
+      "placements": ["team", "podium"],
+      "shares": { "podium": 25 },
+      "category": "bank", "excludes": ["bank"],
+      "team": { "name": "Northbank Racing", "short": "Northbank", "livery": ["#0b3d91", "#ffffff", "#f2b705"] },
+      "games": ["apex-gp"],
       "creatives": [
-        { "brand": "Northbank", "tagline": "Banking, the simple way", "bg": "#0b3d91", "fg": "#ffffff" },
-        { "brand": "Northbank", "tagline": "Open an account in minutes", "bg": "#ffffff", "fg": "#0b3d91" }
+        { "brand": "Northbank", "tagline": "Banking, the simple way", "bg": "#0b3d91", "fg": "#ffffff" }
+      ]
+    },
+    {
+      "id": "safiri-east-africa",
+      "advertiser": "Safiri Mobile (an example)",
+      "share": 40,
+      "placements": ["board", "wall", "billboard", "vehicle", "car.sidepod"],
+      "category": "telecom",
+      "target": { "regions": ["east-africa"], "languages": ["en", "sw"] },
+      "creatives": [
+        { "brand": "Safiri Mobile", "short": "SAFIRI", "tagline": "Stay close, wherever you are", "bg": "#0a7d4f", "fg": "#ffffff", "accent": "#ffd23f" },
+        { "brand": "Safiri Mobile", "short": "SAFIRI", "tagline": "Data that lasts the month", "bg": "#ffd23f", "fg": "#0a7d4f" }
+      ]
+    },
+    {
+      "id": "harbour-hotels-monaco",
+      "advertiser": "Harbour Hotels (an example)",
+      "share": 60,
+      "placements": ["building", "wall", "stand"],
+      "target": { "scenes": ["monaco"] },
+      "games": ["apex-gp"],
+      "creatives": [
+        { "brand": "Harbour Hotels", "tagline": "A room with the race in it", "bg": "#f6efe4", "fg": "#1c2b39", "accent": "#b8893a" }
+      ]
+    },
+    {
+      "id": "nightowl-evenings",
+      "advertiser": "Night Owl Coffee (an example)",
+      "share": 20,
+      "placements": ["billboard", "screen", "helmet"],
+      "category": "coffee",
+      "target": { "hours": [19, 2] },
+      "creatives": [
+        { "brand": "Night Owl Coffee", "short": "NIGHT OWL", "tagline": "One more lap", "bg": "#2b1b12", "fg": "#f4e3c1", "accent": "#e07a1f" }
       ]
     }
   ]

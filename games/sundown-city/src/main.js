@@ -2,6 +2,7 @@
 // Everything (city, people, cars, weapons, sound) is made in code; it runs offline.
 
 import * as THREE from "three";
+import ADSPACE from "./adspace.json";
 import { game, load, save, media, sound, ads, stream } from "kimi/game";
 import { makePlan } from "./layout.js";
 import { World } from "./world.js";
@@ -57,7 +58,9 @@ g.scene("play", (s) => {
   // at once, the operator's manifest when the computer is online and the player has not turned that off)
   s.after(0.05, async () => {
     settings = { ...settings, ...((await load(SET_KEY, {}).catch(() => null)) ?? {}) };
-    ads.configure({ game: "sundown-city", online: settings.ads !== false });
+    ads.configure({ game: "sundown-city", online: settings.ads !== false, local: settings.adsLocal !== false });
+    // what this game has for an advertiser to choose from
+    ads.inventory(ADSPACE); // (adspace.json: the operator's tool reads the same list)
     await ads.start();
     const sky = new SkySystem(t.scene, t.renderer);
     ctx.sky = sky;
@@ -295,12 +298,14 @@ function pauseMenu(ctx) {
   ] });
 }
 function settingsMenu(ctx, back) {
-  ctx.hud.settings(settings, (v) => { settings = { ...settings, ...v }; applySettings(ctx); ads.setOnline(settings.ads !== false); save(SET_KEY, settings); }, back, adsLine());
+  ctx.hud.settings(settings, (v) => { settings = { ...settings, ...v }; applySettings(ctx); ads.setOnline(settings.ads !== false); ads.setLocal(settings.adsLocal !== false); save(SET_KEY, settings); }, back, adsLine());
 }
 function adsLine() {
-  const s = ads.status();
-  return s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser} (${c.share}%)`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
-    : "The billboards and minibuses carry Datavera.io, KimiLM, KimiOS and SemaFacts. When online, the game checks for other advertisers; nothing about you is sent.";
+  const s = ads.status(), a = s.audience, where = a.country ?? a.regions[0] ?? "not known";
+  const who = s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser}${c.placements ? ` (${c.placements.join(", ")})` : ` (${c.share}%)`}`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
+    : "The billboards and minibuses carry Datavera.io, KimiLM, KimiOS and SemaFacts.";
+  return `${who} When online, the game fetches the list of advertisers; the adverts last fetched stay, with their pictures, until the next time it is online. `
+    + (s.local ? `Adverts can be meant for a region or a language: this computer works out its own (region: ${where}, from the time zone of its clock) and chooses. ` : "") + "Nothing about you is sent.";
 }
 function streamPanel(ctx, back) { ctx.hud.closeMenu(); stream.panel(g.root, { onClose: back }); }
 function applySettings(ctx) {

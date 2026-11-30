@@ -118,6 +118,16 @@ export function buildTrack(c) {
     const cap = Math.max(T.hw + 0.6, other[i] / 2 - 0.3);
     if (otherSide[i] > 0) T.limR[i] = Math.min(T.limR[i], cap); else T.limL[i] = Math.min(T.limL[i], cap);
   }
+  // where the track crosses itself the upper part is a bridge with parapets and the lower runs in a cutting:
+  // both are narrow there
+  if (T.bridge) for (let i = 0; i < n; i++) {
+    const g = (j) => { let v = Math.abs(i - j); return Math.min(v, n - v) * ds; };
+    const cap = g(T.bridge.over) < 34 ? T.hw + 2.2 : g(T.bridge.under) < 34 ? T.hw + 3 : 0;
+    if (cap) { T.limL[i] = Math.min(T.limL[i], cap); T.limR[i] = Math.min(T.limR[i], cap); }
+  }
+  // tunnels (circuit data: [from, to] as fractions of the lap): walls close in on both sides
+  T.tun = new Uint8Array(n);
+  for (const [f0, f1] of c.tunnels ?? []) for (let i = Math.round(f0 * n); i <= Math.round(f1 * n); i++) { const k = idx(i); T.tun[k] = 1; T.limL[k] = Math.min(T.limL[k], T.hw + 1.4); T.limR[k] = Math.min(T.limR[k], T.hw + 1.4); }
   for (let i = 0; i < n; i++) { T.deepL[i] = T.limL[i] - T.hw > 18 ? 1 : 0; T.deepR[i] = T.limR[i] - T.hw > 18 ? 1 : 0; }
 
   // straights where the wings open (straight mode): at least 250 m of near-zero curvature
@@ -139,6 +149,22 @@ export function buildTrack(c) {
   for (let b = 0; b < 11; b++) T.pit.boxes.push(((L - before + 75 + (span * (b + 0.5)) / 11) % L + L) % L);
   // the lane needs room: push the wall on that side out to the garages for the whole lane
   for (let i = 0; i < n; i++) if (T.inPitSpan(i * ds, 0)) { const A = side > 0 ? T.limR : T.limL; A[i] = Math.max(A[i], garageD); (side > 0 ? T.deepR : T.deepL)[i] = 0; }
+
+  // another part of the track that passes behind the pits must not have its run-off reach into the pit building
+  {
+    const pts = [], p = T.pit;
+    for (let st = -6; st <= p.length + 6; st += 4) for (const dd of [garageD + 0.6, garageD + 7, garageD + 14]) pts.push(T.pos(((p.sIn + st) % L + L) % L, side * dd));
+    for (let i = 0; i < n; i++) {
+      if (T.inPitSpan(i * ds, -40)) continue;
+      const ch = Math.cos(T.h[i]), sh = Math.sin(T.h[i]);
+      for (const q of pts) {
+        const dx = q.x - T.x[i], dz = q.z - T.z[i]; if (Math.abs(dx) > 70 || Math.abs(dz) > 70) continue;
+        const along = ch * dx + sh * dz, lat = -sh * dx + ch * dz; if (Math.abs(along) > ds * 1.5) continue;
+        const A = lat > 0 ? T.limR : T.limL, cap = Math.max(T.hw + 0.6, Math.abs(lat) - 3);
+        if (A[i] > cap) { A[i] = cap; if (cap - T.hw <= 18) (lat > 0 ? T.deepR : T.deepL)[i] = 0; }
+      }
+    }
+  }
 
   // the grid: 22 slots, 8 m apart, staggered
   T.grid = [];
