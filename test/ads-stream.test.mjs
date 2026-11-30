@@ -96,8 +96,15 @@ test("streaming: every platform has a name and a way in, and the address is buil
   assert.equal(target(by("twitch"), " live_123 "), "rtmps://ingest.global-contribute.live-video.net:443/app/live_123");
   assert.equal(target(by("youtube"), "abcd-efgh"), "rtmps://a.rtmps.youtube.com:443/live2/abcd-efgh");
   assert.equal(target(by("kick"), "sk_1", "rtmps://example.live-video.net/app/"), "rtmps://example.live-video.net/app/sk_1");
+  // Kick shows its address without the port and the "app" path that a sender other than OBS must add
+  assert.equal(target(by("kick"), "sk_us-west-2_abc", "rtmps://fa723fc1b171.global-contribute.live-video.net"), "rtmps://fa723fc1b171.global-contribute.live-video.net:443/app/sk_us-west-2_abc");
+  assert.equal(target(by("kick"), "sk_1", "rtmps://fa723fc1b171.global-contribute.live-video.net:443"), "rtmps://fa723fc1b171.global-contribute.live-video.net:443/app/sk_1");
+  assert.equal(target(by("kick"), "sk_1", "rtmps://fa723fc1b171.global-contribute.live-video.net:443/app/"), "rtmps://fa723fc1b171.global-contribute.live-video.net:443/app/sk_1");
+  assert.equal(target(by("rtmp"), "k", "rtmps://abc.global-contribute.live-video.net"), "rtmps://abc.global-contribute.live-video.net:443/app/k");
+  assert.equal(target(by("rtmp"), "k", "rtmp://my.server/live"), "rtmp://my.server/live/k");
   assert.equal(target(by("rtmp"), "", "rtmp://127.0.0.1/live/test"), "rtmp://127.0.0.1/live/test");
   assert.equal(target(by("whip"), "token", " https://whip.example/endpoint "), "https://whip.example/endpoint");
+  assert.equal(stream.QUALITIES[0].id, "auto");
   for (const q of stream.QUALITIES) { assert.ok(q.kbps >= 2500 && q.kbps <= 24000, q.id); assert.ok([30, 60].includes(q.fps)); assert.equal(Math.round((q.w / q.h) * 9), 16); }
   // the quality every service takes as it is
   const all = stream.QUALITIES.find((q) => q.id === "1080p60");
@@ -107,7 +114,9 @@ test("streaming: every platform has a name and a way in, and the address is buil
 test("several destinations at once: the upload adds up, and services that take less are named", () => {
   const same = stream.advise(["twitch", "youtube", "kick"], "1080p60");
   assert.equal(same.upload, 3 * (6000 + 160));
-  assert.equal(same.notes.length, 1); assert.match(same.notes[0], /18\.5 Mbps in all/);
+  assert.equal(same.notes.length, 1); assert.match(same.notes[0], /about 18\.5 Mbps in all/);
+  const auto = stream.advise(["twitch", "kick"], "auto"); // decided when the stream starts, from how the game is running
+  assert.match(auto.notes[0], /^Automatic/); assert.match(auto.notes[1], /up to 12\.3 Mbps/);
   const high = stream.advise(["twitch", "youtube", "kick"], "1080p60max"); // 12 Mbps: YouTube takes it, Kick 8, Twitch 6
   assert.equal(high.upload, 6000 + 12000 + 8000 + 3 * 160);
   assert.match(high.notes[0], /Twitch and Kick take less/); assert.match(high.notes[1], /Twitch asks/);
@@ -127,4 +136,48 @@ test("going live checks every destination before anything starts", async () => {
   await stream.goLive({ platform: "whip", url: "http://plain.example/in" });
   assert.deepEqual(errs, ["Choose at least one destination.", "YouTube Live: Paste your stream key first.", "Twitch: chosen twice.", "Kick: The server address should start with rtmp:// or rtmps://", "A WHIP address starts with https://"]);
   assert.equal(stream.status.live, false);
+});
+
+test("the live stream's container: frames and samples written as Matroska that ffmpeg reads back exactly", async (t) => {
+  const { spawnSync } = await import("node:child_process");
+  const { mkdtempSync, writeFileSync, readFileSync: read } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const has = (() => { try { return spawnSync("ffmpeg", ["-hide_banner", "-encoders"], { timeout: 8000 }).stdout.toString(); } catch { return ""; } })();
+  const enc = ["libx264", "libopenh264"].find((e) => has.includes(" " + e + " "));
+  if (!enc) return t.skip("no ffmpeg with an H.264 encoder here");
+  const { Mkv } = await bundle("src/mkv.ts");
+  const dir = mkdtempSync(join(tmpdir(), "mkv-"));
+  // 60 frames of a test picture at 30 a second, as a raw H.264 stream
+  const r = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=size=320x180:rate=30", "-frames:v", "60", "-c:v", enc, "-g", "30", "-bf", "0", "-pix_fmt", "yuv420p", "-bsf:v", "h264_mp4toannexb", "-f", "h264", "pipe:1"], { maxBuffer: 1 << 26 });
+  const raw = new Uint8Array(r.stdout);
+  // split at the start codes
+  const nals = []; let at = -1;
+  for (let i = 0; i + 3 < raw.length; i++) if (raw[i] === 0 && raw[i + 1] === 0 && (raw[i + 2] === 1 || (raw[i + 2] === 0 && raw[i + 3] === 1))) { const s = raw[i + 2] === 1 ? i + 3 : i + 4; if (at >= 0) nals.push(raw.subarray(at, i)); at = s; i = s - 1; }
+  nals.push(raw.subarray(at));
+  const sps = nals.find((n) => (n[0] & 31) === 7), pps = nals.find((n) => (n[0] & 31) === 8);
+  const avcC = new Uint8Array([1, sps[1], sps[2], sps[3], 0xff, 0xe1, sps.length >> 8, sps.length & 255, ...sps, 1, pps.length >> 8, pps.length & 255, ...pps]);
+  const out = [], mkv = new Mkv((b) => out.push(Buffer.from(b)), { width: 320, height: 180, avcC }, { rate: 48000, channels: 2 });
+  const lp = (n) => { const b = new Uint8Array(4 + n.length); new DataView(b.buffer).setUint32(0, n.length); b.set(n, 4); return b; };
+  let frame = 0, pend = [];
+  for (const n of nals) {
+    const type = n[0] & 31;
+    if (type !== 1 && type !== 5) { if (type !== 7 && type !== 8 && type !== 9) pend.push(lp(n)); continue; }
+    const first = n[1] & 0x80; // first_mb_in_slice == 0: a new picture
+    if (first && pend.frame !== undefined) { mkv.video(Buffer.concat(pend.data), (pend.frame * 1000) / 30, pend.key); pend = []; }
+    if (pend.frame === undefined) { pend = Object.assign([], { frame: frame++, key: type === 5, data: [...pend] }); }
+    pend.data.push(lp(n));
+  }
+  if (pend.frame !== undefined) mkv.video(Buffer.concat(pend.data), (pend.frame * 1000) / 30, pend.key);
+  // two seconds of a 440 Hz tone beside it
+  for (let k = 0; k < 2 * 48000; k += 2048) { const a = new Float32Array(4096); for (let i = 0; i < 2048; i++) a[i * 2] = a[i * 2 + 1] = Math.sin(((k + i) * 2 * Math.PI * 440) / 48000) * 0.3; mkv.audio(a, (k / 48000) * 1000); }
+  mkv.end();
+  const file = join(dir, "t.mkv"); writeFileSync(file, Buffer.concat(out));
+  const probe = spawnSync("ffprobe", ["-v", "error", "-count_frames", "-show_entries", "stream=codec_name,width,height,nb_read_frames,sample_rate,channels", "-of", "json", file]);
+  const info = JSON.parse(probe.stdout.toString()), v = info.streams.find((s) => s.codec_name === "h264"), a = info.streams.find((s) => s.codec_name.startsWith("pcm"));
+  assert.equal(v.width, 320); assert.equal(v.height, 180); assert.equal(+v.nb_read_frames, 60);
+  assert.equal(a.sample_rate, "48000"); assert.equal(a.channels, 2);
+  // and it turns into what the services take: H.264 untouched, AAC sound, in FLV
+  const flv = spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-f", "matroska", "-i", file, "-c:v", "copy", "-c:a", "aac", "-f", "flv", join(dir, "t.flv")]);
+  assert.equal(flv.status, 0, flv.stderr.toString());
+  assert.ok(read(join(dir, "t.flv")).length > 20000);
 });
