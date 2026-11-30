@@ -97,6 +97,7 @@ test("the exact state of a session: saved in the middle, it goes on as if it had
     A.cars.forEach((a, i) => { const b = B.cars[i]; for (const k of ["x", "z", "h", "speed", "s", "d", "dist", "wear", "fuel", "battery", "tyre", "pitState", "damage", "warm"]) assert.equal(a[k], b[k], `${what}: ${a.driver.id}.${k}`); assert.deepEqual(a.tm, b.tm, `${what}: ${a.driver.id} timing`); });
   };
   const e = formed(entries(null), circuit("monza"), { salt: 9 }), me = formed(entries({ name: "You", code: "YOU", seat: "serrano" }), circuit("monaco"), { salt: 9 });
+  const sizes = [];
   const cases = [
     { name: "a race with pit stops, in the rain", id: "monza", e, opts: { type: "race", grid: e.map((x) => x.driver.id), laps: 9, seed: 31, wetChance: 1, stops: true }, at: [3, 9.5, 61, 180, 333.3], more: 45 },
     { name: "qualifying", id: "monaco", e: me, opts: { type: "quali", seed: 5, wetChance: 0 }, at: [40, 300], more: 60 },
@@ -109,7 +110,7 @@ test("the exact state of a session: saved in the middle, it goes on as if it had
       A.run(t - A.t);
       const lost = [], text = JSON.stringify(A.snapshot(lost));
       assert.deepEqual(lost, [], c.name + ": everything is kept");
-      assert.ok(text.length < 900000, `${c.name}: ${text.length} characters`);
+      assert.ok(text.length < 200000, `${c.name}: ${text.length} characters`); sizes.push(text.length);
       const B = mk(c); assert.equal(B.restore(JSON.parse(text)), true, c.name);
       same(A, B, `${c.name} at ${t} s`);
       const n = A.events.length;

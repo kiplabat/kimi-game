@@ -18,6 +18,19 @@ const kindOf = (v) => Object.keys(ARRAYS).find((k) => v instanceof ARRAYS[k]);
 function b64(bytes) { let s = ""; for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); }
 function bytes(str) { const s = atob(str), out = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i); return out; }
 
+// A long list of times that only ever grow (when each car passed each 50 m of the race) takes most of the room. It
+// is kept whole and exact, but smaller: the numbers' bit patterns grow with them, so each is written as the step
+// from the one before, in as few bytes as that step needs.
+function packRising(v, n) {
+  const u = new Uint32Array(v.buffer, v.byteOffset, n), out = new Uint8Array(n * 5); let o = 0, prev = 0;
+  for (let i = 0; i < n; i++) { if (v[i] < 0 || u[i] < prev) return null; let d = u[i] - prev; prev = u[i]; while (d > 127) { out[o++] = (d & 127) | 128; d >>>= 7; } out[o++] = d; }
+  return out.subarray(0, o);
+}
+function unpackRising(raw, out) {
+  const u = new Uint32Array(out.buffer, out.byteOffset, out.length); let i = 0, prev = 0;
+  for (let o = 0; o < raw.length;) { let d = 0, shift = 0, b; do { b = raw[o++]; d += (b & 127) * 2 ** shift; shift += 7; } while (b & 128); prev += d; u[i++] = prev; }
+}
+
 function encoder(S, lost) {
   const cars = S.cars, teams = S.teams ?? [], drivers = new Map(S.entries.map((e) => [e.driver, e.driver.id]));
   const enc = (v, path) => {
@@ -33,7 +46,11 @@ function encoder(S, lost) {
     if (teams.includes(v)) return { $team: v.id };
     if (drivers.has(v)) return { $driver: drivers.get(v) };
     const k = kindOf(v);
-    if (k) { let n = v.length; while (n > 0 && v[n - 1] === 0) n--; const part = v.subarray(0, n); return { $a: k, n: v.length, d: b64(new Uint8Array(part.buffer, part.byteOffset, part.byteLength)) }; }
+    if (k) {
+      let n = v.length; while (n > 0 && v[n - 1] === 0) n--;
+      const part = v.subarray(0, n), rising = k === "f32" && n > 64 && v.byteOffset % 4 === 0 ? packRising(v, n) : null;
+      return rising ? { $a: k, n: v.length, r: b64(rising) } : { $a: k, n: v.length, d: b64(new Uint8Array(part.buffer, part.byteOffset, part.byteLength)) };
+    }
     if (Array.isArray(v)) return v.map((x, i) => { const e = enc(x, path + "[" + i + "]"); return e === undefined ? null : e; });
     if (v instanceof Set) return { $set: [...v].map((x) => enc(x, path)) };
     if (v instanceof Map) return { $map: [...v].map(([a, b]) => [enc(a, path), enc(b, path)]) };
@@ -57,9 +74,10 @@ function decoder(S) {
     if ("$team" in v) return (S.teams ?? []).find((t) => t.id === v.$team);
     if ("$driver" in v) return S.entries.find((e) => e.driver.id === v.$driver)?.driver;
     if ("$a" in v) {
-      const A = ARRAYS[v.$a], raw = bytes(v.d), part = new A(raw.buffer, 0, raw.byteLength / A.BYTES_PER_ELEMENT);
-      const out = old instanceof A && old.length === v.n ? old : new A(v.n);
-      out.fill(0); out.set(part);
+      const A = ARRAYS[v.$a], out = old instanceof A && old.length === v.n ? old : new A(v.n);
+      out.fill(0);
+      if (v.r !== undefined) unpackRising(bytes(v.r), out);
+      else { const raw = bytes(v.d); out.set(new A(raw.buffer, 0, raw.byteLength / A.BYTES_PER_ELEMENT)); }
       return out;
     }
     if ("$set" in v) return new Set(v.$set.map((x) => dec(x)));
