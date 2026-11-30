@@ -149,12 +149,13 @@ export class HUD {
         <label for="s-i">Invert look</label><select id="s-i"><option value="0">No</option><option value="1">Yes</option></select>
         <label for="s-d">Difficulty</label><select id="s-d"><option value="0.75">Relaxed</option><option value="1">Normal</option><option value="1.35">Hard</option></select>
         <label for="s-a">Online adverts</label><select id="s-a"><option value="1">On</option><option value="0">Off (house brands only)</option></select>
+        <label for="s-l">Adverts for my region</label><select id="s-l"><option value="1">On (worked out on this computer)</option><option value="0">Off (the same for everybody)</option></select>
       </div>
       <p style="max-width:34em;margin:.2em auto 1em;opacity:.65;font-size:.82em;line-height:1.4">${adsNote}</p>
       <div class="nc-menu"><button>Back</button></div>`;
     const $ = (id) => m.querySelector(id);
-    $("#s-q").value = cur.quality; $("#s-s").value = cur.sens; $("#s-v").value = cur.volume; $("#s-i").value = cur.invert ? "1" : "0"; $("#s-d").value = String(cur.difficulty); $("#s-a").value = cur.ads === false ? "0" : "1";
-    const read = () => onChange({ quality: $("#s-q").value, sens: +$("#s-s").value, volume: +$("#s-v").value, invert: $("#s-i").value === "1", difficulty: +$("#s-d").value, ads: $("#s-a").value === "1" });
+    $("#s-q").value = cur.quality; $("#s-s").value = cur.sens; $("#s-v").value = cur.volume; $("#s-i").value = cur.invert ? "1" : "0"; $("#s-d").value = String(cur.difficulty); $("#s-a").value = cur.ads === false ? "0" : "1"; $("#s-l").value = cur.adsLocal === false ? "0" : "1";
+    const read = () => onChange({ quality: $("#s-q").value, sens: +$("#s-s").value, volume: +$("#s-v").value, invert: $("#s-i").value === "1", difficulty: +$("#s-d").value, ads: $("#s-a").value === "1", adsLocal: $("#s-l").value === "1" });
     m.querySelectorAll("select,input").forEach((x) => x.addEventListener("input", read));
     m.querySelector("button").addEventListener("click", (ev) => { ev.stopPropagation(); onClose(); });
     this.screens.appendChild(m);

@@ -87,9 +87,12 @@ function shared() {
   const tyre = (w) => { const g = new THREE.CylinderGeometry(0.36, 0.36, w, 22, 1); g.rotateX(Math.PI / 2); return g; };
   const hub = new THREE.CylinderGeometry(0.23, 0.23, 0.02, 16); hub.rotateX(Math.PI / 2);
   const band = new THREE.RingGeometry(0.265, 0.315, 24);
+  // the maker's name round the sidewall: a ring whose picture runs round it (u) from the inside edge to the outside (v)
+  const brand = new THREE.RingGeometry(0.318, 0.352, 48, 1);
+  { const uv = brand.attributes.uv; for (let k = 0; k < uv.count; k++) uv.setXY(k, 1 - (k % 49) / 48, Math.floor(k / 49)); } // (clockwise seen from outside, so the words read the right way with their tops to the tread)
   const helmet = new THREE.SphereGeometry(0.135, 14, 10), visor = new THREE.SphereGeometry(0.139, 12, 6, -0.9, 1.8, 1.15, 0.5), stripe = new THREE.SphereGeometry(0.139, 12, 4, 0, Math.PI * 2, 0, 0.5);
   SHARED = {
-    body: body.geometry(), wingF: wingF.geometry(), carbon: carbon.geometry(), tyreF: tyre(0.31), tyreR: tyre(0.38), hub, band, helmet, visor, stripe,
+    body: body.geometry(), wingF: wingF.geometry(), carbon: carbon.geometry(), tyreF: tyre(0.31), tyreR: tyre(0.38), hub, band, brand, helmet, visor, stripe,
     blob: new THREE.PlaneGeometry(6.6, 3.1).rotateX(-Math.PI / 2), light: new THREE.BoxGeometry(0.04, 0.12, 0.07),
     mCarbon: new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 0.45, metalness: 0.3 }),
     mTyre: new THREE.MeshStandardMaterial({ color: 0x121214, roughness: 0.92 }),
@@ -102,8 +105,34 @@ function shared() {
 }
 
 /** The livery for one car: a top view (nose to the right) and, along the bottom, the panel for the fin. */
+/**
+ * The paint of a car. sponsor: one advert for the whole car, or one for each part an advertiser can take:
+ * { wing (across the rear wing), sidepod (both sidepods), nose (the front wing) }.
+ */
+/**
+ * The tyre supplier: whoever has taken the tyres has its name round every sidewall (one at a time, as in the
+ * sport). setTyreBrand(creative) before the cars are made; null leaves the tyres plain.
+ */
+const tyreBrand = { mat: null, tex: null, key: "" };
+export function setTyreBrand(cr) {
+  const key = cr ? (cr.short ?? cr.brand) + "|" + (cr.campaign ?? "") : "";
+  if (key === tyreBrand.key) return;
+  tyreBrand.tex?.dispose(); tyreBrand.mat?.dispose(); tyreBrand.mat = tyreBrand.tex = null; tyreBrand.key = key;
+  if (!cr) return;
+  const name = (cr.short ?? cr.brand).toUpperCase();
+  tyreBrand.tex = tex(canvas(1024, 32, (g, W, H) => {
+    g.clearRect(0, 0, W, H); g.fillStyle = "#f4f4f4"; g.textAlign = "center"; g.textBaseline = "middle";
+    let size = 26; g.font = `900 ${size}px system-ui, "Segoe UI", Arial, sans-serif`; const m = g.measureText(name).width; if (m > W / 3 - 40) { size *= (W / 3 - 40) / m; g.font = `900 ${size}px system-ui, "Segoe UI", Arial, sans-serif`; }
+    for (const u of [1 / 6, 0.5, 5 / 6]) g.fillText(name, W * u, H / 2 + 1); // three times round the wheel
+  }), { aniso: 4 });
+  tyreBrand.mat = new THREE.MeshBasicMaterial({ map: tyreBrand.tex, transparent: true, side: THREE.DoubleSide, depthWrite: false });
+}
+
 export function liveryCanvas(team, driver, sponsor) {
-  const name = sponsor ? sponsor.short ?? sponsor.brand : team.short.toUpperCase();
+  const part = sponsor && !sponsor.brand ? sponsor : { wing: sponsor, sidepod: sponsor, nose: sponsor };
+  const label = (cr) => (cr ? cr.short ?? cr.brand : team.short.toUpperCase());
+  sponsor = part.wing;
+  const name = label(part.wing);
   const [base, accent, detail] = team.livery;
   return canvas(1024, 512, (g, W, H) => {
     const top = H * 0.75, X = (x) => U(x) * W, Z = (z) => (1 - (z + 1) / 2) * top;
@@ -128,9 +157,9 @@ export function liveryCanvas(team, driver, sponsor) {
     // the sponsor: its advert across the rear wing (read from behind), its name on the front wing and the sidepods
     if (sponsor) { g.save(); g.translate(X(-2.36), Z(0)); g.rotate(-Math.PI / 2); g.scale(1, -1); ads.draw(g, sponsor, -top * 0.28, -(X(-2.1) - X(-2.62)) / 2, top * 0.56, X(-2.1) - X(-2.62)); g.restore(); }
     else text(name, -2.34, 0, 30, "rear", ink);
-    text(name, 2.33, 0, 24, "front", ink);
+    text(label(part.nose), 2.33, 0, 24, "front", ink);
     text(String(driver.no), 1.55, 0, 54, "front", ink2);
-    for (const s of [-1, 1]) text(name, -0.55, s * 0.62, 30, s > 0 ? "right" : "left", ink2); // on the sidepods
+    for (const s of [-1, 1]) text(label(part.sidepod), -0.55, s * 0.62, 30, s > 0 ? "right" : "left", ink2); // on the sidepods
     // the fin panel: number and code, once (the fin maps it for each side)
     g.fillStyle = base; g.fillRect(0, top, W, H - top);
     g.fillStyle = accent; g.fillRect(0, H - 14, W, 14);
@@ -152,7 +181,15 @@ export class CarView {
     const add = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = false; this.body.add(o); return o; };
     this.body = new THREE.Group(); this.root.add(this.body);
     add(S.body, this.paint); this.wingF = add(S.wingF, this.paint); add(S.carbon, S.mCarbon);
-    this.mHelmet = new THREE.MeshStandardMaterial({ color: d.helmet[0], roughness: 0.25, metalness: 0.2 });
+    // the helmet in the driver's colours, with the name of whoever has taken the helmets on both sides
+    const hs = car.sponsor?.helmet;
+    this.helmetTex = hs ? tex(canvas(256, 128, (g, W, H) => {
+      g.fillStyle = d.helmet[0]; g.fillRect(0, 0, W, H);
+      const t = hs.short ?? hs.brand; g.fillStyle = bright(d.helmet[0]) ? "#101010" : "#ffffff"; g.textAlign = "center"; g.textBaseline = "middle";
+      let size = 30; g.font = `900 ${size}px system-ui, "Segoe UI", Arial, sans-serif`; const m = g.measureText(t).width; if (m > 84) { size *= 84 / m; g.font = `900 ${size}px system-ui, "Segoe UI", Arial, sans-serif`; }
+      for (const u of [0.25, 0.75]) g.fillText(t, W * u, H * 0.56); // the sides of the head (the sphere's seam is at the back)
+    }), { aniso: 4 }) : null;
+    this.mHelmet = new THREE.MeshStandardMaterial({ color: hs ? 0xffffff : d.helmet[0], map: this.helmetTex, roughness: 0.25, metalness: 0.2 });
     this.mStripe = new THREE.MeshStandardMaterial({ color: d.helmet[1], roughness: 0.25, metalness: 0.2 });
     this.head = new THREE.Group(); this.head.position.set(0.3, 0.72, 0); this.body.add(this.head);
     for (const [g, m] of [[S.helmet, this.mHelmet], [S.stripe, this.mStripe], [S.visor, S.mVisor]]) this.head.add(new THREE.Mesh(g, m));
@@ -166,6 +203,7 @@ export class CarView {
       const side = Math.sign(z);
       const hub = new THREE.Mesh(S.hub, S.mHub); hub.position.z = side * (w / 2 + 0.004); spin.add(hub);
       const band = new THREE.Mesh(S.band, S.mBand[car.tyre]); band.position.z = side * (w / 2 + 0.006); spin.add(band);
+      if (tyreBrand.mat) { const b = new THREE.Mesh(S.brand, tyreBrand.mat); b.position.z = side * (w / 2 + 0.005); if (side < 0) b.rotation.y = Math.PI; spin.add(b); }
       this.wheels.push({ steer, spin, band, front });
     }
     this.blob = new THREE.Mesh(S.blob, S.mBlob); this.blob.position.y = 0.02; this.blob.renderOrder = 2; this.root.add(this.blob);
@@ -200,6 +238,6 @@ export class CarView {
     this.head.rotation.y = -c.steer * 0.5;
     this.head.rotation.x = clamp((c.lat ?? 0) / 40, -1, 1) * 0.12;
   }
-  dispose(scene) { scene.remove(this.root); this.tex.dispose(); this.paint.dispose(); this.mHelmet.dispose(); this.mStripe.dispose(); this.mLight.dispose(); }
+  dispose(scene) { scene.remove(this.root); this.tex.dispose(); this.paint.dispose(); this.mHelmet.dispose(); this.helmetTex?.dispose(); this.mStripe.dispose(); this.mLight.dispose(); }
 }
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);

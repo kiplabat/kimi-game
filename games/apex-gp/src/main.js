@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import { game, load, save, ads, stream } from "kimi/game";
 import { CIRCUITS, circuit } from "./data/circuits.js";
+import ADSPACE from "./data/adspace.json";
 import { TEAMS, DRIVERS, team } from "./data/teams.js";
 import { buildTrack } from "./sim/track.js";
 import { speedProfile } from "./sim/ai.js";
@@ -17,7 +18,7 @@ import { Sky } from "./view/sky.js";
 import { Pipeline, VIEW } from "./view/render.js";
 import { TrackBuilder } from "./view/trackview.js";
 import { plan, buildScenery } from "./view/scenery.js";
-import { CarView } from "./view/carview.js";
+import { CarView, setTyreBrand } from "./view/carview.js";
 import { Cameras, VIEWS } from "./view/cameras.js";
 import { Director } from "./view/director.js";
 import { FX } from "./view/fx.js";
@@ -76,8 +77,11 @@ g.scene("play", (s) => {
     app.career = career ? new Season(career) : null;
     applySettings();
     // adverts: the house brands at once; the operator's manifest when the computer is online
-    ads.configure({ game: "apex-gp", online: settings.ads !== false });
+    ads.configure({ game: "apex-gp", online: settings.ads !== false, local: settings.adsLocal !== false });
+    // what this game has for an advertiser to choose from
+    ads.inventory(ADSPACE); // (data/adspace.json: the operator's tool reads the same list)
     await ads.start();
+    teamAds(); ads.onChange(() => { app.teamsStale = true; });
     stream.badge(g.root);
     setProgress(0.3);
     const first = params.get("circuit") ?? CIRCUITS[Math.floor(Math.random() * CIRCUITS.length)].id;
@@ -111,7 +115,9 @@ const later = (ms = 30) => new Promise((r) => setTimeout(r, ms));
 // ------------------------------------------------------------------------------------------ circuits
 async function loadCircuit(id, cover = 0) {
   const c = circuit(id), scene = g.three.scene;
-  if (app.B && app.T?.id === id) { app.sky.set(c.hour, cover); return; }
+  ads.scene(id); // a campaign can ask for a circuit
+  const repaint = app.teamsStale && teamAds(); // an advertiser has taken a team, or given one back: the garages are painted again
+  if (app.B && app.T?.id === id && !repaint) { app.sky.set(c.hour, cover); return; }
   endSession();
   app.B?.dispose(); app.lineMesh?.geometry.dispose(); if (app.lineMesh) scene.remove(app.lineMesh);
   await later();
@@ -168,8 +174,11 @@ async function run(o) {
   const rec = o.resume ?? null, back = !!rec && S.restore(rec.state); // going on from where a session was left
   o.resume = null; app.keptAt = performance.now();
   if (rec && !back) forget(o.ctx);
-  const sponsors = ads.plan(TEAMS.length, "cars"); // each team carries an advert
-  for (const c of S.cars) c.sponsor = sponsors[TEAMS.indexOf(c.team)];
+  // the cars' ad space: the rear wing, the sidepods, the nose and the helmets are let separately (a team that an
+  // advertiser has taken over carries that advertiser everywhere), and one supplier has the tyres
+  const N = TEAMS.length, parts = { wing: ads.plan(N, "cars", "car.wing"), sidepod: ads.plan(N, "cars", "car.sidepod"), nose: ads.plan(N, "cars", "car.nose"), helmet: ads.plan(N, "cars", "helmet") };
+  for (const c of S.cars) { const k = TEAMS.indexOf(c.team), own = c.team.owner?.creative; c.sponsor = Object.fromEntries(Object.keys(parts).map((p) => [p, own ?? parts[p][k]])); }
+  const tyres = ads.plan(1, "tyres", "tyre")[0]; setTyreBrand(tyres && tyres.campaign !== "house" ? tyres : null); // (the house brands do not make tyres)
   app.views = S.cars.map((c) => new CarView(c, g.three.scene, app.q));
   app.player = o.watch || o.attract ? null : S.player;
   app.focus = app.player ?? (back && S.cars.find((c) => c.driver.id === rec.view?.focus)) ?? S.order?.[0] ?? S.cars[0];
@@ -195,6 +204,19 @@ async function run(o) {
   if (back && app.player && S.state !== "done") { app.inMenu = true; app.ui.screen({ mid: true, title: "Ready?", sub: `${o.title ?? S.K.name} · ${circuit(o.circuit).name} · ${rec.label}`, parts: [app.ui.html("The session is exactly where you left it.", "note")], buttons: [{ label: "Go on", pri: true, go: () => { app.ui.close(); app.inMenu = false; } }] }); }
   g.three.refreshShadows();
 }
+/**
+ * Teams that advertisers have taken over race under the advertiser's name and colours (ads engine, placement
+ * "team"). The team itself is the same: its cars, drivers, garage and points. Returns true when anything changed.
+ */
+function teamAds() {
+  app.teamsStale = false;
+  const before = TEAMS.map((t) => t.name + t.livery.join()).join("|");
+  for (const t of TEAMS) { t.own ??= { name: t.name, short: t.short, livery: t.livery }; Object.assign(t, t.own, { owner: null }); }
+  const bought = ads.teams(TEAMS.map((t) => t.id).reverse()); // when the advertiser names no team, from the back of the list
+  for (const [id, b] of Object.entries(bought)) Object.assign(team(id), { name: b.name, short: b.short ?? b.name.split(" ")[0].slice(0, 12), livery: b.livery, owner: b });
+  return TEAMS.map((t) => t.name + t.livery.join()).join("|") !== before;
+}
+
 // ------------------------------------------------------------------------------------------ leaving and coming back
 /** Where a session stands, in a few words. */
 function standing(S, o) {
@@ -232,7 +254,7 @@ function goOn(rec, extra = {}) {
   return run({ ...rec.opts, entries: rec.opts.entries.map((e) => ({ driver: e.driver, team: team(e.team), player: e.player, ...(e.pace != null ? { pace: e.pace } : {}) })), resume: rec, ...extra });
 }
 
-Object.assign(app, { keep, kept, goOn, forget }); // (for tools and tests, with the rest of window.__apex)
+Object.assign(app, { keep, kept, goOn, forget, run }); // (for tools and tests, with the rest of window.__apex)
 
 function attract() {
   const list = formed(entryList(null), circuit(app.T.id));
@@ -495,6 +517,7 @@ function settingsMenu(ret) {
     ui.pick("Volume", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: Math.round(v * 100) + "%" })), settings.volume, (v) => { settings.volume = v; applySettings(); }),
     ui.pick("Radio voice", yn, settings.voice, (v) => { settings.voice = v; applySettings(); }),
     ui.pick("Online adverts", [{ id: true, name: "On" }, { id: false, name: "Off (house brands only)" }], settings.ads !== false, (v) => { settings.ads = v; ads.setOnline(v); applySettings(); }),
+    ui.pick("Adverts for my region", [{ id: true, name: "On (worked out on this computer)" }, { id: false, name: "Off (the same for everybody)" }], settings.adsLocal !== false, (v) => { settings.adsLocal = v; ads.setLocal(v); applySettings(); }),
     ui.html(adsLine(), "note"),
     keysHtml(),
   ];
@@ -502,9 +525,11 @@ function settingsMenu(ret) {
 }
 
 function adsLine() {
-  const s = ads.status();
-  return s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser} (${c.share}%)`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
-    : "The boards, billboards and cars carry Datavera.io, KimiLM, KimiOS and SemaFacts. When online, the game checks for other advertisers; nothing about you is sent.";
+  const s = ads.status(), a = s.audience, where = a.country ?? a.regions[0] ?? "not known";
+  const who = s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser}${c.team ? ` (the team ${c.team})` : c.placements ? ` (${c.placements.join(", ")})` : ` (${c.share}%)`}`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
+    : "The boards, billboards and cars carry Datavera.io, KimiLM, KimiOS and SemaFacts.";
+  return `${who} When online, the game fetches the list of advertisers; the adverts last fetched stay, with their pictures, until the next time it is online${s.keptSince ? ` (last fetched ${s.keptSince.slice(0, 10)})` : ""}. `
+    + (s.local ? `Adverts can be meant for a region or a language: this computer works out its own (region: ${where}, from the time zone of its clock; language: ${a.language ?? "not known"}) and chooses. ` : "") + "Nothing about you is sent.";
 }
 
 /** Choose a circuit, a car and the rest, for a single event. kind: weekend | race | trial | watch */

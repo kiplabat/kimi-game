@@ -20,6 +20,12 @@ app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 // a live stream is encoded in software on Linux: a hardware video encoder that misbehaves can hang the graphics
 // driver, and with it the whole desktop (the blocklist that would keep such an encoder off is ignored above)
 if (process.platform === "linux") app.commandLine.appendSwitch("disable-accelerated-video-encode");
+// Stream keys on Linux: kept in a file only the player can read, as streaming programs usually do, and not in the
+// desktop's keyring. Asking the keyring is a call that holds this whole process until it answers; when the keyring
+// is locked, or puts up a prompt behind a full-screen game, the window stops answering and the desktop offers to
+// force it closed. KIMI_KEYCHAIN=1 uses the keyring all the same.
+const PLAIN_KEYS = process.platform === "linux" && !process.env.KIMI_KEYCHAIN;
+if (PLAIN_KEYS) app.commandLine.appendSwitch("password-store", "basic");
 
 /** Where ffmpeg is: KIMI_FFMPEG, beside the app, or on the PATH. */
 let ffmpegPath;
@@ -84,6 +90,10 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
     win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
     win.webContents.on("will-navigate", (e) => e.preventDefault());
     win.on("closed", () => { stop(); win = null; });
+    // a window that stops answering, or loses its page or the graphics process, must not go on feeding a stream
+    win.on("unresponsive", () => { logLine(`${stamp()} shell: the window stopped answering`); if (outs.size) stop("the game's window stopped answering"); });
+    win.on("responsive", () => logLine(`${stamp()} shell: the window answers again`));
+    win.webContents.on("render-process-gone", (_e, d) => { logLine(`${stamp()} shell: the game's page stopped (${d.reason}, exit ${d.exitCode})`); stop("the game's page stopped: " + d.reason); });
     win.loadFile(file, search(process.argv));
   }
   // One ffmpeg per destination: each gets the same encoded stream on its standard input, so a service that
@@ -175,14 +185,15 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
   ipcMain.on("stream:log", (_e, text) => { beat = Date.now(); if (typeof text === "string" && text) logLine(text.slice(0, 600)); });
   ipcMain.handle("stream:logs", () => { let tail = ""; try { tail = fs.readFileSync(logFile(), "utf8").split(/\r?\n/).slice(-80).join("\n"); } catch {} return { path: logFile(), tail }; });
   ipcMain.handle("stream:openlog", () => { try { shell.showItemInFolder(logFile()); return true; } catch { return false; } });
-  // stream keys are kept encrypted by the system's keychain; without one they are not kept at all
+  // stream keys: encrypted by the system's keychain on Windows and macOS; on Linux in a file only the player can
+  // read (see PLAIN_KEYS above). Where neither is possible they are not kept at all.
+  app.whenReady().then(() => { if (PLAIN_KEYS) { try { safeStorage.setUsePlainTextEncryption(true); } catch {} } });
   ipcMain.handle("keys:get", (_e, id) => {
     try { const v = readKeys()[String(id)]; return v && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(v, "base64")) : ""; } catch { return ""; }
   });
   ipcMain.handle("keys:set", (_e, id, key) => {
     try {
-      // (noted in the log: on Linux this asks the desktop's keyring, which can put up a prompt of its own)
-      logLine(`${stamp()} shell: keeping the key for ${String(id).slice(0, 20)} in the system keychain (${safeStorage.getSelectedStorageBackend?.() ?? process.platform})…`);
+      logLine(`${stamp()} shell: keeping the key for ${String(id).slice(0, 20)} (${PLAIN_KEYS ? "in a file only you can read" : "in the system keychain: " + (safeStorage.getSelectedStorageBackend?.() ?? process.platform)})…`);
       if (!safeStorage.isEncryptionAvailable()) { logLine(`${stamp()} shell: no keychain; the key is not kept`); return false; }
       const all = readKeys();
       if (key) all[String(id)] = safeStorage.encryptString(String(key)).toString("base64"); else delete all[String(id)];
@@ -206,5 +217,6 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
     });
     create();
   });
+  app.on("child-process-gone", (_e, d) => { logLine(`${stamp()} shell: a ${d.type} process stopped (${d.reason}, exit ${d.exitCode})`); if (d.type === "GPU" && outs.size) stop("the graphics process stopped; the stream was ended so that the game can recover"); });
   app.on("window-all-closed", () => { stop(); app.quit(); });
 };

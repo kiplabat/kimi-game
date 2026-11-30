@@ -1,4 +1,4 @@
-/* kimi/game 0.6.0 — Apache-2.0 — https://github.com/kiplabat/kimi-game. Built on three.js (MIT). */
+/* kimi/game 0.7.0 — Apache-2.0 — https://github.com/kiplabat/kimi-game. Built on three.js (MIT). */
 
 // src/entity.ts
 var NEXT_ID = 1;
@@ -5506,7 +5506,7 @@ var Render3D = class {
 };
 
 // src/game.ts
-var VERSION = "0.6.0";
+var VERSION = "0.7.0";
 var STEP = 1 / 60;
 var Game = class {
   opts;
@@ -6028,6 +6028,54 @@ var media = {
 };
 
 // src/ads.ts
+var PLACEMENTS = {
+  board: "Boards standing beside the track or the road",
+  wall: "Along the walls and barriers of a circuit",
+  billboard: "Billboards on posts",
+  building: "On the sides and roofs of buildings",
+  bridge: "Bridges and gantries over the track",
+  stand: "Grandstands: the front of the roof",
+  pit: "The pit lane",
+  podium: "The wall behind the podium",
+  screen: "On screen: with the results and the standings",
+  "car.wing": "Cars: across the rear wing",
+  "car.sidepod": "Cars: on both sidepods",
+  "car.nose": "Cars: the nose and the front wing",
+  tyre: "The sidewalls of every tyre (one supplier at a time)",
+  helmet: "Drivers' helmets",
+  vehicle: "Vans, buses and trucks in traffic",
+  team: "A whole team: its name and its colours, on the cars, the garage and the timing screens"
+};
+var AFRICA = { "east-africa": "KE UG TZ RW BI ET SO SS DJ ER", "west-africa": "NG GH SN CI ML BF NE TG BJ GM GN GW LR SL CV MR", "north-africa": "EG MA DZ TN LY SD", "southern-africa": "ZA NA BW ZW ZM MW MZ LS SZ AO MG MU SC", "central-africa": "CD CG CM GA TD CF GQ ST" };
+var SOUTH = "BR AR CL CO PE VE EC BO PY UY GY SR";
+var REGIONS = Object.fromEntries(Object.entries({
+  ...AFRICA,
+  africa: Object.values(AFRICA).join(" "),
+  "middle-east": "AE SA QA BH KW OM IL JO LB IQ IR TR YE SY PS",
+  europe: "GB IE FR DE ES PT IT NL BE LU CH AT SE NO DK FI IS PL CZ SK HU RO BG GR HR SI RS BA ME MK AL EE LV LT UA BY MD RU MT CY MC",
+  asia: "IN PK BD LK NP CN JP KR TW HK MO SG MY ID TH VN PH KH LA MM MN KZ UZ KG TJ TM AZ GE AM BN",
+  "north-america": "US CA MX",
+  "south-america": SOUTH,
+  "latin-america": SOUTH + " MX CR PA GT HN SV NI CU DO PR JM TT HT",
+  oceania: "AU NZ FJ PG"
+}).map(([k, v]) => [k, v.split(" ")]));
+var ZONES = "Africa/Nairobi KE Africa/Kampala UG Africa/Dar_es_Salaam TZ Africa/Kigali RW Africa/Bujumbura BI Africa/Addis_Ababa ET Africa/Mogadishu SO Africa/Juba SS Africa/Djibouti DJ Africa/Asmara ER Africa/Lagos NG Africa/Accra GH Africa/Dakar SN Africa/Abidjan CI Africa/Bamako ML Africa/Ouagadougou BF Africa/Niamey NE Africa/Lome TG Africa/Porto-Novo BJ Africa/Banjul GM Africa/Conakry GN Africa/Monrovia LR Africa/Freetown SL Africa/Nouakchott MR Africa/Cairo EG Africa/Casablanca MA Africa/Algiers DZ Africa/Tunis TN Africa/Tripoli LY Africa/Khartoum SD Africa/Johannesburg ZA Africa/Windhoek NA Africa/Gaborone BW Africa/Harare ZW Africa/Lusaka ZM Africa/Blantyre MW Africa/Maputo MZ Africa/Maseru LS Africa/Mbabane SZ Africa/Luanda AO Indian/Antananarivo MG Indian/Mauritius MU Africa/Kinshasa CD Africa/Lubumbashi CD Africa/Brazzaville CG Africa/Douala CM Africa/Libreville GA Africa/Ndjamena TD Africa/Bangui CF Asia/Dubai AE Asia/Riyadh SA Asia/Qatar QA Asia/Bahrain BH Asia/Kuwait KW Asia/Muscat OM Asia/Jerusalem IL Asia/Amman JO Asia/Beirut LB Asia/Baghdad IQ Asia/Tehran IR Europe/Istanbul TR Europe/London GB Europe/Dublin IE Europe/Paris FR Europe/Berlin DE Europe/Madrid ES Europe/Lisbon PT Europe/Rome IT Europe/Amsterdam NL Europe/Brussels BE Europe/Luxembourg LU Europe/Zurich CH Europe/Vienna AT Europe/Stockholm SE Europe/Oslo NO Europe/Copenhagen DK Europe/Helsinki FI Atlantic/Reykjavik IS Europe/Warsaw PL Europe/Prague CZ Europe/Bratislava SK Europe/Budapest HU Europe/Bucharest RO Europe/Sofia BG Europe/Athens GR Europe/Zagreb HR Europe/Ljubljana SI Europe/Belgrade RS Europe/Sarajevo BA Europe/Tallinn EE Europe/Riga LV Europe/Vilnius LT Europe/Kyiv UA Europe/Kiev UA Europe/Minsk BY Europe/Chisinau MD Europe/Moscow RU Europe/Malta MT Asia/Nicosia CY Europe/Monaco MC Asia/Kolkata IN Asia/Calcutta IN Asia/Karachi PK Asia/Dhaka BD Asia/Colombo LK Asia/Kathmandu NP Asia/Shanghai CN Asia/Tokyo JP Asia/Seoul KR Asia/Taipei TW Asia/Hong_Kong HK Asia/Singapore SG Asia/Kuala_Lumpur MY Asia/Jakarta ID Asia/Bangkok TH Asia/Ho_Chi_Minh VN Asia/Saigon VN Asia/Manila PH Asia/Phnom_Penh KH Asia/Yangon MM Asia/Ulaanbaatar MN Asia/Almaty KZ Asia/Tashkent UZ Asia/Baku AZ Asia/Tbilisi GE Asia/Yerevan AM America/New_York US America/Chicago US America/Denver US America/Phoenix US America/Los_Angeles US America/Anchorage US Pacific/Honolulu US America/Detroit US America/Toronto CA America/Vancouver CA America/Edmonton CA America/Winnipeg CA America/Halifax CA America/Montreal CA America/Mexico_City MX America/Monterrey MX America/Tijuana MX America/Sao_Paulo BR America/Manaus BR America/Bahia BR America/Fortaleza BR America/Argentina/Buenos_Aires AR America/Buenos_Aires AR America/Santiago CL America/Bogota CO America/Lima PE America/Caracas VE America/Guayaquil EC America/La_Paz BO America/Asuncion PY America/Montevideo UY America/Costa_Rica CR America/Panama PA America/Guatemala GT America/Havana CU America/Santo_Domingo DO America/Puerto_Rico PR America/Jamaica JM America/Port_of_Spain TT Australia/Sydney AU Australia/Melbourne AU Australia/Brisbane AU Australia/Perth AU Australia/Adelaide AU Australia/Darwin AU Australia/Hobart AU Pacific/Auckland NZ Pacific/Fiji FJ Pacific/Port_Moresby PG";
+var ZONE_COUNTRY = (() => {
+  const p = ZONES.split(" "), o = {};
+  for (let i = 0; i + 1 < p.length; i += 2) o[p[i]] = p[i + 1];
+  return o;
+})();
+function audienceFrom(zone, languages = []) {
+  const language = (languages[0] ?? "").toLowerCase() || void 0;
+  let country = ZONE_COUNTRY[zone];
+  const part = zone.split("/")[0], continent = { Africa: "africa", Europe: "europe", Asia: "asia", Australia: "oceania", Pacific: "oceania" }[part];
+  if (!country) {
+    const m = /-([a-z]{2})$/.exec(language ?? ""), cand = m ? m[1].toUpperCase() : "";
+    if (cand && (!zone || zone === "UTC" || (continent ? REGIONS[continent]?.includes(cand) : part === "America" && [...REGIONS["north-america"], ...REGIONS["latin-america"]].includes(cand)))) country = cand;
+  }
+  const regions = country ? Object.keys(REGIONS).filter((r) => REGIONS[r].includes(country)) : continent ? [continent] : [];
+  return { country, regions, language, zone };
+}
 var HOUSE_MARK = "data:image/png;base64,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";
 var HOUSE = [
   { brand: "Datavera.io", short: "DATAVERA", tagline: "Data, made visible", bg: "#F7F5F2", fg: "#1b1b1f", accent: "#ED7D31", mark: HOUSE_MARK, url: "https://datavera.io" },
@@ -6044,7 +6092,9 @@ function validate(m) {
     errors.push(e);
   };
   if (!m || typeof m !== "object") return { ok: false, errors: ["not an object"], manifest: null };
-  if (m.v !== 1) say("v must be 1");
+  if (m.v !== 1 && m.v !== 2) say("v must be 1 or 2");
+  const PLACE = /^[a-z][a-z0-9]*(\.[a-z0-9]+)?$/, WORD = /^[a-z0-9][a-z0-9\-]{0,39}$/, REGION = /^([A-Z]{2}|[a-z][a-z\-]{2,29})$/;
+  const words = (v, re, max) => Array.isArray(v) && v.length > 0 && v.length <= max && v.every((x) => typeof x === "string" && re.test(x));
   const creative = (c, where) => {
     if (!c || !str(c.brand, 40)) {
       say(`${where}: brand is required (at most 40 characters)`);
@@ -6100,7 +6150,62 @@ function validate(m) {
         return;
       }
       const list = c.creatives.map((x, k) => creative(x, `${where}, creative ${k + 1}`)).filter(Boolean);
-      if (list.length) campaigns.push({ id: c.id, advertiser: str(c.advertiser, 60) ? c.advertiser : void 0, share: c.share, from: c.from, until: c.until, games: c.games, creatives: list.map((x) => ({ ...x, campaign: c.id })) });
+      const more = {};
+      for (const k of ["placements", "exclusive"]) if (c[k] !== void 0) {
+        if (words(c[k], PLACE, 24)) more[k] = c[k];
+        else say(`${where}: ${k} is a list of placements such as "board" or "car.wing"`);
+      }
+      if (c.shares !== void 0) {
+        if (c.shares && typeof c.shares === "object" && !Array.isArray(c.shares) && Object.entries(c.shares).every(([k, v]) => PLACE.test(k) && typeof v === "number" && v > 0 && v <= 100)) more.shares = { ...c.shares };
+        else say(`${where}: shares gives a percentage (above 0, up to 100) for a placement: { "board": 30 }`);
+      }
+      if (c.category !== void 0) {
+        if (typeof c.category === "string" && WORD.test(c.category)) more.category = c.category;
+        else say(`${where}: category is one word in lower case, such as "bank"`);
+      }
+      if (c.excludes !== void 0) {
+        if (words(c.excludes, WORD, 16)) more.excludes = c.excludes;
+        else say(`${where}: excludes is a list of categories`);
+      }
+      if (c.priority !== void 0) {
+        if (typeof c.priority === "number" && Math.abs(c.priority) <= 1e3) more.priority = c.priority;
+        else say(`${where}: priority is a number`);
+      }
+      if (c.target !== void 0) {
+        const t = c.target, out = {};
+        if (!t || typeof t !== "object" || Array.isArray(t)) say(`${where}: target is an object`);
+        else {
+          for (const k of ["regions", "notRegions"]) if (t[k] !== void 0) {
+            if (!words(t[k], REGION, 80)) say(`${where}: target.${k} lists countries ("KE") and regions ("east-africa")`);
+            else {
+              const bad = t[k].filter((r) => !/^[A-Z]{2}$/.test(r) && !REGIONS[r]);
+              if (bad.length) say(`${where}: target.${k}: unknown region ${bad.join(", ")} (known: ${Object.keys(REGIONS).join(", ")})`);
+              else out[k] = t[k];
+            }
+          }
+          if (t.languages !== void 0) {
+            if (words(t.languages, /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/, 40)) out.languages = t.languages;
+            else say(`${where}: target.languages lists languages such as "en" or "pt-br"`);
+          }
+          for (const k of ["scenes", "platforms"]) if (t[k] !== void 0) {
+            if (words(t[k], WORD, 60)) out[k] = t[k];
+            else say(`${where}: target.${k} is a list of names in lower case`);
+          }
+          if (t.hours !== void 0) {
+            if (Array.isArray(t.hours) && t.hours.length === 2 && t.hours.every((h) => Number.isInteger(h) && h >= 0 && h <= 24)) out.hours = [t.hours[0], t.hours[1]];
+            else say(`${where}: target.hours is [from, until] in hours of the day, such as [18, 23]`);
+          }
+          if (Object.keys(out).length) more.target = out;
+        }
+      }
+      if (c.team !== void 0) {
+        const t = c.team;
+        if (!t || !str(t.name, 28) || !Array.isArray(t.livery) || t.livery.length !== 3 || !t.livery.every((x) => HEX.test(x))) say(`${where}: team needs a name (at most 28 characters) and livery: three colours like #1a2b3c`);
+        else if (t.id !== void 0 && !(typeof t.id === "string" && WORD.test(t.id))) say(`${where}: team.id is the game's name for a team, in lower case`);
+        else if (t.short !== void 0 && !str(t.short, 12)) say(`${where}: team.short is at most 12 characters`);
+        else more.team = { id: t.id, name: t.name, short: t.short, livery: [t.livery[0], t.livery[1], t.livery[2]] };
+      }
+      if (list.length) campaigns.push({ id: c.id, advertiser: str(c.advertiser, 60) ? c.advertiser : void 0, share: c.share, from: c.from, until: c.until, games: c.games, ...more, creatives: list.map((x) => ({ ...x, campaign: c.id })) });
     });
   }
   let house;
@@ -6111,14 +6216,96 @@ function validate(m) {
       if (list.length) house = { creatives: list };
     }
   }
-  const manifest = { v: 1, updated: str(m.updated, 40) ? m.updated : void 0, ttlDays: typeof m.ttlDays === "number" && m.ttlDays > 0 ? Math.min(m.ttlDays, 365) : void 0, campaigns, house };
+  const manifest = { v: m.v === 2 ? 2 : 1, updated: str(m.updated, 40) ? m.updated : void 0, ttlDays: typeof m.ttlDays === "number" && m.ttlDays > 0 ? Math.min(m.ttlDays, 365) : void 0, campaigns, house };
   return { ok: errors.length === 0, errors, manifest: errors.length ? null : manifest };
 }
-function active(m, game2, now = Date.now()) {
+var covers = (list, p) => list.some((x) => x === p || x === "*" || p.startsWith(x + "."));
+function matches(t, a) {
+  if (!t) return true;
+  const here = [a.country, ...a.regions ?? []].filter(Boolean);
+  if (t.regions?.length && !t.regions.some((r) => here.includes(r))) return false;
+  if (t.notRegions?.some((r) => here.includes(r))) return false;
+  if (t.languages?.length && !(a.language && t.languages.some((l) => a.language === l || a.language.startsWith(l + "-")))) return false;
+  if (t.scenes?.length && !(a.scene && t.scenes.includes(a.scene))) return false;
+  if (t.platforms?.length && !(a.platform && t.platforms.includes(a.platform))) return false;
+  if (t.hours) {
+    if (a.hour == null) return false;
+    const [f, u] = t.hours, h = a.hour;
+    if (f <= u ? !(h >= f && h < u) : !(h >= f || h < u)) return false;
+  }
+  return true;
+}
+function eligible(m, a) {
   if (!m) return [];
-  const list = m.campaigns.filter((c) => (!c.from || Date.parse(c.from) <= now) && (!c.until || Date.parse(c.until) + 86399e3 >= now) && (!c.games || !c.games.length || c.games.includes(game2)));
+  const now = a.now ?? Date.now();
+  return m.campaigns.filter((c) => (!c.from || Date.parse(c.from) <= now) && (!c.until || Date.parse(c.until) + 86399e3 >= now) && (!c.games || !c.games.length || c.games.includes(a.game)) && matches(c.target, a));
+}
+var ranked = (list) => list.map((c, i) => [c, i]).sort((x, y) => (y[0].priority ?? 0) - (x[0].priority ?? 0) || (y[0].target ? 1 : 0) - (x[0].target ? 1 : 0) || x[1] - y[1]).map((x) => x[0]);
+function lineup(m, a, placement) {
+  let list = ranked(eligible(m, a).filter((c) => c.placements ? covers(c.placements, placement) : placement !== "team"));
+  const parent2 = placement.split(".")[0], shareOf = (c, d = c.share) => c.shares?.[placement] ?? c.shares?.[parent2] ?? d;
+  const sole = list.find((c) => c.exclusive && covers(c.exclusive, placement));
+  if (sole) return [{ ...sole, share: shareOf(sole, 100) }];
+  const kept = [];
+  for (const c of list) if (!kept.some((k) => c.category && k.excludes?.includes(c.category) || k.category && c.excludes?.includes(k.category))) kept.push(c);
+  list = kept.map((c) => ({ ...c, share: shareOf(c) }));
+  const sum = list.reduce((s, c) => s + c.share, 0);
+  return sum > 100 ? list.map((c) => ({ ...c, share: c.share * 100 / sum })) : list;
+}
+function active(m, game2, now = Date.now()) {
+  const list = eligible(m, { game: game2, now }).filter((c) => !c.placements || c.placements.some((p) => p !== "team"));
   const sum = list.reduce((a, c) => a + c.share, 0);
   return sum > 100 ? list.map((c) => ({ ...c, share: c.share * 100 / sum })) : list;
+}
+function teamsFor(m, a, ids) {
+  const out = {}, list = ranked(eligible(m, a).filter((c) => c.team));
+  const give = (id2, c) => {
+    out[id2] = { ...c.team, id: id2, campaign: c.id, creative: c.creatives[0] };
+  };
+  const rest = [];
+  for (const c of list) {
+    const id2 = c.team.id;
+    if (id2 && ids.includes(id2)) {
+      if (!out[id2]) give(id2, c);
+    } else if (!id2) rest.push(c);
+  }
+  for (const c of rest) {
+    const id2 = ids.find((x) => !out[x]);
+    if (id2) give(id2, c);
+  }
+  return out;
+}
+function conflicts(m) {
+  const out = [], cs = m.campaigns;
+  const span = (c) => [c.from ? Date.parse(c.from) : -Infinity, c.until ? Date.parse(c.until) + 86399e3 : Infinity];
+  const meet = (x, y) => {
+    const [a0, a1] = span(x), [b0, b1] = span(y);
+    if (a0 > b1 || b0 > a1) return false;
+    if (x.games?.length && y.games?.length && !x.games.some((g2) => y.games.includes(g2))) return false;
+    const rx = x.target?.regions, ry = y.target?.regions;
+    if (rx?.length && ry?.length && !rx.some((r) => ry.includes(r)) && !rx.some((r) => ry.some((q) => REGIONS[q]?.includes(r) || REGIONS[r]?.includes(q)))) return false;
+    return true;
+  };
+  const runsOn = (c, p) => c.placements ? covers(c.placements, p) : p !== "team";
+  for (const c of cs) for (const p of [...c.placements ?? [], ...c.exclusive ?? [], ...Object.keys(c.shares ?? {})]) if (!PLACEMENTS[p] && !Object.keys(PLACEMENTS).some((k) => k.startsWith(p + "."))) out.push(`${c.id}: "${p}" is not a placement the engine knows (a game may still have it)`);
+  for (const c of cs) for (const p of c.exclusive ?? []) if (c.placements && !covers(c.placements, p) && !c.placements.some((q) => q.startsWith(p + "."))) out.push(`${c.id}: exclusive on "${p}" but it does not run there`);
+  for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
+    const x = cs[i], y = cs[j];
+    if (!meet(x, y)) continue;
+    for (const p of x.exclusive ?? []) if ((y.exclusive ?? []).some((q) => q === p || q.startsWith(p + ".") || p.startsWith(q + "."))) out.push(`${x.id} and ${y.id} both want "${p}" to themselves: ${ranked([x, y])[0].id} will have it`);
+    if (x.team && y.team && x.team.id && x.team.id === y.team.id) out.push(`${x.id} and ${y.id} both ask for the team "${x.team.id}": ${ranked([x, y])[0].id} will have it`);
+    if (x.category && y.excludes?.includes(x.category) || y.category && x.excludes?.includes(y.category)) out.push(`${x.id} and ${y.id} will not share a placement (categories): where both would run, only ${ranked([x, y])[0].id} is shown`);
+  }
+  for (const p of Object.keys(PLACEMENTS)) if (p !== "team") {
+    const on = cs.filter((c) => runsOn(c, p)), parent2 = p.split(".")[0];
+    let worst = 0;
+    for (const c of on) {
+      const sum = on.filter((d) => d === c || meet(c, d)).reduce((s, d) => s + (d.shares?.[p] ?? d.shares?.[parent2] ?? d.share), 0);
+      worst = Math.max(worst, sum);
+    }
+    if (worst > 100.001) out.push(`"${p}": the shares can come to ${Math.round(worst)}% at once; they will be scaled down together to fit`);
+  }
+  return [...new Set(out)];
 }
 function allocate(n, campaigns, house, rotate = 0) {
   if (n <= 0) return [];
@@ -6176,7 +6363,14 @@ var state = {
   since: Date.now(),
   poll: 0,
   timer: 0,
-  started: false
+  started: false,
+  // who is looking, as far as the device itself can tell (never sent): see audienceFrom
+  local: true,
+  scene: "",
+  platform: "",
+  where: null,
+  stock: [],
+  cachedAt: 0
 };
 var g = globalThis;
 var hash = (s) => {
@@ -6187,21 +6381,123 @@ var hash = (s) => {
   }
   return h >>> 0;
 };
-var houseNow = () => state.manifest?.house?.creatives?.length ? state.manifest.house.creatives.map((c) => ({ ...c, campaign: "house" })) : state.house.map((c) => ({ ...c, campaign: "house" }));
-var src = (p) => /^data:|^blob:|^https?:/.test(p) ? p : state.base + p;
-function loadImage(path) {
-  if (state.images.has(path) || typeof Image === "undefined") return Promise.resolve();
-  return new Promise((done) => {
+function audience() {
+  if (!state.where) {
+    let zone = "";
+    try {
+      zone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? "";
+    } catch {
+    }
+    const nav = typeof navigator !== "undefined" ? navigator : null;
+    state.where = audienceFrom(zone, nav ? [...nav.languages ?? [], nav.language].filter(Boolean) : []);
+  }
+  if (!state.platform) state.platform = g.kimi?.ads?.get ? "kimilm" : g.kimiDesktop ? "desktop" : "web";
+  const a = { game: state.game, scene: state.scene || void 0, platform: state.platform };
+  if (state.local) {
+    a.country = state.where.country;
+    a.regions = state.where.regions;
+    a.language = state.where.language;
+    a.hour = (/* @__PURE__ */ new Date()).getHours();
+  }
+  return a;
+}
+var ALIAS = { boards: "board", billboards: "billboard", cars: "car.wing", vans: "vehicle", podium: "podium", helmets: "helmet", tyres: "tyre" };
+var store = {
+  db: null,
+  open() {
+    if (store.db) return Promise.resolve(store.db);
+    return new Promise((done) => {
+      try {
+        const idb = g.indexedDB;
+        if (!idb) return done(null);
+        const rq = idb.open("kimi-game-ads", 1);
+        rq.onupgradeneeded = () => {
+          rq.result.createObjectStore("pictures");
+        };
+        rq.onsuccess = () => {
+          store.db = rq.result;
+          done(store.db);
+        };
+        rq.onerror = () => done(null);
+        rq.onblocked = () => done(null);
+        setTimeout(() => done(store.db), 2500);
+      } catch {
+        done(null);
+      }
+    });
+  },
+  async run(mode, fn) {
+    const db = await store.open();
+    if (!db) return null;
+    return new Promise((done) => {
+      try {
+        const rq = fn(db.transaction("pictures", mode).objectStore("pictures"));
+        rq.onsuccess = () => done(rq.result);
+        rq.onerror = () => done(null);
+      } catch {
+        done(null);
+      }
+    });
+  },
+  get: (k) => store.run("readonly", (s) => s.get(k)),
+  put: (k, v) => store.run("readwrite", (s) => s.put(v, k)),
+  keys: () => store.run("readonly", (s) => s.getAllKeys()),
+  del: (k) => store.run("readwrite", (s) => s.delete(k))
+};
+var asDataUrl = (blob) => new Promise((done) => {
+  try {
+    const r = new FileReader();
+    r.onload = () => done(String(r.result));
+    r.onerror = () => done("");
+    r.readAsDataURL(blob);
+  } catch {
+    done("");
+  }
+});
+var show = (url) => new Promise((done) => {
+  try {
     const im = new Image();
     im.crossOrigin = "anonymous";
-    im.onload = () => {
-      state.images.set(path, im);
-      done();
-    };
-    im.onerror = () => done();
-    im.src = src(path);
-    setTimeout(done, 8e3);
-  });
+    im.onload = () => done(im);
+    im.onerror = () => done(null);
+    im.src = url;
+    setTimeout(() => done(null), 8e3);
+  } catch {
+    done(null);
+  }
+});
+var houseNow = () => state.manifest?.house?.creatives?.length ? state.manifest.house.creatives.map((c) => ({ ...c, campaign: "house" })) : state.house.map((c) => ({ ...c, campaign: "house" }));
+var src = (p) => /^data:|^blob:|^https?:/.test(p) ? p : state.base + p;
+async function loadImage(path) {
+  if (state.images.has(path) || typeof Image === "undefined") return;
+  if (/^data:|^blob:/.test(path)) {
+    const im2 = await show(path);
+    if (im2) state.images.set(path, im2);
+    return;
+  }
+  const key = src(path);
+  let url = "";
+  if (typeof fetch !== "undefined" && state.online && !(typeof navigator !== "undefined" && navigator.onLine === false)) {
+    try {
+      const res = await Promise.race([fetch(key, { credentials: "omit" }), new Promise((r) => setTimeout(() => r(null), 8e3))]);
+      if (res && res.ok) {
+        const blob = await res.blob();
+        if (blob.size <= 2e6 && /^image\//.test(blob.type || "image/png")) {
+          url = await asDataUrl(blob);
+          if (url) store.put(key, url);
+        }
+      }
+    } catch {
+    }
+  }
+  if (!url) url = await store.get(key) ?? "";
+  const im = url ? await show(url) : state.online ? await show(key) : null;
+  if (im) state.images.set(path, im);
+}
+async function prune(m) {
+  const want = /* @__PURE__ */ new Set();
+  for (const c of [...m.campaigns.flatMap((x) => x.creatives), ...m.house?.creatives ?? []]) for (const k of ["mark", "board", "billboard", "square", "image"]) if (c[k] && !/^data:|^blob:/.test(c[k])) want.add(src(c[k]));
+  for (const k of await store.keys() ?? []) if (!want.has(k)) store.del(k);
 }
 async function preload(list) {
   const paths = /* @__PURE__ */ new Set();
@@ -6265,22 +6561,20 @@ async function accept(text, sig, via, images) {
   }
   if (images) {
     for (const [k, url] of Object.entries(images)) if (/^data:image\//.test(url)) {
-      await new Promise((done) => {
-        const im = new Image();
-        im.onload = () => {
-          state.images.set(k, im);
-          done();
-        };
-        im.onerror = () => done();
-        im.src = url;
-      });
+      const im = await show(url);
+      if (im) {
+        state.images.set(k, im);
+        if (url.length < 28e5) store.put(src(k), url);
+      }
     }
   }
   state.manifest = v.manifest;
   state.source = via;
   state.error = "";
   state.updated = v.manifest.updated ?? "";
-  await preload([...active(v.manifest, state.game).flatMap((c) => c.creatives), ...houseNow()]);
+  const mine = eligible(v.manifest, { ...audience(), hour: void 0, scene: void 0 }).concat(v.manifest.campaigns.filter((c) => c.target?.hours || c.target?.scenes));
+  await preload([...new Set(mine)].flatMap((c) => c.creatives).concat(houseNow()));
+  if (via !== "cache") prune(v.manifest);
   return true;
 }
 async function refresh() {
@@ -6288,7 +6582,8 @@ async function refresh() {
   const r = await fetchManifest();
   if (!r) return;
   if (await accept(r.text, r.sig, r.via, r.images)) {
-    save("ads:" + state.game, { text: r.text, sig: r.sig ?? null, at: Date.now(), base: state.base });
+    state.cachedAt = Date.now();
+    save("ads:" + state.game, { text: r.text, sig: r.sig ?? null, at: state.cachedAt, base: state.base });
     changed();
   }
 }
@@ -6358,8 +6653,15 @@ function drawCreative(c, cr, x, y, w, h) {
 }
 var ads = {
   HOUSE,
+  PLACEMENTS,
+  REGIONS,
   validate,
   active,
+  eligible,
+  lineup,
+  teamsFor,
+  conflicts,
+  audienceFrom,
   allocate,
   shares,
   verify,
@@ -6372,9 +6674,31 @@ var ads = {
     if (o.house) state.house = o.house;
     if (o.online !== void 0) state.online = o.online;
     if (o.refreshMinutes) state.refresh = Math.max(5, o.refreshMinutes);
+    if (o.local !== void 0) state.local = o.local;
+    if (o.platform) state.platform = o.platform;
     state.base = state.url.replace(/[^/]*$/, "");
     return ads;
   },
+  /** The kinds of ad space this game has (shown by status(), and by the operator's tool for the games it knows). */
+  inventory(list) {
+    if (list) state.stock = list.map((x) => ({ ...x }));
+    return state.stock.map((x) => ({ ...x, name: PLACEMENTS[x.placement] ?? x.placement }));
+  },
+  /** Where the player is inside the game (a circuit, a district): campaigns can ask for it. The adverts are drawn again if it changes who is shown. */
+  scene(name) {
+    if (name === state.scene) return;
+    const before = JSON.stringify(ads.status().campaigns);
+    state.scene = name;
+    if (JSON.stringify(ads.status().campaigns) !== before) changed();
+  },
+  /** Adverts for the region and language of this device (on), or the same for everybody (off). Nothing is sent either way. */
+  setLocal(on) {
+    if (state.local === on) return;
+    state.local = on;
+    changed();
+  },
+  /** What the device takes itself to be, for the settings screen: { country, regions, language, hour, scene, platform }. */
+  audience,
   /** Load the house brands, then the last manifest seen, then (in the background) the current one. */
   async start() {
     if (!state.base) ads.configure({});
@@ -6383,12 +6707,15 @@ var ads = {
       state.started = true;
       const saved = await load("ads:" + state.game, null);
       if (saved?.text && state.online) {
-        let ttl = 30;
+        let ttl = 0;
         try {
-          ttl = JSON.parse(saved.text).ttlDays ?? 30;
+          ttl = JSON.parse(saved.text).ttlDays ?? 0;
         } catch {
         }
-        if (Date.now() - (saved.at ?? 0) < ttl * 864e5) await accept(saved.text, saved.sig ?? void 0, "cache");
+        if (saved.base) state.base = saved.base;
+        if (!ttl || Date.now() - (saved.at ?? 0) < ttl * 864e5) {
+          if (await accept(saved.text, saved.sig ?? void 0, "cache")) state.cachedAt = saved.at ?? 0;
+        }
       }
       const c = await load("ads:counts:" + state.game, null);
       if (c?.counts) {
@@ -6410,9 +6737,16 @@ var ads = {
       changed();
     } else if (state.started) refresh();
   },
-  /** n adverts for n places, in order. Give each kind of place its own group name so they do not all start alike. */
-  plan(n, group = "") {
-    return allocate(n, active(state.manifest, state.game), houseNow(), group ? hash(group) % Math.max(1, n) : 0);
+  /**
+   * n adverts for n places, in order. group: a name for this set of places, so that sets do not all start alike.
+   * placement: the kind of ad space (see PLACEMENTS); the campaigns that run there share it.
+   */
+  plan(n, group = "", placement = ALIAS[group] ?? "board") {
+    return allocate(n, lineup(state.manifest, audience(), placement), houseNow(), group ? hash(group) % Math.max(1, n) : 0);
+  },
+  /** Teams taken over by advertisers: { [team id]: { name, short, livery, creative, campaign } }. ids: the teams that can be taken, the first to go first. */
+  teams(ids) {
+    return teamsFor(state.manifest, audience(), ids);
   },
   /**
    * A canvas holding `rows` adverts stacked top to bottom, kept up to date. Make a texture of `canvas`;
@@ -6422,12 +6756,36 @@ var ads = {
     const w = o.w ?? 512, rh = o.rh ?? 64, canvas = document.createElement("canvas");
     canvas.width = w;
     canvas.height = rh * rows;
-    const a = { canvas, creatives: [], rows, row: (i) => [1 - (i % rows + 1) / rows, 1 - i % rows / rows], redraw() {
-      a.creatives = ads.plan(rows, o.group ?? "atlas");
-      const c = canvas.getContext("2d");
-      a.creatives.forEach((cr, i) => drawCreative(c, cr, 0, i * rh, w, rh));
-      a.onRedraw?.();
-    } };
+    const group = o.group ?? "atlas", parts = [];
+    let at = 0;
+    for (const [pl, n] of o.parts ?? [[o.placement ?? ALIAS[group] ?? "board", rows]]) {
+      const k = Math.max(0, Math.min(n, rows - at));
+      if (k) parts.push([pl, at, k]);
+      at += k;
+    }
+    if (at < rows) parts.push([parts[parts.length - 1]?.[0] ?? "board", at, rows - at]);
+    const used = parts.map(() => 0);
+    const a = {
+      canvas,
+      creatives: [],
+      rows,
+      row: (i) => [1 - (i % rows + 1) / rows, 1 - i % rows / rows],
+      next(placement) {
+        let k = parts.findIndex((x) => x[0] === placement);
+        if (k < 0) k = 0;
+        return parts[k][1] + used[k]++ % parts[k][2];
+      },
+      placement(row) {
+        const r = (row % rows + rows) % rows;
+        return (parts.find((x) => r >= x[1] && r < x[1] + x[2]) ?? parts[0])[0];
+      },
+      redraw() {
+        a.creatives = parts.flatMap(([pl, , n]) => ads.plan(n, group + ":" + pl, pl));
+        const c = canvas.getContext("2d");
+        a.creatives.forEach((cr, i) => drawCreative(c, cr, 0, i * rh, w, rh));
+        a.onRedraw?.();
+      }
+    };
     state.atlases.push({ a, group: o.group ?? "atlas", format: "" });
     a.redraw();
     return a;
@@ -6487,12 +6845,15 @@ var ads = {
       if (!inView) continue;
       const k = s.creative.campaign ?? "house", key = k === "house" ? "house:" + s.creative.brand : k;
       const row = state.counts[key] ??= { brand: s.creative.brand, impressions: 0, seconds: 0 };
+      const place = (row.places ??= {})[s.placement ?? "board"] ??= { impressions: 0, seconds: 0 };
       row.seconds += step;
+      place.seconds += step;
       if (!seen) continue;
       s.t = (s.t ?? 0) + step;
       if (s.t >= 1 && !s.counted) {
         s.counted = true;
         row.impressions++;
+        place.impressions++;
       }
     }
   },
@@ -6501,27 +6862,41 @@ var ads = {
     save("ads:counts:" + state.game, { counts: state.counts, since: state.since });
     return { game: state.game, since: new Date(state.since).toISOString(), counts: JSON.parse(JSON.stringify(state.counts)) };
   },
-  /** Where the adverts came from and who is in them now. */
+  /** Where the adverts came from, who is in them now for this device, and what the device takes itself to be. */
   status() {
-    const list = active(state.manifest, state.game);
+    const a = audience(), list = eligible(state.manifest, a), board = lineup(state.manifest, a, "board");
     return {
       source: state.source,
       online: state.online,
       updated: state.updated,
       error: state.error,
       signed: !!state.key,
-      campaigns: list.map((c) => ({ id: c.id, advertiser: c.advertiser ?? c.creatives[0].brand, share: Math.round(c.share * 10) / 10, until: c.until ?? null })),
-      houseShare: Math.max(0, Math.round((100 - list.reduce((a, c) => a + c.share, 0)) * 10) / 10)
+      local: state.local,
+      audience: { country: a.country ?? null, regions: a.regions ?? [], language: a.language ?? null, scene: a.scene ?? null, platform: a.platform ?? null },
+      keptSince: state.cachedAt ? new Date(state.cachedAt).toISOString() : null,
+      campaigns: list.map((c) => ({
+        id: c.id,
+        advertiser: c.advertiser ?? c.creatives[0].brand,
+        share: Math.round((board.find((b) => b.id === c.id)?.share ?? c.share) * 10) / 10,
+        until: c.until ?? null,
+        placements: c.placements ?? null,
+        exclusive: c.exclusive ?? null,
+        team: c.team?.name ?? null,
+        targeted: !!c.target
+      })),
+      houseShare: Math.max(0, Math.round((100 - board.reduce((s, c) => s + c.share, 0)) * 10) / 10),
+      inventory: ads.inventory()
     };
   },
   /** For tests and tools: use this manifest now. */
-  async use(manifest, base = "") {
+  async use(manifest, base = "", where) {
     const v = validate(manifest);
     if (!v.ok || !v.manifest) return v;
+    if (where) state.where = audienceFrom(where.zone ?? "", where.languages ?? []);
     state.manifest = v.manifest;
     if (base) state.base = base;
     state.source = "given";
-    await preload(active(v.manifest, state.game).flatMap((c) => c.creatives));
+    await preload(eligible(v.manifest, audience()).flatMap((c) => c.creatives));
     changed();
     return v;
   }

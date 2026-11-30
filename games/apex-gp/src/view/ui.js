@@ -1,6 +1,7 @@
 // Menus and result screens: one panel at a time over the picture, built from buttons, pickers and tables.
 import { fmt } from "./hud.js";
 import { TEAMS, DRIVERS, team } from "../data/teams.js";
+import { ads } from "kimi/game";
 
 const CSS = `
 .am{position:absolute;inset:0;display:flex;align-items:stretch;font:500 14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#eef1f6;z-index:20;user-select:none}
@@ -100,12 +101,22 @@ export class UI {
       return `<tr class="${d.player ? "me" : ""}"><td>${r.pos}</td><td><span class="chip" style="background:${t.livery[0]}"></span>${d.name}${res.fastest === r.id ? " ⏱" : ""}</td><td>${t.short}</td><td class="r">${time}</td>` +
         (race ? `<td class="r">${fmt(r.best)}</td><td class="r">${r.pits}</td><td class="r">${r.points || ""}</td>` : `<td class="r">${k && r.best ? "+" + r.gap.toFixed(3) : ""}${r.part !== undefined ? ` <span class="note">out in ${o.parts?.[r.part] ?? ""}</span>` : ""}</td>`) + `</tr>`;
     }).join("");
-    return el("div", "", `<table>${head}${rows}</table>`);
+    const box = el("div", "", `<table>${head}${rows}</table>`); box.appendChild(this.sponsor());
+    return box;
+  }
+  /** The advert that goes with the results and the tables (ads engine, placement "screen"). */
+  sponsor() {
+    const c = document.createElement("canvas"); c.width = 512; c.height = 64;
+    const cr = ads.plan(1, "screen", "screen")[0]; if (cr) ads.draw(c.getContext("2d"), cr, 0, 0, 512, 64);
+    const im = document.createElement("img"); im.alt = cr?.brand ?? ""; im.style.cssText = "display:block;width:256px;height:32px;margin:12px 0 0 auto;border-radius:4px";
+    try { im.src = c.toDataURL("image/png"); } catch { return document.createElement("span"); } // (artwork from another origin cannot be read back: no strip then)
+    return im;
   }
   standings(list, teamsList) {
     const a = `<table><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="r">Wins</th><th class="r">Pts</th></tr>` + list.map((d, k) => `<tr class="${d.player ? "me" : ""}"><td>${k + 1}</td><td><span class="chip" style="background:${team(d.team).livery[0]}"></span>${d.name}</td><td>${team(d.team).short}</td><td class="r">${d.wins || ""}</td><td class="r">${d.points}</td></tr>`).join("") + `</table>`;
     const b = `<table><tr><th>Pos</th><th>Team</th><th class="r">Pts</th></tr>` + teamsList.map((t, k) => `<tr><td>${k + 1}</td><td><span class="chip" style="background:${team(t.id).livery[0]}"></span>${t.name}</td><td class="r">${t.points}</td></tr>`).join("") + `</table>`;
-    return el("div", "", `<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start">${a}${b}</div>`);
+    const box = el("div", "", `<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start">${a}${b}</div>`); box.appendChild(this.sponsor());
+    return box;
   }
   progress(title, sub = "") { const p = this.screen({ mid: true, title, sub, parts: [`<div class="bar"><b></b></div>`] }); return (f) => { const b = p.querySelector(".bar b"); if (b) b.style.width = Math.round(f * 100) + "%"; }; }
 }

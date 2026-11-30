@@ -261,7 +261,7 @@ export class World {
     const panel = new THREE.Mesh(geo, this.adMat);
     panel.name = "billboard";
     // for counting how long each advert is on screen (it faces -z)
-    this.adSlots.push({ x, y: y + 4.5, z, nx: 0, ny: 0, nz: -1, w: 10, h: 5, get creative() { return atlas.creatives[row % atlas.rows]; } });
+    this.adSlots.push({ x, y: y + 4.5, z, nx: 0, ny: 0, nz: -1, w: 10, h: 5, placement: "billboard", get creative() { return atlas.creatives[row % atlas.rows]; } });
     panel.position.set(0, 4.5, 0);
     panel.rotation.y = Math.PI;
     const back = new THREE.Mesh(new THREE.BoxGeometry(10.4, 5.4, 0.3), M.darkMetal());

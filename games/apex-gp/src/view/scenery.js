@@ -63,7 +63,10 @@ export function buildScenery(B) {
   // adverts: 20 board strips and 8 billboards, shared out by the ads engine (the house brands, unless the
   // operator's manifest gives advertisers a share); both canvases are redrawn when the adverts change
   const adTex = (a) => { const t = new THREE.CanvasTexture(a.canvas); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; a.onRedraw = () => { t.needsUpdate = true; }; return t; };
-  const atlas = (B.adAtlas = ads.atlas(20, { w: 512, rh: 64, group: "boards" })), bills = (B.billAtlas = ads.atlas(8, { w: 512, rh: 256, group: "billboards" }));
+  // the rows are divided between the kinds of place an advertiser can choose: boards beside the track (on the walls,
+  // at a street circuit), the fronts of the grandstand roofs, the bridges over the straights; billboards and buildings
+  const edge = T.street ? "wall" : "board";
+  const atlas = (B.adAtlas = ads.atlas(20, { w: 512, rh: 64, group: "boards", parts: [[edge, 12], ["stand", 4], ["bridge", 4]] })), bills = (B.billAtlas = ads.atlas(8, { w: 512, rh: 256, group: "billboards", parts: [["billboard", 5], ["building", 3]] }));
   const boardTex = adTex(atlas), billTex = adTex(bills), bill = new Geo(), dist = new Geo(), flagSpots = [];
   const mBoard = (B.mat.ads = B.sky.lit(new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex, emissive: 0xffffff, roughness: 0.6, side: THREE.DoubleSide }), 0.55, 0));
   const mBill = (B.mat.bills = B.sky.lit(new THREE.MeshStandardMaterial({ map: billTex, emissiveMap: billTex, emissive: 0xffffff, roughness: 0.6, side: THREE.DoubleSide }), 0.7, 0));
@@ -72,11 +75,10 @@ export function buildScenery(B) {
   // directions on the ground, from the track itself: from a point beside it towards it, and back along it (towards the cars arriving)
   const unit = (a, b) => { const x = a[0] - b[0], z = a[2] - b[2], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
   const toTrack = (i, sd) => unit(B.P(i, 0), B.P(i, sd * 10)), back = (i) => unit(B.P(i - 3, 0), B.P(i, 0));
-  let nextBoard = 0, nextBill = 0;
-  const slot = (p, nx, nz, w, h, a, row) => B.adSlots.push({ x: p[0], y: p[1], z: p[2], nx, ny: 0, nz, w, h, get creative() { return a.creatives[row % a.rows]; } });
+  const slot = (p, nx, nz, w, h, a, row) => B.adSlots.push({ x: p[0], y: p[1], z: p[2], nx, ny: 0, nz, w, h, placement: a.placement(row), get creative() { return a.creatives[row % a.rows]; } });
   /** A billboard w wide facing (nx, nz), its lower edge `posts` above p; it stands on two posts when posts > 0. */
   const billboard = (p, nx, nz, w, posts = 0) => {
-    const h = w / 2, row = nextBill++, [v0, v1] = bills.row(row), rx = -nz, rz = nx, y0 = p[1] + posts;
+    const h = w / 2, row = bills.next(posts ? "billboard" : "building"), [v0, v1] = bills.row(row), rx = -nz, rz = nx, y0 = p[1] + posts;
     const A = [p[0] - rx * w / 2, y0, p[2] - rz * w / 2], Bq = [p[0] + rx * w / 2, y0, p[2] + rz * w / 2], up = (q) => [q[0], q[1] + h, q[2]];
     bill.quad(Bq, A, up(A), up(Bq), [1, 1, 1], [0, v0, 1, v1]);
     if (posts) { for (const e of [-0.36, 0.36]) metal.cyl(p[0] + rx * w * e - nx * 0.25, p[1] - 1, p[2] + rz * w * e - nz * 0.25, 0.16, 0.16, posts + h + 1, 6, dark); solid.box(p[0] - nx * 0.14, y0 - 0.15, p[2] - nz * 0.14, w + 0.3, h + 0.3, 0.16, Math.atan2(rz, rx), dark); }
@@ -111,7 +113,7 @@ export function buildScenery(B) {
     solid.add(s, m); crowd.add(c, m);
     const at = (lx, y, lz) => { const v = new THREE.Vector3(lx, y, lz).applyMatrix4(m); return [v.x, v.y, v.z]; };
     // an advert along the front of the roof, and flags held up in the crowd
-    if (st.roof) { const y = 2.4 + st.rows * 3.6 + 4.1, row = nextBoard++, [v0, v1] = atlas.row(row); boards.quad(at(st.len / 2, y, 1.4), at(-st.len / 2, y, 1.4), at(-st.len / 2, y + 1.2, 1.4), at(st.len / 2, y + 1.2, 1.4), [1, 1, 1], [0, v0, 2, v1]); }
+    if (st.roof) { const y = 2.4 + st.rows * 3.6 + 4.1, row = atlas.next("stand"), [v0, v1] = atlas.row(row); boards.quad(at(st.len / 2, y, 1.4), at(-st.len / 2, y, 1.4), at(-st.len / 2, y + 1.2, 1.4), at(st.len / 2, y + 1.2, 1.4), [1, 1, 1], [0, v0, 2, v1]); { const nn = toTrack(st.i, st.sd), cc = at(0, y + 0.6, 1.4); slot(cc, nn[0], nn[1], st.len, 1.2, atlas, row); } }
     // (who brought a flag, and where they sit, changes from session to session)
     for (let k = Math.floor(Math.random() * (st.main ? 5 : 4)); k > 0; k--) { const t = 0.12 + Math.random() * 0.75, f = at((Math.random() - 0.5) * (st.len - 3), 2.4 + t * st.rows * 3.6, 0.55 + t * (depth - 0.85)); flagSpots.push([f[0], f[1], f[2], Math.random() * 6.283]); }
     B.keepOut.push([p[0], p[2], Math.max(st.len, depth) * 0.62]);
@@ -127,14 +129,14 @@ export function buildScenery(B) {
   };
   for (let i = 0, k = 0; i < n; i += 14, k++) for (const sd of [-1, 1]) {
     if (inPit(i, sd) || rand() < 0.3) continue;
-    const L = lim(B, i, sd), row = nextBoard++;
+    const L = lim(B, i, sd), row = atlas.next(edge);
     if (T.street) boardOn(i, sd, 7.5, row, 0.12, 1.0, L - 0.03);
     else { boardOn(i, sd, 9, row, 1.0, 2.1, L + 1.4); for (const e of [0.2, 8.8]) { const p = B.P(i + e / T.ds, sd * (L + 1.5)); metal.cyl(p[0], p[1], p[2], 0.06, 0.06, 2.1, 5, dark); } }
   }
   const bridges = [];
   for (let i = 0, last = -999; i < n; i++) { if (T.straight[i] && i - last > 420 / T.ds && Math.abs(T.gap(0, i * T.ds)) > 180 && !T.inPitSpan(i * T.ds) && !special(i, 60) && T.straight[T.idx(i + 30)] && T.straight[T.idx(i - 30)]) { bridges.push(i); last = i; } }
   for (const i of bridges.slice(0, 5)) {
-    const wl = T.limL[i] + 1.2, wr = T.limR[i] + 1.2, a = B.P(i, -wl), b = B.P(i, wr), H = 7.4, row = nextBoard++, [v0, v1] = atlas.row(row);
+    const wl = T.limL[i] + 1.2, wr = T.limR[i] + 1.2, a = B.P(i, -wl), b = B.P(i, wr), H = 7.4, row = atlas.next("bridge"), [v0, v1] = atlas.row(row);
     metal.cyl(a[0], a[1], a[2], 0.3, 0.3, H + 2, 8, dark); metal.cyl(b[0], b[1], b[2], 0.3, 0.3, H + 2, 8, dark);
     const y = Math.max(a[1], b[1]) + H, A = [a[0], y, a[2]], Bq = [b[0], y, b[2]], up = (p) => [p[0], p[1] + 2, p[2]];
     boards.quad(A, Bq, up(Bq), up(A), [1, 1, 1], [0, v0, Math.round((wl + wr) / 16), v1]);

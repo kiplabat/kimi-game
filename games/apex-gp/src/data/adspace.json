@@ -1,0 +1,16 @@
+[
+  {"placement": "board", "count": 12, "shape": "board", "note": "beside the track at permanent circuits, on posts in front of the barriers"},
+  {"placement": "wall", "count": 12, "shape": "board", "note": "on the walls of street circuits"},
+  {"placement": "stand", "count": 4, "shape": "board", "note": "along the front of the grandstand roofs"},
+  {"placement": "bridge", "count": 4, "shape": "board", "note": "over the straights, facing the cars"},
+  {"placement": "billboard", "count": 5, "shape": "billboard", "note": "on posts at the big braking zones and along the straights"},
+  {"placement": "building", "count": 3, "shape": "billboard", "note": "on race control and on buildings beside street circuits"},
+  {"placement": "podium", "count": 8, "shape": "square", "note": "the wall behind the podium, after every race"},
+  {"placement": "screen", "count": 1, "shape": "board", "note": "with every classification and the championship tables"},
+  {"placement": "car.wing", "count": 11, "shape": "billboard", "note": "the rear wing of both cars of a team, read from behind"},
+  {"placement": "car.sidepod", "count": 11, "shape": "name", "note": "the name on both sidepods of both cars"},
+  {"placement": "car.nose", "count": 11, "shape": "name", "note": "the name on the front wing"},
+  {"placement": "helmet", "count": 11, "shape": "name", "note": "the name on both sides of both drivers' helmets"},
+  {"placement": "tyre", "count": 1, "shape": "name", "note": "the name round the sidewall of every tyre on the grid"},
+  {"placement": "team", "count": 11, "shape": "colours", "note": "a team under the advertiser's name and colours: cars, garage, timing screens, results"}
+]

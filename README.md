@@ -112,6 +112,12 @@ Rendering a city on a laptop's integrated GPU is about drawing less, less often,
 - `desktop/shell.cjs` and `desktop/preload.cjs`: the Electron shell both games share (window, network gate, capture of the game's own window without a prompt, the ffmpeg sender, stream keys in the system keychain).
 - Sundown City 0.4.0 and Apex Grand Prix 0.2.0 use all three.
 
+## 0.7: streaming that cannot overload the computer, adverts an advertiser can choose
+
+- **`stream`**: the picture is encoded in the page one frame at a time (WebCodecs, in software on Linux), and a frame is dropped the instant the encoder or a service falls behind, so nothing ever queues up. Sound goes as it is and is encoded once per destination. Every two seconds the sender measures itself; if it cannot keep up it lowers the frame rate (to a half, then less), and if that is not enough it stops the stream with a plain message instead of taking the game and the desktop down with it. The shell stops it too if the page goes quiet or memory climbs. Quality is "Automatic" by default, chosen from what the computer manages. Kick's address is completed (`…live-video.net` → `:443/app`). Everything about a stream is written to `logs/stream.log` in the app's data folder (keys masked); the panel shows it under "Details for debugging". `src/mkv.ts` is the small container writer.
+- **`ads`** (manifest v2, [ads/README.md](ads/README.md)): an advertiser chooses **placements** (boards, walls, stands, bridges, billboards, buildings, the podium, the screen, the cars' wing, sidepods and nose, helmets, tyre sidewalls, vehicles) with its own share on each, can be **exclusive** on one, can refuse to stand beside a **category**, and can take over **a whole team**, which then races under its name and colours. A campaign can be for **a region or country, a language, hours of the day, a circuit, a platform**: every device gets the same manifest and decides for itself from its clock's time zone and system language; nothing is sent. The manifest and its pictures are kept on the device (IndexedDB), so **offline the adverts last fetched stay until the next connection**. Counts are kept per placement. `tools/ads.mjs` gained `inventory`, `plan` (what one device would show) and conflict warnings in `check`.
+- Apex Grand Prix 0.3.0 and Sundown City 0.5.0 use both.
+
 ## Build and test
 
 ```sh

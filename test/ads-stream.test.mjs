@@ -32,7 +32,7 @@ test("the manifests in ads/ are valid", () => {
 
 test("a manifest is refused for: a wrong version, shares over 100, bad colours, pictures outside its folder, plain http", () => {
   const bad = (m) => assert.equal(ads.validate(m).ok, false, JSON.stringify(m).slice(0, 80));
-  bad(null); bad({ v: 2, campaigns: [] }); bad({ v: 1 });
+  bad(null); bad({ v: 3, campaigns: [] }); bad({ v: 1 });
   bad({ v: 1, campaigns: [camp("a", 0)] }); bad({ v: 1, campaigns: [camp("a", 101)] });
   bad({ v: 1, campaigns: [{ id: "a", share: 10, creatives: [] }] });
   bad({ v: 1, campaigns: [{ id: "a", share: 10, creatives: [{ brand: "A", bg: "red" }] }] });
@@ -41,6 +41,96 @@ test("a manifest is refused for: a wrong version, shares over 100, bad colours, 
   bad({ v: 1, campaigns: [{ id: "a", share: 10, creatives: [{ brand: "A", url: "http://plain.example" }] }] });
   bad({ v: 1, campaigns: Array.from({ length: 17 }, (_, k) => camp("c" + k, 1)) });
   assert.ok(ads.validate({ v: 1, campaigns: [camp("a", 25), camp("b", 15)] }).ok);
+});
+
+// ------------------------------------------------------------------------------------------ what an advertiser can choose
+const v2 = (campaigns) => { const v = ads.validate({ v: 2, campaigns }); assert.ok(v.ok, v.errors.join("; ")); return v.manifest; };
+const ids = (list) => list.map((c) => c.id);
+const kenya = { game: "apex-gp", ...ads.audienceFrom("Africa/Nairobi", ["en-KE", "sw"]), hour: 20, scene: "monza", platform: "desktop" };
+const germany = { game: "apex-gp", ...ads.audienceFrom("Europe/Berlin", ["de-DE"]), hour: 9, scene: "monaco", platform: "web" };
+
+test("placements: an advertiser chooses where it appears, with a share of its own for each place", () => {
+  const m = v2([camp("everywhere", 20), camp("boards", 40, { placements: ["board", "wall"] }), camp("cars", 50, { placements: ["car"], shares: { "car.wing": 100 } }), camp("owner", 10, { placements: ["team"], team: { name: "Acme Racing", livery: ["#111111", "#eeeeee", "#ff0000"] } })]);
+  assert.deepEqual(ids(ads.lineup(m, kenya, "board")), ["everywhere", "boards"]);
+  assert.deepEqual(ids(ads.lineup(m, kenya, "billboard")), ["everywhere"]);
+  assert.deepEqual(ids(ads.lineup(m, kenya, "car.sidepod")), ["everywhere", "cars"]); // "car" covers every part of the car
+  const wing = ads.lineup(m, kenya, "car.wing"); assert.equal(Math.round(wing.find((c) => c.id === "cars").share * 10) / 10, 83.3); // 100 and 20, scaled to fit
+  assert.deepEqual(ids(ads.lineup(m, kenya, "team")), ["owner"]); // nobody is on a whole team without asking for it
+  const s = ads.shares(ads.allocate(12, ads.lineup(m, kenya, "board"), house)); assert.deepEqual(s, { everywhere: 3, boards: 5, house: 4 }); // 20% and 40% of twelve boards, by largest remainder
+  for (const bad of [{ placements: ["Board"] }, { placements: [] }, { shares: { board: 0 } }, { shares: { board: 101 } }, { exclusive: "podium" }, { category: "Two Words" }, { priority: "high" }])
+    assert.equal(ads.validate({ v: 2, campaigns: [camp("a", 10, bad)] }).ok, false, JSON.stringify(bad));
+});
+
+test("exclusive: the only advertiser on a placement, and the first to ask when two want it", () => {
+  const m = v2([camp("a", 20), camp("pod", 10, { exclusive: ["podium"] }), camp("late", 10, { exclusive: ["podium"] }), camp("first", 10, { exclusive: ["tyre"], priority: 1 }), camp("carsole", 30, { placements: ["car"], exclusive: ["car"] })]);
+  const pod = ads.lineup(m, kenya, "podium"); assert.deepEqual(ids(pod), ["pod"]); assert.equal(pod[0].share, 100);
+  assert.deepEqual(ads.shares(ads.allocate(8, pod, house)), { pod: 8 }); // not even the house brands
+  assert.deepEqual(ids(ads.lineup(m, kenya, "tyre")), ["first"]);
+  assert.deepEqual(ids(ads.lineup(m, kenya, "car.nose")), ["carsole"]);
+  assert.deepEqual(ids(ads.lineup(m, kenya, "board")), ["first", "a", "pod", "late"]); // elsewhere they share as usual, the one with priority first
+  const found = ads.conflicts(m); assert.ok(found.some((x) => /pod and late both want "podium"/.test(x)), found.join(" / "));
+});
+
+test("categories: a campaign is not shown beside one it will not stand beside", () => {
+  const m = v2([camp("bank-one", 30, { category: "bank", excludes: ["bank"] }), camp("bank-two", 30, { category: "bank" }), camp("cola", 20, { category: "soft-drinks" }), camp("premium", 20, { category: "bank", priority: 5, placements: ["billboard"] })]);
+  assert.deepEqual(ids(ads.lineup(m, kenya, "board")), ["bank-one", "cola"]);
+  assert.deepEqual(ids(ads.lineup(m, kenya, "billboard")), ["premium", "bank-two", "cola"]); // the one with priority is there first, so bank-one stays off
+  assert.ok(ads.conflicts(m).some((x) => /bank-one and bank-two will not share/.test(x)));
+});
+
+test("targeting: the device works out its own region, language, hour and place, and picks", () => {
+  assert.deepEqual(ads.audienceFrom("Africa/Nairobi", ["en-KE"]), { country: "KE", regions: ["east-africa", "africa"], language: "en-ke", zone: "Africa/Nairobi" });
+  assert.equal(ads.audienceFrom("America/Sao_Paulo", ["pt-BR"]).country, "BR"); assert.ok(ads.audienceFrom("America/Sao_Paulo").regions.includes("latin-america"));
+  assert.deepEqual(ads.audienceFrom("Africa/Somewhere_New", ["fr"]).regions, ["africa"]); // an unknown zone still gives the continent
+  assert.equal(ads.audienceFrom("Africa/Somewhere_New", ["fr-SN"]).country, "SN"); // …and the language's country, when it is on that continent
+  assert.equal(ads.audienceFrom("Africa/Somewhere_New", ["en-US"]).country, undefined); // a language from elsewhere says nothing about where the device is
+  assert.equal(ads.audienceFrom("", []).country, undefined);
+  const m = v2([camp("world", 10), camp("kenya", 30, { target: { regions: ["KE"] } }), camp("east", 20, { target: { regions: ["east-africa"], languages: ["sw", "en"] } }), camp("europe", 30, { target: { regions: ["europe"], notRegions: ["GB"] } }),
+    camp("evening", 10, { target: { hours: [18, 23] } }), camp("night", 10, { target: { hours: [22, 4] } }), camp("monaco", 10, { target: { scenes: ["monaco"] } }), camp("installed", 10, { target: { platforms: ["desktop", "kimilm"] } }), camp("german", 10, { target: { languages: ["de"] } })]);
+  assert.deepEqual(ids(ads.eligible(m, kenya)), ["world", "kenya", "east", "evening", "installed"]);
+  assert.deepEqual(ids(ads.eligible(m, germany)), ["world", "europe", "monaco", "german"]);
+  assert.deepEqual(ids(ads.eligible(m, { ...germany, country: "GB" })), ["world", "monaco", "german"]);
+  assert.deepEqual(ids(ads.eligible(m, { ...kenya, hour: 2 })), ["world", "kenya", "east", "night", "installed"]);
+  // "the same for everybody": nothing is known of the player, so only the campaigns for everybody run
+  assert.deepEqual(ids(ads.eligible(m, { game: "apex-gp" })), ["world"]);
+  assert.deepEqual(ids(ads.active(m, "apex-gp")), ["world"]);
+  // a campaign for somebody in particular goes before a campaign for everybody
+  assert.deepEqual(ids(ads.lineup(m, kenya, "board")).slice(0, 2), ["kenya", "east"]);
+  for (const bad of [{ regions: ["kenya-ish"] }, { regions: ["ke"] }, { hours: [18] }, { hours: [18, 25] }, { languages: ["English"] }, { scenes: ["Monaco GP"] }])
+    assert.equal(ads.validate({ v: 2, campaigns: [camp("a", 10, { target: bad })] }).ok, false, JSON.stringify(bad));
+});
+
+test("a team taken over by an advertiser: its name and colours, the team it asked for or the next free one", () => {
+  const livery = ["#0b3d2e", "#f5c518", "#ffffff"], teams = ["zenith", "cinder", "ironbark", "aurora"];
+  const m = v2([camp("acme", 10, { placements: ["team"], team: { name: "Acme Racing", short: "Acme", livery } }), camp("bolt", 10, { placements: ["team", "board"], team: { id: "ironbark", name: "Bolt Energy GP", livery } }),
+    camp("late", 10, { placements: ["team"], team: { id: "ironbark", name: "Late Motors", livery } }), camp("away", 10, { placements: ["team"], team: { name: "Away Team", livery }, target: { regions: ["europe"] } }), camp("plain", 20)]);
+  const got = ads.teamsFor(m, kenya, teams);
+  assert.deepEqual(Object.keys(got).sort(), ["ironbark", "zenith"]);
+  assert.equal(got.ironbark.name, "Bolt Energy GP"); assert.equal(got.zenith.name, "Acme Racing"); assert.equal(got.zenith.campaign, "acme"); assert.equal(got.zenith.creative.brand, "ACME");
+  const there = ads.teamsFor(m, germany, teams); // the campaign for that region goes first there, and the other takes the next team
+  assert.deepEqual(Object.keys(there).sort(), ["cinder", "ironbark", "zenith"]); assert.equal(there.zenith.name, "Away Team"); assert.equal(there.cinder.name, "Acme Racing");
+  assert.deepEqual(ids(ads.lineup(m, kenya, "board")), ["bolt", "plain"]); // a team is not a share of the boards, unless it also asks for boards
+  assert.ok(ads.conflicts(m).some((x) => /bolt and late both ask for the team "ironbark"/.test(x)));
+  for (const bad of [{ name: "X" }, { name: "X", livery: ["red", "#000000", "#ffffff"] }, { name: "X".repeat(29), livery }, { id: "Iron Bark", name: "X", livery }])
+    assert.equal(ads.validate({ v: 2, campaigns: [camp("a", 10, { team: bad })] }).ok, false, JSON.stringify(bad));
+});
+
+test("the operator is told before publishing: shares that do not fit, placements nobody has", () => {
+  const m = v2([camp("a", 70, { placements: ["board"], until: "2027-01-01" }), camp("b", 60, { placements: ["board"], until: "2027-01-01" }), camp("c", 60, { placements: ["board"], from: "2030-01-01" }), camp("d", 10, { placements: ["blimp"] }), camp("e", 10, { placements: ["billboard"], exclusive: ["podium"] })]);
+  const found = ads.conflicts(m);
+  assert.ok(found.some((x) => /"board": the shares can come to 130%/.test(x)), found.join(" / ")); // c is years away from a and b
+  assert.ok(found.some((x) => /d: "blimp" is not a placement/.test(x)));
+  assert.ok(found.some((x) => /e: exclusive on "podium" but it does not run there/.test(x)));
+  assert.deepEqual(ads.conflicts(v2([camp("a", 40), camp("b", 30, { target: { regions: ["KE"] } })])), []);
+});
+
+test("what is counted says where it was seen", () => {
+  const cam = { matrixWorldInverse: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }, matrixWorld: { elements: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] }, projectionMatrix: { elements: [1, 0, 0, 0, 0, 1.78, 0, 0, 0, 0, -1, -1, 0, 0, -0.2, 0] } };
+  const slot = (placement) => ({ x: 0, y: 0, z: -10, nx: 0, ny: 0, nz: 1, w: 8, h: 4, placement, creative: { brand: "COUNTED", campaign: "counted" } });
+  const slots = [slot("bridge"), slot("podium")];
+  for (let k = 0; k < 12; k++) ads.measure(0.25, cam, slots);
+  const row = ads.report().counts.counted;
+  assert.equal(row.impressions, 2); assert.equal(row.places.bridge.impressions, 1); assert.equal(row.places.podium.impressions, 1); assert.ok(row.places.bridge.seconds >= 2);
 });
 
 test("campaigns run only in their dates and their games, and never take more than the whole space", () => {
