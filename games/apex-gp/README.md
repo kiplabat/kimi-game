@@ -5,7 +5,7 @@ layouts of the calendar's circuits, whole race weekends (practice, qualifying, s
 pit stops, weather, team radio, a career with a team, and a mode where the computer drives every car and
 you direct the cameras. Everything is made in code and it runs offline.
 
-**The teams, drivers, liveries and sponsors are original.** There are eleven invented teams and twenty-two
+**The teams, drivers and liveries are original**, and the sponsors on the cars and around the track are the house brands or the game's own advertisers (see Streaming and adverts). There are eleven invented teams and twenty-two
 invented drivers on a grid the size of the current one, racing to the current weekend formats and rules.
 The game is not affiliated with Formula 1, the FIA, any team, driver or circuit.
 
@@ -77,6 +77,13 @@ anti-lock brakes. Four levels of opponent.
 - **The podium:** the top three on the steps in their team's overalls, trophies, the spray, confetti,
   the winning team below, an original fanfare.
 
+## Streaming and adverts (0.2.0)
+
+- **Stream and record** (main menu and pause menu): go live on Twitch, YouTube, Kick, Facebook, TikTok, Restream or any RTMP or WHIP address, on several at once if you like, or record a clip. Sending straight to a service needs the desktop app and [ffmpeg](https://ffmpeg.org) on the computer (Windows: `winget install ffmpeg` · Fedora: `sudo dnf install ffmpeg-free` · Ubuntu: `sudo apt install ffmpeg`); recording and WHIP also work in a browser. With OBS, add the game as a Window Capture. All music and sound is original, so nothing needs muting.
+- **Adverts**: the trackside boards, the bridges, the billboards, the banners on buildings and race control, the stand roofs, the podium wall and every car carry Datavera.io, KimiLM, KimiOS and SemaFacts. Online, the game reads [`ads/manifest.json`](../../ads/manifest.json), where advertisers can be given a share of the space ([how](../../ads/README.md)). Settings → Online adverts turns that off. Nothing about the player is sent.
+- **Crowds**: the people in the stands move, each on their own; they get livelier at the start, at the flag and when cars pass, flags wave among them, and at night cameras flash.
+
+
 ## What it is not
 
 - The scenery captures each place's character: the kind of country, the time of day, night races under
@@ -127,7 +134,7 @@ npm install && npm run dist       # dist/: an installer and a zip (Windows), an 
 The workflow **Apex Grand Prix desktop** builds both and publishes them as the release `apex-gp-v<version>`
 (run it from Actions, or push that tag). On KimiOS, Fedora Silverblue or anywhere without FUSE:
 
-    sh install-linux.sh apex-gp-0.1.0-linux-x64.tar.gz
+    sh install-linux.sh apex-gp-0.2.0-linux-x64.tar.gz
 
 ## Credits
 

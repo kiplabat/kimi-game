@@ -95,4 +95,18 @@ test("a season: weekend formats, grids carried from qualifying, points and stand
   const again = new Season(JSON.parse(JSON.stringify(s)));
   assert.equal(again.round, 1); assert.equal(again.drivers()[0].points, 25);
   assert.equal(quickGrid(e).length, 22);
+  // a saved career keeps the luck it started with; a new one has its own; a save from before 0.2 keeps its old seeds
+  assert.equal(again.next().seed, s.next().seed);
+  assert.notEqual(new Season({ name: "Test", seat: "serrano" }).next().seed, new Season({ name: "Test", seat: "serrano" }).next().seed);
+  assert.equal(new Season({ v: 1, name: "Test", seat: "serrano" }).next().seed, 1001);
+});
+
+test("grids without qualifying: never the same twice, anyone can have a bad or a great day, the fast cars are still in front more often", () => {
+  const e = entries({ name: "You", code: "YOU", seat: "serrano" }), N = 600, at = {}, seen = new Set();
+  for (let k = 0; k < N; k++) { const g = quickGrid(e); assert.equal(new Set(g).size, 22); seen.add(g.join()); g.forEach((id, i) => (at[id] ??= []).push(i)); }
+  assert.ok(seen.size > N * 0.99, "distinct grids: " + seen.size);
+  const mean = (id) => at[id].reduce((a, b) => a + b, 0) / N, spread = (id) => Math.max(...at[id]) - Math.min(...at[id]);
+  const fast = e.filter((x) => x.team.id === "meridian").map((x) => x.driver.id), slow = e.filter((x) => x.team.id === "cinder").map((x) => x.driver.id);
+  for (const id of fast) { assert.ok(mean(id) < 5, id + " mean " + mean(id)); assert.ok(spread(id) >= 10, id + " spread " + spread(id)); }
+  for (const id of slow) assert.ok(mean(id) > 14, id + " mean " + mean(id));
 });

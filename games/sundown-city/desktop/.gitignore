@@ -1,3 +1,5 @@
 node_modules
 dist/
 app/
+shell.cjs
+preload.cjs

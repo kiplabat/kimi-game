@@ -2,7 +2,7 @@
 // Everything (city, people, cars, weapons, sound) is made in code; it runs offline.
 
 import * as THREE from "three";
-import { game, load, save, media, sound } from "kimi/game";
+import { game, load, save, media, sound, ads, stream } from "kimi/game";
 import { makePlan } from "./layout.js";
 import { World } from "./world.js";
 import { SkySystem } from "./sky.js";
@@ -21,7 +21,7 @@ import { Person, LOOKS } from "./characters.js";
 const SAVE_KEY = "sundown-city:save";
 const SET_KEY = "sundown-city:settings";
 // settings and saves go through the engine's storage: KimiLM's kimi.storage inside KimiLM, the browser's otherwise
-let settings = { quality: "auto", sens: 1.6, volume: 0.8, invert: false, difficulty: 1 };
+let settings = { quality: "auto", sens: 1.6, volume: 0.8, invert: false, difficulty: 1, ads: true };
 const params = new URLSearchParams(location.search);
 
 const g = game({
@@ -52,8 +52,13 @@ g.scene("play", (s) => {
     g, hud, audio: new Audio(), npcs: [], coverTaken: new Map(), difficulty: settings.difficulty, ready: false, inMenu: true,
   };
   window.__city = ctx;
-  // build after the loading screen has painted
-  s.after(0.05, () => {
+  stream.badge(g.root);
+  // build after the loading screen has painted (and once the adverts are ready to be drawn: the house brands
+  // at once, the operator's manifest when the computer is online and the player has not turned that off)
+  s.after(0.05, async () => {
+    settings = { ...settings, ...((await load(SET_KEY, {}).catch(() => null)) ?? {}) };
+    ads.configure({ game: "sundown-city", online: settings.ads !== false });
+    await ads.start();
     const sky = new SkySystem(t.scene, t.renderer);
     ctx.sky = sky;
     if (params.has("hour")) sky.hour = +params.get("hour");
@@ -75,7 +80,6 @@ g.scene("play", (s) => {
       g.three.refreshShadows();
     });
     g.three.camera.layers.enable(1); // the dynamic layer (people, cars, guns)
-    generatedArt(ctx);
     hud.buildMap(ctx.world);
     ctx.fx = new FX(g, s);
     ctx.vehicles = new Vehicles(ctx);
@@ -276,6 +280,7 @@ function mainMenu(ctx) {
   const items = [];
   if (ctx.saved) items.push({ label: "Continue", go: () => startGame(ctx, true) });
   items.push({ label: ctx.saved ? "New game" : "Play", go: () => startGame(ctx, false) });
+  items.push({ label: "Stream and record", go: () => streamPanel(ctx, () => mainMenu(ctx)) });
   items.push({ label: "Settings", go: () => settingsMenu(ctx, () => mainMenu(ctx)) });
   items.push({ label: "Full screen", go: () => { document.documentElement.requestFullscreen?.().catch(() => {}); } });
   ctx.hud.menu({ items });
@@ -283,14 +288,21 @@ function mainMenu(ctx) {
 function pauseMenu(ctx) {
   ctx.hud.menu({ items: [
     { label: "Resume", go: () => { g.resume(); inp.lockPointer(); } },
+    { label: "Stream and record", go: () => streamPanel(ctx, () => pauseMenu(ctx)) },
     { label: "Settings", go: () => settingsMenu(ctx, () => pauseMenu(ctx)) },
     { label: "Save", go: () => { ctx.save(); ctx.hud.killFeed("game saved", "#ffc24b"); } },
     { label: "Full screen", go: () => { document.documentElement.requestFullscreen?.().catch(() => {}); } },
   ] });
 }
 function settingsMenu(ctx, back) {
-  ctx.hud.settings(settings, (v) => { settings = { ...settings, ...v }; applySettings(ctx); save(SET_KEY, settings); }, back);
+  ctx.hud.settings(settings, (v) => { settings = { ...settings, ...v }; applySettings(ctx); ads.setOnline(settings.ads !== false); save(SET_KEY, settings); }, back, adsLine());
 }
+function adsLine() {
+  const s = ads.status();
+  return s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser} (${c.share}%)`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
+    : "The billboards and minibuses carry Datavera.io, KimiLM, KimiOS and SemaFacts. When online, the game checks for other advertisers; nothing about you is sent.";
+}
+function streamPanel(ctx, back) { ctx.hud.closeMenu(); stream.panel(g.root, { onClose: back }); }
 function applySettings(ctx) {
   const p = ctx.player;
   p.sens = 0.0015 * settings.sens;
@@ -328,6 +340,7 @@ function lights(ctx) {
     const { player, sky, world, hud, fx } = ctx;
     const focus = new THREE.Vector3(player.e.x, 0, player.e.z);
     sky.update(g.state === "paused" ? 0 : dt, ctx.inMenu ? new THREE.Vector3(world.spots.plaza[0], 0, world.spots.plaza[1]) : focus);
+    if (!ctx.inMenu && g.state === "play" && world.adSlots) ads.measure(dt, cam, world.adSlots, 220); // how long each advert is on screen
     if (ctx.inMenu) {
       menuCam.a += dt * 0.04;
       const [px, pz] = world.spots.plaza;
@@ -405,30 +418,11 @@ g.start("play");
 
 
 // ---------------------------------------------------------------------------
-// Generated art and music (scope G3). Inside KimiLM, with the person's image and music models, the
-// billboards get pictures made for this city and the car radio plays a track made for it. KimiLM asks
-// once, makes them in the background and keeps them; until then (and anywhere else) the code-made
-// adverts and the engine's own music stay.
+// Generated music (scope G3). Inside KimiLM, with the person's music model, the car radio plays a track
+// made for this city. KimiLM asks once, makes it in the background and keeps it; until then (and anywhere
+// else) the engine's own music stays. (The billboards carry adverts from the engine's ads now, not pictures
+// made by a model.)
 // ---------------------------------------------------------------------------
-const AD_PROMPTS = [
-  "a bold billboard poster for a fictional cola drink, a cold glass bottle with ice and red splash, flat graphic design, no text",
-  "a billboard poster for a fictional city bus line, a bright green bus on a sunny avenue, flat graphic design, no text",
-  "a billboard poster for a fictional mobile network, a phone glowing over a city skyline at night, flat graphic design, no text",
-  "a billboard poster for a fictional operating system, abstract glowing shapes, clean modern design, no text",
-  "a billboard poster for fictional fresh milk, a glass of milk and green hills, flat graphic design, no text",
-  "a billboard poster about motorbike helmet safety, a rider in a bright helmet, flat graphic design, no text",
-];
-async function generatedArt(ctx) {
-  if (!media.available) return;
-  const mats = ctx.world.adMats ?? {};
-  for (const [ad, list] of Object.entries(mats)) {
-    const url = await media.image(AD_PROMPTS[ad % AD_PROMPTS.length], { width: 768, height: 384 });
-    if (!url) return; // no image model, or the person said no: keep the code-made adverts
-    const tex = await ctx.g.three.texture(url).catch(() => null);
-    if (!tex) continue;
-    for (const m of list) { m.map = tex; m.emissiveMap = tex; m.needsUpdate = true; }
-  }
-}
 let radioOn = false, radioTrack = null, radioMusic = null, radioUrl;
 function radio(ctx, player) {
   const want = !!player.vehicle && !ctx.inMenu && ctx.g.state === "play";

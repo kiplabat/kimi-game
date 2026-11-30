@@ -389,7 +389,8 @@ export class Population {
     const ctx = this.ctx, p = ctx.player, w = ctx.world, g = ctx.g;
     if (!this.parked) {
       this.parked = true;
-      for (const [x, z, rot] of w.parking) ctx.vehicles.spawn(g.pick(["sedan", "sedan", "suv", "van"]), x + 2, z, rot);
+      // which bays are taken, by what, and how neatly, differs every time the city is opened
+      for (const [x, z, rot] of w.parking) if (g.chance(0.72)) ctx.vehicles.spawn(g.pick(["sedan", "sedan", "suv", "van"]), x + 2 + g.rand(-0.35, 0.35), z + g.rand(-0.25, 0.25), rot + g.rand(-0.06, 0.06) + (g.chance(0.3) ? Math.PI : 0));
     }
     this.civT -= dt;
     if (this.civT <= 0) {

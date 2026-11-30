@@ -137,7 +137,7 @@ export class HUD {
     m.querySelector("button")?.focus();
   }
   closeMenu() { this.menuEl?.remove(); this.menuEl = null; }
-  settings(cur, onChange, onClose) {
+  settings(cur, onChange, onClose, adsNote = "") {
     this.closeMenu();
     const m = document.createElement("div");
     m.className = "nc-screen";
@@ -148,11 +148,13 @@ export class HUD {
         <label for="s-v">Volume</label><input id="s-v" type="range" min="0" max="1" step="0.05">
         <label for="s-i">Invert look</label><select id="s-i"><option value="0">No</option><option value="1">Yes</option></select>
         <label for="s-d">Difficulty</label><select id="s-d"><option value="0.75">Relaxed</option><option value="1">Normal</option><option value="1.35">Hard</option></select>
+        <label for="s-a">Online adverts</label><select id="s-a"><option value="1">On</option><option value="0">Off (house brands only)</option></select>
       </div>
+      <p style="max-width:34em;margin:.2em auto 1em;opacity:.65;font-size:.82em;line-height:1.4">${adsNote}</p>
       <div class="nc-menu"><button>Back</button></div>`;
     const $ = (id) => m.querySelector(id);
-    $("#s-q").value = cur.quality; $("#s-s").value = cur.sens; $("#s-v").value = cur.volume; $("#s-i").value = cur.invert ? "1" : "0"; $("#s-d").value = String(cur.difficulty);
-    const read = () => onChange({ quality: $("#s-q").value, sens: +$("#s-s").value, volume: +$("#s-v").value, invert: $("#s-i").value === "1", difficulty: +$("#s-d").value });
+    $("#s-q").value = cur.quality; $("#s-s").value = cur.sens; $("#s-v").value = cur.volume; $("#s-i").value = cur.invert ? "1" : "0"; $("#s-d").value = String(cur.difficulty); $("#s-a").value = cur.ads === false ? "0" : "1";
+    const read = () => onChange({ quality: $("#s-q").value, sens: +$("#s-s").value, volume: +$("#s-v").value, invert: $("#s-i").value === "1", difficulty: +$("#s-d").value, ads: $("#s-a").value === "1" });
     m.querySelectorAll("select,input").forEach((x) => x.addEventListener("input", read));
     m.querySelector("button").addEventListener("click", (ev) => { ev.stopPropagation(); onClose(); });
     this.screens.appendChild(m);

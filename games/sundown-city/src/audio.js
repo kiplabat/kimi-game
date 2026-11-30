@@ -2,7 +2,7 @@
 // impacts, footsteps, reloads, vehicle engines that follow revs, sirens, and a city hum.
 // Follows the engine's mute (M) and the volume setting.
 
-import { sound } from "kimi/game";
+import { sound, stream } from "kimi/game";
 
 export class Audio {
   constructor() {
@@ -21,6 +21,7 @@ export class Audio {
     this.comp.threshold.value = -16; this.comp.ratio.value = 5;
     this.master = c.createGain();
     this.master.connect(this.comp).connect(c.destination);
+    stream.tap(this.comp); // recordings and live streams carry the game's sound
     const n = c.sampleRate * 2;
     this.noise = c.createBuffer(1, n, c.sampleRate);
     const d = this.noise.getChannelData(0);

@@ -99,6 +99,12 @@ The work went into drawing less:
 
 Against 0.1 at the same spot: 55–65 % fewer draw calls and 70–85 % fewer triangles. In the sandbox's software renderer, frames also took 31 % less time at Medium and 19 % less at High. F3 shows where time goes on your machine: CPU draw time, GPU time (when the browser allows timer queries), the resolution scale, and instances drawn.
 
+## Streaming and adverts (0.4.0)
+
+- **Stream and record** (main menu and pause menu): go live on Twitch, YouTube, Kick, Facebook, TikTok, Restream or any RTMP or WHIP address, on several at once if you like, or record a clip. Sending straight to a service needs the desktop app and [ffmpeg](https://ffmpeg.org) on the computer (Windows: `winget install ffmpeg` · Fedora: `sudo dnf install ffmpeg-free` · Ubuntu: `sudo apt install ffmpeg`); recording and WHIP also work in a browser. With OBS, add the game as a Window Capture. All music and sound is original, so nothing needs muting.
+- **Adverts**: the roof billboards and the minibuses carry Datavera.io, KimiLM, KimiOS and SemaFacts. Online, the game reads [`ads/manifest.json`](../../ads/manifest.json), where advertisers can be given a share of the space ([how](../../ads/README.md)). Settings → Online adverts turns that off. Nothing about the player is sent.
+
+
 ## Play it
 
 - **Desktop:** download it from the releases of this repository (`sundown-city-v…`).
@@ -106,7 +112,7 @@ Against 0.1 at the same spot: 55–65 % fewer draw calls and 70–85 % fewer tri
   - **Linux:** run the `.AppImage`.
   - **KimiOS, Fedora Silverblue or anywhere without FUSE:** download the `.tar.gz` and `install-linux.sh`, then run:
     ```sh
-    sh install-linux.sh sundown-city-0.3.1-linux-x64.tar.gz
+    sh install-linux.sh sundown-city-0.4.0-linux-x64.tar.gz
     ```
     This puts the game in your apps menu. `sh install-linux.sh --remove` uninstalls it.
 - **In a browser:** open `dist/play/sundown-city.html`. It is one file with nothing to install.

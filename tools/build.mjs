@@ -7,6 +7,9 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+// the public key that adverts must be signed with (ads/key.json, written by `node tools/ads.mjs keygen`); none: unsigned manifests are accepted
+const adsKey = existsSync(join(root, "ads/key.json")) ? JSON.parse(readFileSync(join(root, "ads/key.json"), "utf8")) : null;
+const define = { __ADS_KEY__: JSON.stringify(adsKey) };
 const banner = `/* kimi/game ${pkg.version} — Apache-2.0 — https://github.com/kiplabat/kimi-game. Built on three.js (MIT). */`;
 
 // only the bare "three" import stays external; the post-processing addons are bundled in,
@@ -15,7 +18,7 @@ const threeExternal = {
   name: "three-external",
   setup(b) { b.onResolve({ filter: /^three$/ }, () => ({ path: "three", external: true })); },
 };
-const common = { entryPoints: [join(root, "src/index.ts")], bundle: true, format: "esm", target: "es2022", banner: { js: banner }, plugins: [threeExternal], logLevel: "warning" };
+const common = { define, entryPoints: [join(root, "src/index.ts")], bundle: true, format: "esm", target: "es2022", banner: { js: banner }, plugins: [threeExternal], logLevel: "warning" };
 await esbuild.build({ ...common, outfile: join(root, "dist/kimi-game.js") });
 await esbuild.build({ ...common, outfile: join(root, "dist/kimi-game.min.js"), minify: true });
 
@@ -25,7 +28,7 @@ mkdirSync(join(root, "dist/play"), { recursive: true });
 for (const name of readdirSync(join(root, "examples"))) {
   const entry = join(root, "examples", name, "game.js");
   if (!existsSync(entry)) continue;
-  const out = await esbuild.build({ entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [kimiAlias], logLevel: "warning" });
+  const out = await esbuild.build({ define, entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [kimiAlias], logLevel: "warning" });
   const js = out.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
   const title = (readFileSync(entry, "utf8").match(/title: "([^"]+)"/) ?? [, name])[1];
   writeFileSync(join(root, "dist/play", name + ".html"),
@@ -43,7 +46,7 @@ if (existsSync(join(root, "templates"))) {
     const entry = join(root, "templates", name, "game.js");
     if (!existsSync(entry)) continue;
     const src = readFileSync(entry, "utf8");
-    const out = await esbuild.build({ entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [kimiAlias], logLevel: "warning" });
+    const out = await esbuild.build({ define, entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [kimiAlias], logLevel: "warning" });
     const title = (src.match(/title: "([^"]+)"/) ?? [, name])[1];
     const head = `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">` +
       `<title>${title}</title><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}</style></head><body>`;
@@ -62,7 +65,7 @@ if (existsSync(join(root, "games"))) {
   for (const name of readdirSync(join(root, "games"))) {
     const entry = join(root, "games", name, "src", "main.js");
     if (!existsSync(entry)) continue;
-    const out = await esbuild.build({ entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [kimiAlias], logLevel: "warning", legalComments: "none" });
+    const out = await esbuild.build({ define, entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [kimiAlias], logLevel: "warning", legalComments: "none" });
     const js = out.outputFiles[0].text;
     const title = (readFileSync(entry, "utf8").match(/title: "([^"]+)"/) ?? [, name])[1];
     const head = `<!DOCTYPE html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">` +
@@ -75,7 +78,7 @@ if (existsSync(join(root, "games"))) {
     console.log("dist/play/" + name + ".html", (js.length / 1024).toFixed(0) + " KB");
     // for KimiLM's Games: three.js and kimi/game come from KimiLM's import map (the engine it vendors)
     const ext = { name: "kimilm-externals", setup(b) { b.onResolve({ filter: /^(three|kimi\/game)$/ }, (a) => ({ path: a.path, external: true })); } };
-    const k = await esbuild.build({ entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [ext], logLevel: "warning", legalComments: "none" });
+    const k = await esbuild.build({ define, entryPoints: [entry], bundle: true, format: "esm", target: "es2022", minify: true, write: false, plugins: [ext], logLevel: "warning", legalComments: "none" });
     const kdir = join(bdir, "kimilm");
     mkdirSync(kdir, { recursive: true });
     writeFileSync(join(kdir, "game.js"), banner + "\n" + k.outputFiles[0].text);

@@ -1,8 +1,9 @@
 // People made of a few boxes each: the pit crews (who jack the car, change four wheels and send it away),
 // and the podium ceremony (the top three on the steps, trophies, confetti, the spray, a crowd below).
 import * as THREE from "three";
-import { textAtlas, textures } from "./geo.js";
-import { TEAMS, BRANDS } from "../data/teams.js";
+import { textAtlas, canvas, tex } from "./geo.js";
+import { TEAMS } from "../data/teams.js";
+import { ads, crowd } from "kimi/game";
 
 const G = {};
 function geos() {
@@ -134,10 +135,14 @@ export class Podium {
     // the steps: 2 - 1 - 3, seen from the front
     const steps = [[0, 1.2], [-2.6, 0.8], [2.6, 0.55]];
     steps.forEach(([x, h], k) => { add(new THREE.BoxGeometry(2.4, h, 2.2), white, x, 0.5 + h / 2, 0); add(new THREE.BoxGeometry(2.4, 0.5, 0.05), dark, x, 0.5 + h - 0.3, 1.13); });
-    // the wall behind: the event's name and invented sponsors
-    const at = (this.atlas = textAtlas([{ text: title.toUpperCase(), bg: "#0d1020", fg: "#ffffff", stripe: "#e0b040" }, ...BRANDS.slice(0, 7).map((b, k) => ({ text: b, bg: k % 2 ? "#141a30" : "#0d1020", fg: "#34405e" }))], { w: 1024, rh: 128 }));
-    const wall = add(new THREE.PlaneGeometry(22, 7.5), new S({ map: at.map, roughness: 0.7 }), 0, 4.2, -2.6);
-    wall.material.map.repeat.set(1, 1);
+    // the wall behind: the event's name over the adverts
+    const wallC = canvas(1024, 512, (g, W, H) => {
+      g.fillStyle = "#0d1020"; g.fillRect(0, 0, W, H); g.fillStyle = "#e0b040"; g.fillRect(0, 94, W, 6);
+      g.fillStyle = "#ffffff"; g.font = '800 54px system-ui, "Segoe UI", Arial, sans-serif'; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(title.toUpperCase(), W / 2, 50, W - 60);
+      ads.plan(8, "podium").forEach((cr, k) => ads.draw(g, cr, 14 + (k % 4) * 252, 118 + Math.floor(k / 4) * 194, 240, 182));
+    });
+    this.atlas = { map: tex(wallC, { clamp: true }) };
+    add(new THREE.PlaneGeometry(22, 7.5), new S({ map: this.atlas.map, roughness: 0.7 }), 0, 4.2, -2.6);
     add(new THREE.BoxGeometry(22.6, 8, 0.3), dark, 0, 4, -2.8);
     // numbers on the steps
     const nums = textAtlas(["1", "2", "3"].map((t) => ({ text: t, bg: "#15171b", fg: "#ffffff" })), { w: 64, rh: 64 });
@@ -154,8 +159,10 @@ export class Podium {
     });
     // the winning team's people below, and a crowd behind them
     this.fans = [];
-    for (let k = 0; k < 26; k++) { const t = k < 12 ? top[0].team : TEAMS[(k * 5) % TEAMS.length]; const f = figure({ suit: t.livery[0], trim: t.livery[1], cap: k % 3 ? t.livery[1] : null, skin: ["#c89878", "#8a5a3c", "#e8c4a0", "#5a3a28"][k % 4] }); f.root.position.set(-9 + (k % 13) * 1.5 + (Math.random() - 0.5) * 0.5, 0, 6.5 + Math.floor(k / 13) * 1.4); f.root.rotation.y = Math.PI; root.add(f.root); this.fans.push(f); }
-    const crowd = add(new THREE.PlaneGeometry(60, 9), new S({ map: textures().crowd, roughness: 1 }), 0, 3.2, 13.5); crowd.rotation.y = Math.PI; crowd.rotation.x = 0.5; crowd.material.map = textures().crowd;
+    for (let k = 0; k < 26; k++) { const t = k < 12 ? top[0].team : TEAMS[Math.floor(Math.random() * TEAMS.length)]; const f = figure({ suit: t.livery[0], trim: t.livery[1], cap: k % 3 ? t.livery[1] : null, skin: ["#c89878", "#8a5a3c", "#e8c4a0", "#5a3a28"][Math.floor(Math.random() * 4)] }); f.root.position.set(-9 + (k % 13) * 1.5 + (Math.random() - 0.5) * 1.1, 0, 6.5 + Math.floor(k / 13) * 1.4 + (Math.random() - 0.5) * 0.7); f.root.scale.setScalar(0.92 + Math.random() * 0.16); f.root.rotation.y = Math.PI; root.add(f.root); this.fans.push(f); }
+    const cg = new THREE.PlaneGeometry(60, 9), cu = Math.floor(Math.random() * 64) / 64; for (let k = 0; k < 4; k++) cg.attributes.uv.setX(k, cu + cg.attributes.uv.getX(k) * 2);
+    this.crowdMat = crowd.material();
+    const people = add(cg, this.crowdMat, 0, 3.2, 13.5); people.rotation.y = Math.PI; people.rotation.x = 0.5;
     this.lights = [new THREE.PointLight(0xfff0d8, 22, 40), new THREE.PointLight(0xd8e8ff, 14, 40)];
     this.lights[0].position.set(-6, 8, 8); this.lights[1].position.set(7, 7, 7); root.add(...this.lights);
     this.where = where;
@@ -163,6 +170,7 @@ export class Podium {
   /** Advance the ceremony and place the camera. */
   update(dt, cam) {
     const t = (this.t += dt), [ox, oy, oz] = this.where;
+    crowd.update(this.crowdMat, dt, 0.95, 0);
     for (const f of this.figs) {
       const k = f.k, arrive = Math.min(1, Math.max(0, (t - 0.6 - k * 0.5) / 1.2));
       const cheer = t > 4 + k * 0.4 && t < 9 ? 1 : t > 16 ? 0.5 + 0.5 * Math.sin(t * 5 + k) : 0, hop = cheer > 0 ? Math.abs(Math.sin(t * 6 + k * 1.3)) * 0.12 * cheer : 0;

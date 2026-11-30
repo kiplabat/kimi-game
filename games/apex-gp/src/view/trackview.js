@@ -4,7 +4,8 @@
 // Scenery (stands, buildings, trees, landmarks) is added by scenery.js on the same builder.
 import * as THREE from "three";
 import { Geo, col, mix, textures, textAtlas, rnd } from "./geo.js";
-import { TEAMS, BRANDS } from "../data/teams.js";
+import { TEAMS } from "../data/teams.js";
+import { ads, crowd } from "kimi/game";
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -63,7 +64,7 @@ export class TrackBuilder {
     M.metal = new S({ vertexColors: true, roughness: 0.45, metalness: 0.6 });
     M.fence = new S({ map: t.fence, alphaTest: 0.35, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.4 });
     M.build = sky.lit(new S({ map: t.windows, emissiveMap: t.windowsLit, emissive: 0xffffff, vertexColors: true, roughness: 0.55, metalness: 0.15 }), 0.55);
-    M.crowd = new S({ map: t.crowd, roughness: 1, side: THREE.DoubleSide });
+    M.crowd = crowd.material(); // the engine's: every figure moves
     M.water = new S({ color: 0x1d4f6b, roughness: 0.08, metalness: 0.2, envMapIntensity: 1.6 });
     M.glow = sky.lit(new S({ vertexColors: true, emissive: 0xffffff, roughness: 0.6 }), 2.2, 0.0);
     M.glow.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "totalEmissiveRadiance *= vColor.rgb;"); };
@@ -356,7 +357,7 @@ export class TrackBuilder {
       });
     }
     // race control at the first corner end, a medical and scrutineering block at the other
-    part(pit.boxes[10] + 3.25 + seg / 2 + 7, 14, (i, h) => { const p = this.P(i, sd * (g0 + depth / 2)); glass.box(p[0], p[1], p[2], 14, 17, depth, h, [0.8, 0.86, 0.92], { uv: 19.2, uvy: 12.8, top: grey }); solid.box(p[0], p[1] + 17, p[2], 15, 0.5, depth + 2, h, white); this.keepOut.push([p[0], p[2], 14]); });
+    part(pit.boxes[10] + 3.25 + seg / 2 + 7, 14, (i, h) => { const p = this.P(i, sd * (g0 + depth / 2)); glass.box(p[0], p[1], p[2], 14, 17, depth, h, [0.8, 0.86, 0.92], { uv: 19.2, uvy: 12.8, top: grey }); solid.box(p[0], p[1] + 17, p[2], 15, 0.5, depth + 2, h, white); this.keepOut.push([p[0], p[2], 14]); this.raceControl = [p[0], p[1], p[2], i, depth]; });
     part(pit.boxes[0] - 3.25 - seg / 2 - 6, 12, (i, h) => { const p = this.P(i, sd * (g0 + depth / 2)); glass.box(p[0], p[1], p[2], 12, 8.8, depth, h, [0.85, 0.85, 0.82], { uv: 19.2, uvy: 12.8, top: grey }); });
     for (let b = 0; b < 11; b++) { const p = this.P(this.si(pit.boxes[b] - 3.25), sd * (g0 + depth / 2)); this.keepOut.push([p[0], p[2], seg * 0.7 + 8]); }
     this.group.add(solid.mesh(this.mat.solid, { cast: !this.night }), glass.mesh(this.mat.build, { cast: !this.night }), metal.mesh(this.mat.metal, { cast: !this.night }));
@@ -426,8 +427,10 @@ export class TrackBuilder {
     this.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     for (const m of Object.values(this.mat)) { const k = this.sky.glow.indexOf(m); if (k >= 0) this.sky.glow.splice(k, 1); m.dispose(); }
     this.teamAtlas?.map.dispose(); this.brandAtlas?.map.dispose();
+    for (const a of [this.adAtlas, this.billAtlas]) if (a) ads.release(a);
+    this.mat.ads?.map.dispose(); this.mat.bills?.map.dispose();
     this.group.parent?.remove(this.group);
   }
 }
 function lum(hex) { const c = col(hex); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
-export { lum, clamp, smooth, BRANDS };
+export { lum, clamp, smooth };

@@ -4,7 +4,7 @@
 // original; everything (circuits' scenery, cars, people, sound) is made in code and runs offline.
 
 import * as THREE from "three";
-import { game, load, save } from "kimi/game";
+import { game, load, save, ads, stream } from "kimi/game";
 import { CIRCUITS, circuit } from "./data/circuits.js";
 import { TEAMS, DRIVERS, team } from "./data/teams.js";
 import { buildTrack } from "./sim/track.js";
@@ -27,7 +27,7 @@ import { UI, KEYS } from "./view/ui.js";
 
 const SET_KEY = "apex-gp:settings", CAREER_KEY = "apex-gp:career";
 const params = new URLSearchParams(location.search);
-let settings = { quality: "auto", volume: 0.8, voice: true, difficulty: "medium", length: "short", interval: false, camera: "chase",
+let settings = { quality: "auto", volume: 0.8, voice: true, difficulty: "medium", length: "short", interval: false, camera: "chase", ads: true,
   assists: { steer: "light", brake: true, tc: true, abs: true, pit: true, line: true } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -67,6 +67,10 @@ g.scene("play", (s) => {
     settings = { ...settings, ...(st ?? {}), assists: { ...settings.assists, ...(st?.assists ?? {}) } };
     app.career = career ? new Season(career) : null;
     applySettings();
+    // adverts: the house brands at once; the operator's manifest when the computer is online
+    ads.configure({ game: "apex-gp", online: settings.ads !== false });
+    await ads.start();
+    stream.badge(g.root);
     setProgress(0.3);
     const first = params.get("circuit") ?? CIRCUITS[Math.floor(Math.random() * CIRCUITS.length)].id;
     await loadCircuit(first);
@@ -134,6 +138,7 @@ function endSession() {
   for (const v of app.views) v.dispose(g.three.scene);
   app.views = []; app.S = null; app.radio = null; app.focus = null; app.crews?.dispose(); app.crews = app.crews ? new Crews(g.three.scene) : null;
   app.fx?.clear(); app.audio?.stop(); app.hud?.show(false); app.hud?.setHint("");
+  if (app.S && !app.attract) ads.report(); // keeps the counts of adverts seen
   if (app.podium) { app.podium.dispose(g.three.scene); app.podium = null; }
 }
 function makeSession(o) {
@@ -148,6 +153,8 @@ async function run(o) {
   await loadCircuit(o.circuit);
   endSession();
   const S = (app.S = makeSession(o)); app.opts = o; app.evSeen = 0; app.speedX = 1; app.steer = 0; app.t = 0;
+  const sponsors = ads.plan(TEAMS.length, "cars"); // each team carries an advert
+  for (const c of S.cars) c.sponsor = sponsors[TEAMS.indexOf(c.team)];
   app.views = S.cars.map((c) => new CarView(c, g.three.scene, app.q));
   app.player = o.watch || o.attract ? null : S.player;
   app.focus = app.player ?? S.order?.[0] ?? S.cars[0];
@@ -297,6 +304,10 @@ function frame(dt) {
   }
   if (!car) return;
   const wet = S.wet, t = (app.clock = (app.clock ?? 0) + dt);
+  // the crowd: lively at the start and the finish, and whenever cars go by close to the camera
+  let near = 0; for (const c of S.cars) { if (c.parked || c.cleared) continue; const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2; if (d2 < 150 * 150 && Math.abs(c.speed) > 20) near++; }
+  app.B.excite = clamp(0.18 + (S.isRace && (S.state === "grid" || S.t < 25) ? 0.6 : 0) + (S.flag ? 0.7 : 0) + Math.min(0.45, near * 0.09), 0, 1);
+  if (!app.attract && !paused && !app.inMenu) ads.measure(dt, cam, app.B.adSlots);
   for (const v of app.views) v.update(dt, t, wet);
   app.B.update(dt, S, t);
   app.crews.update(paused ? 0 : dt, S, cam);
@@ -373,6 +384,7 @@ function mainMenu() {
       { label: "Quick race", sub: "Straight to the grid", go: () => setup("race") },
       { label: "Time trial", sub: "The track to yourself", go: () => setup("trial") },
       { label: "Watch a race", sub: "The computer drives every car; you direct the cameras", go: () => setup("watch") },
+      { label: "Stream and record", sub: "Go live on Twitch, YouTube, Kick and others, or record a clip", go: () => streamPanel(mainMenu) },
       { label: "Settings", go: () => settingsMenu(mainMenu) },
     ],
     parts: [], });
@@ -380,10 +392,12 @@ function mainMenu() {
 function pauseMenu() {
   app.ui.screen({ mid: true, title: "Paused", parts: [keysHtml()], buttons: [
     { label: "Resume", pri: true, go: () => { app.ui.close(); g.resume(); } },
+    { label: "Stream and record", go: () => streamPanel(pauseMenu) },
     { label: "Settings", go: () => settingsMenu(pauseMenu) },
     { label: "Leave the session", sub: app.opts?.career ? "Back to the paddock; the session is not counted" : "Back to the menu", go: () => { const o = app.opts; g.resume(); endSession(); app.inMenu = true; (o.onQuit ?? mainMenu)(); } },
   ], back: () => { app.ui.close(); g.resume(); } });
 }
+function streamPanel(ret) { app.ui.close(); stream.panel(g.root, { onClose: ret }); }
 const keysHtml = () => `<div class="keys">${KEYS.map(([k, v]) => `<div>${k.split(" ").map((x) => (x === "/" ? "/" : `<kbd>${x}</kbd>`)).join("")}</div><div>${v}</div>`).join("")}</div>`;
 
 function settingsMenu(ret) {
@@ -400,9 +414,17 @@ function settingsMenu(ret) {
     ui.pick("Timing tower shows", [{ id: false, name: "Gap to the leader" }, { id: true, name: "Gap to the car ahead" }], settings.interval, (v) => { settings.interval = v; applySettings(); }),
     ui.pick("Volume", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: Math.round(v * 100) + "%" })), settings.volume, (v) => { settings.volume = v; applySettings(); }),
     ui.pick("Radio voice", yn, settings.voice, (v) => { settings.voice = v; applySettings(); }),
+    ui.pick("Online adverts", [{ id: true, name: "On" }, { id: false, name: "Off (house brands only)" }], settings.ads !== false, (v) => { settings.ads = v; ads.setOnline(v); applySettings(); }),
+    ui.html(adsLine(), "note"),
     keysHtml(),
   ];
   ui.screen({ title: "Settings", parts, buttons: [{ label: "Back", pri: true, go: ret }], back: ret });
+}
+
+function adsLine() {
+  const s = ads.status();
+  return s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser} (${c.share}%)`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
+    : "The boards, billboards and cars carry Datavera.io, KimiLM, KimiOS and SemaFacts. When online, the game checks for other advertisers; nothing about you is sent.";
 }
 
 /** Choose a circuit, a car and the rest, for a single event. kind: weekend | race | trial | watch */
@@ -412,14 +434,14 @@ function setup(kind) {
   const parts = [ui.pick("Circuit", CIRCUITS.map((c) => ({ id: c.id, name: `${c.round}. ${c.name}${c.sprint ? " (sprint)" : ""}` })), st.circuit, (v) => (st.circuit = v))];
   if (kind !== "watch") parts.push(ui.pick("Car", DRIVERS.map((d) => ({ id: d.id, name: `${team(d.team).short} #${d.no}` })), st.seat, (v) => (st.seat = v)));
   if (kind !== "trial") parts.push(ui.pick("Race distance", LENGTHS, st.length, (v) => (st.length = v)), ui.pick("Weather", [{ id: "random", name: "As it comes" }, { id: "dry", name: "Dry" }, { id: "wet", name: "Rain" }], st.wet, (v) => (st.wet = v)));
-  if (kind === "race") parts.push(ui.pick("Start from", [{ id: "pole", name: "Pole position" }, { id: "mid", name: "Where the car belongs" }, { id: "last", name: "The back" }], st.grid, (v) => (st.grid = v)));
+  if (kind === "race") parts.push(ui.pick("Start from", [{ id: "pole", name: "Pole position" }, { id: "mid", name: "Where qualifying puts you" }, { id: "random", name: "Anywhere (drawn by lot)" }, { id: "last", name: "The back" }], st.grid, (v) => (st.grid = v)));
   parts.push(ui.html(kind === "weekend" ? "Sprint weekends: practice, sprint qualifying, the sprint, qualifying and the race. Other weekends: three practice sessions, qualifying and the race." : kind === "watch" ? "Follow any car, cut between the trackside cameras, listen to its radio, speed the race up." : "", "note"));
   ui.screen({ title: titles[kind], parts, back: mainMenu, buttons: [{ label: kind === "watch" ? "Watch" : "Drive", pri: true, go: () => {
     const c = circuit(st.circuit), player = kind === "watch" ? null : { name: "You", code: "YOU", seat: st.seat }, list = entryList(player);
     if (kind === "weekend") { const s = new Season({ only: c.id, seat: st.seat, name: "You", code: "YOU", length: st.length, difficulty: settings.difficulty }); app.weekend = s; s.wet = st.wet; return hub(s); }
     if (kind === "trial") return run({ circuit: c.id, type: "practice", title: "Time trial", entries: list.filter((e) => e.player), minutes: 600, wet: "dry", onDone: mainMenu });
     let grid = quickGrid(list);
-    if (kind === "race" && st.grid !== "mid") { grid = grid.filter((id) => id !== "player"); if (st.grid === "pole") grid.unshift("player"); else grid.push("player"); }
+    if (kind === "race" && st.grid !== "mid") { grid = grid.filter((id) => id !== "player"); if (st.grid === "pole") grid.unshift("player"); else if (st.grid === "random") grid.splice(Math.floor(Math.random() * (grid.length + 1)), 0, "player"); else grid.push("player"); }
     run({ circuit: c.id, type: "race", entries: list, grid, laps: raceLaps(c, st.length), wet: st.wet, watch: kind === "watch", onDone: mainMenu });
   } }, { label: "Back", go: mainMenu }] });
 }
