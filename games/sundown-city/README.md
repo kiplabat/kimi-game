@@ -103,7 +103,7 @@ Against 0.1 at the same spot: 55–65 % fewer draw calls and 70–85 % fewer tri
 
 - **Stream and record** (main menu and pause menu): go live on Twitch, YouTube, Kick, Facebook, TikTok, Restream or any RTMP or WHIP address, on several at once if you like, or record a clip. Sending straight to a service needs the desktop app and [ffmpeg](https://ffmpeg.org) on the computer (Windows: `winget install ffmpeg` · Fedora: `sudo dnf install ffmpeg-free` · Ubuntu: `sudo apt install ffmpeg`); recording and WHIP also work in a browser. With OBS, add the game as a Window Capture. All music and sound is original, so nothing needs muting.
 - **Adverts**: the roof billboards and the minibuses carry Datavera.io, KimiLM, KimiOS and SemaFacts. Online, the game reads [`ads/manifest.json`](../../ads/manifest.json), where advertisers can be given a share of the space ([how](../../ads/README.md)). Settings → Online adverts turns that off. Nothing about the player is sent.
-- **0.5.0**: streaming quality is automatic unless you choose, and a stream that the computer cannot keep up with lowers its frame rate, then stops with a message, rather than slow the game or the computer; "Details for debugging" in the panel shows the log (`~/.config/Sundown City/logs/stream.log` on Linux). Advertisers can take the billboards or the minibuses separately, and a campaign can be for a region, a language or an hour: the computer works that out by itself (Settings → Adverts for my region) and nothing is sent. With no connection, the adverts last fetched stay.
+- **0.5.0**: streaming quality is automatic unless you choose, and a stream that the computer cannot keep up with lowers its frame rate, then stops with a message, rather than slow the game or the computer; "Details for debugging" in the panel shows the log. Since 0.5.1 the logs are written by a small program of their own beside the game, in `~/.local/state/sundown-city/logs` on Linux (the app "Sundown City logs" opens the folder; `sundown-city --log` prints them), and the game shows what happened the next time it starts after a crash. Advertisers can take the billboards or the minibuses separately, and a campaign can be for a region, a language or an hour: the computer works that out by itself (Settings → Adverts for my region) and nothing is sent. With no connection, the adverts last fetched stay.
 
 
 ## Play it
@@ -113,7 +113,7 @@ Against 0.1 at the same spot: 55–65 % fewer draw calls and 70–85 % fewer tri
   - **Linux:** run the `.AppImage`.
   - **KimiOS, Fedora Silverblue or anywhere without FUSE:** download the `.tar.gz` and `install-linux.sh`, then run:
     ```sh
-    sh install-linux.sh sundown-city-0.5.0-linux-x64.tar.gz
+    sh install-linux.sh sundown-city-0.5.1-linux-x64.tar.gz
     ```
     This puts the game in your apps menu. `sh install-linux.sh --remove` uninstalls it.
 - **In a browser:** open `dist/play/sundown-city.html`. It is one file with nothing to install.

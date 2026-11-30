@@ -1,6 +1,6 @@
 {
   "name": "apex-gp",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Apex Grand Prix: a grand prix racing game made with kimi/game on three.js. Runs offline.",
   "author": "Kiplabat Tarus",
   "license": "Apache-2.0",
@@ -24,6 +24,7 @@
       "main.cjs",
       "shell.cjs",
       "preload.cjs",
+      "blackbox.cjs",
       "app/**"
     ],
     "extraResources": [

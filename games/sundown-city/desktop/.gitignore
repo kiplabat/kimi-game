@@ -3,3 +3,4 @@ dist/
 app/
 shell.cjs
 preload.cjs
+blackbox.cjs
