@@ -14,6 +14,8 @@ export class Cameras {
   constructor(camera, tv) {
     this.cam = camera; this.tv = tv ?? []; this.view = "chase"; this.h = 0; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3();
     this.spot = null; this.spotT = 0; this.orbit = 0; this.fov = 60; this.car = null; this.snap = true; this.shake = 0;
+    /** A second car to keep in the picture with the first (the television director sets it for fights and groups). */
+    this.also = null;
   }
   set(view) { this.view = view; this.snap = true; }
   next(dir = 1) { const i = VIEWS.findIndex((v) => v.id === this.view); this.set(VIEWS[(i + dir + VIEWS.length) % VIEWS.length].id); return VIEWS.find((v) => v.id === this.view).name; }
@@ -55,14 +57,21 @@ export class Cameras {
         if (!best && !this.spot) this.spot = this.tv[0] ?? { x: car.x + 30, y: car.y + 8, z: car.z + 30, i: car.i, reach: 300 };
       }
       const sp = this.spot; this.pos.set(sp.x, sp.y, sp.z);
-      const lead = clamp(v * 0.12, 0, 9), tx = car.x + ch * lead, tz = car.z + sh * lead;
+      const lead = clamp(v * 0.12, 0, 9);
+      let tx = car.x + ch * lead, tz = car.z + sh * lead, half = 11;
+      // two cars: aim between them and open the lens until both are in the picture
+      const o = this.also, apart = o ? Math.hypot(o.x - car.x, o.z - car.z) : 1e9;
+      if (o && apart < 170) { tx = (car.x + o.x) / 2; tz = (car.z + o.z) / 2; half = 9 + apart * 0.62; }
       if (this.snap) this.look.set(tx, car.y + 0.6, tz); else this.look.lerp(new THREE.Vector3(tx, car.y + 0.6, tz), Math.min(1, dt * 9));
-      const d = Math.hypot(sp.x - car.x, sp.z - car.z, sp.y - car.y);
-      fov = clamp((2 * Math.atan(11 / Math.max(d, 8)) * 180) / Math.PI, 7, 52);
+      const d = Math.hypot(sp.x - tx, sp.z - tz, sp.y - car.y);
+      fov = clamp((2 * Math.atan(half / Math.max(d, 8)) * 180) / Math.PI, 7, 58);
     } else if (view === "heli") {
-      const want = T.street ? at(-20, 78, 6) : at(-38, 46, 18);
+      // with a second car (a group), the helicopter climbs until the whole group is below it
+      const o = this.also, apart = o ? Math.min(260, Math.hypot(o.x - car.x, o.z - car.z)) : 0, up2 = apart * 0.45;
+      const want = T.street ? at(-20 - apart * 0.2, 78 + up2, 6) : at(-38 - apart * 0.3, 46 + up2, 18);
       if (this.snap) this.pos.copy(want); else this.pos.lerp(want, Math.min(1, dt * 1.2));
-      this.look.set(car.x + ch * 10, car.y, car.z + sh * 10); fov = 34;
+      if (o && apart > 1) this.look.set((car.x + o.x) / 2, car.y, (car.z + o.z) / 2); else this.look.set(car.x + ch * 10, car.y, car.z + sh * 10);
+      fov = 34 + Math.min(14, apart * 0.05);
     } else {
       this.orbit += dt * 0.22;
       const r = 9.5, a = car.h + this.orbit;

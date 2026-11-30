@@ -57,6 +57,8 @@ export class Season {
   constructor(o = {}) {
     Object.assign(this, { v: 1, year: 1, name: "You", code: "YOU", no: 1, seat: DRIVERS[DRIVERS.length - 1].id, helmet: null, length: "short", difficulty: "medium",
       only: null, round: 0, stage: 0, grids: {}, done: [], points: {}, teamPoints: {}, wins: {}, podiums: {}, poles: {}, history: [], finished: false,
+      // a season the computer plays alone (watch), with what the broadcast was asked for
+      watch: false, practice: true, wet: "random", speed: 1, loop: false,
       // every new career has its own luck (grids, incidents, weather); a saved one keeps the luck it started with
       salt: o.v ? 0 : (Math.random() * 1e6) | 0 }, o);
   }
@@ -66,7 +68,7 @@ export class Season {
   get circuit() { return this.rounds[this.round]; }
   get sessions() { return weekend(this.circuit); }
   get session() { return this.sessions[this.stage]; }
-  entries() { return entries(this.player); }
+  entries() { return entries(this.watch ? null : this.player); }
   /** Options for the next session (pass to new Session with the track). */
   next() {
     const c = this.circuit, s = this.session, list = this.entries();
@@ -109,7 +111,7 @@ export class Season {
   }
   teams() { return TEAMS.map((t) => ({ id: t.id, name: t.name, points: this.teamPoints[t.id] ?? 0 })).sort((a, b) => b.points - a.points); }
   position() { return this.drivers().findIndex((d) => d.player) + 1; }
-  toJSON() { const { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished, salt } = this; return { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished, salt }; }
+  toJSON() { const { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished, salt, watch, practice, wet, speed, loop } = this; return { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished, salt, watch, practice, wet, speed, loop }; }
 }
 /** A plausible classification without running the session (for simulating long races at once). */
 export function quickResult(type, list, seed, laps, lapTime) {
