@@ -152,7 +152,9 @@ export const stream = {
   async can() {
     const d = desk(); let ffmpeg: string | null = null;
     try { ffmpeg = d?.stream ? await d.stream.probe() : null; } catch {}
-    return { record: typeof MediaRecorder !== "undefined", whip: typeof RTCPeerConnection !== "undefined", desktop: !!d?.stream, rtmp: !!ffmpeg, ffmpeg, download: !G.kimi };
+    // inside KimiLM a game runs in a sealed frame: no network, no downloads and no window capture of its own
+    const sealed = !!G.kimi && !d?.stream;
+    return { record: typeof MediaRecorder !== "undefined", whip: typeof RTCPeerConnection !== "undefined" && !sealed, desktop: !!d?.stream, rtmp: !!ffmpeg, ffmpeg, download: !sealed, sealed };
   },
   /** Start recording to a file (WebM or MP4, whichever the browser writes). */
   async record(o: { hud?: boolean; mic?: boolean; quality?: string } = {}) {
@@ -380,7 +382,7 @@ function panel(root: HTMLElement, o: { onClose?: () => void } = {}) {
   const $ = (k: string) => el.querySelector(`[data-k="${k}"]`) as any, at = (attr: string, id: string) => el.querySelector(`[data-${attr}="${id}"]`) as any;
   for (const ev of ["keydown", "keyup", "keypress", "mousedown", "click", "pointerdown", "wheel"]) el.addEventListener(ev, (e) => e.stopPropagation());
   $("quality").value = QUALITIES.some((q) => q.id === saved.quality) ? saved.quality : DEFAULT_QUALITY; $("hud").value = saved.hud ?? "1"; $("mic").value = saved.mic ?? "0";
-  let caps: any = { record: true, whip: true, rtmp: false, desktop: false, download: true };
+  let caps: any = { record: true, whip: true, rtmp: false, desktop: false, download: true, sealed: false };
   const chosen = () => PLATFORMS.filter((p) => at("on", p.id).checked);
   const paint = (s: Status = stream.status) => {
     const busy = s.live || s.starting, ps = chosen();
@@ -391,10 +393,11 @@ function panel(root: HTMLElement, o: { onClose?: () => void } = {}) {
       em.className = out?.state === "failed" ? "bad" : out?.state === "live" ? "good" : "";
     }
     const notes = advise(ps.map((p) => p.id), $("quality").value).notes, rt = ps.filter((p) => p.kind === "rtmp");
-    if (rt.length && !caps.desktop) notes.unshift(`${rt.map((p) => p.name).join(", ")}: sending straight to ${rt.length > 1 ? "these services" : "this service"} needs the desktop app, or OBS; a WHIP address works from a browser.`);
+    if (caps.sealed) { notes.length = 0; notes.push("Inside KimiLM a game runs in a sealed frame, so it cannot send or save video itself. To stream it, add the KimiLM window to OBS as a Window Capture, or use this game's desktop app, which goes live by itself."); }
+    else if (rt.length && !caps.desktop) notes.unshift(`${rt.map((p) => p.name).join(", ")}: sending straight to ${rt.length > 1 ? "these services" : "this service"} needs the desktop app, or OBS; a WHIP address works from a browser.`);
     else if (rt.length && !caps.rtmp) notes.unshift("ffmpeg was not found on this computer: install it first (Windows: winget install ffmpeg · Fedora: sudo dnf install ffmpeg-free · Ubuntu: sudo apt install ffmpeg).");
     $("note").textContent = notes.join(" ");
-    $("live").textContent = s.live ? `Stop (live ${mmss(s.seconds)})` : s.starting ? "Connecting…" : ps.length > 1 ? `Go live on ${ps.length}` : "Go live"; $("live").disabled = s.starting || (!s.live && !ps.length);
+    $("live").textContent = s.live ? `Stop (live ${mmss(s.seconds)})` : s.starting ? "Connecting…" : ps.length > 1 ? `Go live on ${ps.length}` : "Go live"; $("live").disabled = s.starting || (!s.live && (!ps.length || caps.sealed));
     $("rec").textContent = s.recording ? "Stop and save" : "Record"; $("rec").disabled = !caps.record || !caps.download;
     const m = $("msg"); m.textContent = s.error || s.note || (s.live ? `Live on ${s.platform}${s.kbps ? ` · ${(s.kbps / 1000).toFixed(1)} Mbps in all` : ""}` : ""); m.className = s.error ? "err" : s.note ? "err warn" : "err ok";
   };
