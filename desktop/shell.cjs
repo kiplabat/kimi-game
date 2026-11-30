@@ -36,10 +36,17 @@ function findFfmpeg() {
   for (const t of tries) { try { const r = spawnSync(t, ["-version"], { timeout: 4000, windowsHide: true }); if (r.status === 0) return (ffmpegPath = t); } catch {} }
   return (ffmpegPath = null);
 }
-let encoders;
+let encoders, working;
+/** An H.264 encoder of this ffmpeg that really works (only needed for a destination that takes less than the others). */
 function h264Encoder(ff) {
+  if (working !== undefined) return working;
   if (encoders === undefined) { try { encoders = String(spawnSync(ff, ["-hide_banner", "-encoders"], { timeout: 5000, windowsHide: true }).stdout); } catch { encoders = ""; } }
-  return ["libx264", "libopenh264", "h264_nvenc", "h264_qsv", "h264_amf", "h264_vaapi"].find((e) => encoders.includes(" " + e + " ")) ?? null;
+  for (const e of ["libx264", "libopenh264", "h264_nvenc", "h264_qsv", "h264_amf"]) {
+    if (!encoders.includes(" " + e + " ")) continue;
+    // listed is not working: Fedora lists libopenh264 but ships a placeholder for it until Cisco's own package is installed
+    try { const r = spawnSync(ff, ["-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", "color=s=320x240:r=30:d=0.2", "-pix_fmt", "yuv420p", "-c:v", e, "-f", "null", "-"], { timeout: 4000, windowsHide: true }); if (r.status === 0) return (working = e); } catch {}
+  }
+  return (working = null);
 }
 /** ffmpeg's last words, in plain language. */
 function explain(text) {
@@ -52,8 +59,57 @@ function explain(text) {
   return last ? "ffmpeg: " + last.slice(0, 160) : "";
 }
 
-exports.run = function run({ title, file = path.join(__dirname, "app", "index.html"), search = () => ({}) }) {
+/** Free memory in MB as the system counts it (what can be had without swapping), and how hard memory is pressed (0-100, Linux; -1 where unknown). */
+function memory() {
+  try {
+    if (process.platform === "linux") {
+      const m = /^MemAvailable:\s+(\d+)/m.exec(fs.readFileSync("/proc/meminfo", "utf8")); let press = -1;
+      try { press = +(/some avg10=([\d.]+)/.exec(fs.readFileSync("/proc/pressure/memory", "utf8"))?.[1] ?? -1); } catch {}
+      if (m) return { free: Math.round(+m[1] / 1024), press };
+    }
+  } catch {}
+  return { free: Math.round(os.freemem() / 1048576), press: -1 };
+}
+
+exports.run = function run({ title, id, file = path.join(__dirname, "app", "index.html"), search = () => ({}) }) {
   let win = null;
+  // ---- where the logs are: one folder, the same whatever the app is called, outside the game's own files
+  const slug = id ?? String(title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  const logDir = () => (process.platform === "linux" ? path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), ".local", "state"), slug, "logs") : path.join(app.getPath("userData"), "logs"));
+  const tailOf = (name, n) => { try { return fs.readFileSync(path.join(logDir(), name), "utf8").split(/\r?\n/).filter(Boolean).slice(-n).join("\n"); } catch { return ""; } };
+  // `<the game> --log` prints them and leaves: for when the game itself cannot be opened
+  if (process.argv.includes("--log")) {
+    const out = [`${title}: logs in ${logDir()}`];
+    let report = "last-crash.txt"; // the newest account of a session that did not close properly, then where things stand now
+    try { if (!fs.existsSync(path.join(logDir(), report))) report = fs.readdirSync(logDir()).filter((f) => /^crash-.*\.txt$/.test(f)).sort().pop() ?? ""; } catch { report = ""; }
+    if (report && tailOf(report, 200)) out.push(`\n===== ${report} =====\n${tailOf(report, 200)}`);
+    for (const [name, n] of [["system.log", 40], ["stream.log", 80]]) { const t = tailOf(name, n); if (t) out.push(`\n===== ${name} (the latest) =====\n${t}`); }
+    if (out.length === 1) out.push("Nothing has been written yet.");
+    try { fs.writeSync(1, out.join("\n") + "\n"); } catch {}
+    app.exit(0); return;
+  }
+  // ---- the last time: did the game close properly? (see blackbox.cjs). Read before anything new is written.
+  let crash = "";
+  try {
+    fs.mkdirSync(logDir(), { recursive: true });
+    const note = path.join(logDir(), "last-crash.txt"), mark = path.join(logDir(), "running");
+    try { crash = fs.readFileSync(note, "utf8"); } catch {}
+    if (!crash && fs.existsSync(mark)) crash = `${title} did not close properly.\nIts black box went with it. That is what is left when the system itself closes the game (most often because memory ran out), or when the computer is switched off or restarted while the game is open.\n`
+      + `\n-- the computer and the game, second by second (system.log) --\n${tailOf("system.log", 45)}\n\n-- the stream (stream.log) --\n${tailOf("stream.log", 70)}\n`;
+    if (crash) {
+      fs.writeFileSync(path.join(logDir(), `crash-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-")}.txt`), crash); try { fs.rmSync(note, { force: true }); } catch {}
+      const old = fs.readdirSync(logDir()).filter((f) => /^crash-.*\.txt$/.test(f)).sort(); for (const f of old.slice(0, -6)) { try { fs.rmSync(path.join(logDir(), f)); } catch {} }
+    }
+    fs.writeFileSync(mark, String(process.pid));
+  } catch {}
+  // ---- the black box: a process of its own that writes the logs and watches from outside
+  let box = null;
+  try {
+    const src = fs.readFileSync(path.join(__dirname, "blackbox.cjs"), "utf8");
+    box = spawn(process.execPath, ["-e", src, "--", JSON.stringify({ dir: logDir(), pid: process.pid, title, version: app.getVersion() })], { env: { ...process.env, ELECTRON_RUN_AS_NODE: "1" }, detached: true, stdio: ["pipe", "ignore", "ignore"], windowsHide: true });
+    box.unref(); box.stdin.on("error", () => { box = null; }); box.on("exit", () => { box = null; }); box.on("error", () => { box = null; });
+  } catch { box = null; }
+  const tell = (o) => { try { if (box && box.stdin.writable) { box.stdin.write(JSON.stringify(o) + "\n"); return true; } } catch {} return false; };
   const outs = new Map(), done = new Map(); // destinations being sent to, and those that have ended
   const allowed = new Set();
   const keyFile = () => path.join(app.getPath("userData"), "stream-keys.json");
@@ -61,17 +117,29 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
 
   // ---- the stream log: everything needed to see why a stream failed, written as it happens so that it
   // survives a crash or a forced restart. Stream keys never go into it.
-  const logFile = () => path.join(app.getPath("userData"), "logs", "stream.log");
+  const logFile = () => path.join(logDir(), "stream.log");
   let secrets = [], beat = 0, guard = null, mem0 = 0;
   const mask = (text) => { let t = String(text); for (const k of secrets) if (k) t = t.split(k).join(k.slice(0, 4) + "…"); return t; };
   function logLine(text) {
+    const line = mask(text).replace(/\r?\n$/, "");
+    if (tell({ line })) return; // the black box writes it, and makes sure it is on the disk
     try {
       const f = logFile(); fs.mkdirSync(path.dirname(f), { recursive: true });
       try { if (fs.statSync(f).size > 600000) fs.renameSync(f, f + ".1"); } catch {}
-      fs.appendFileSync(f, mask(text).replace(/\r?\n$/, "") + "\n");
+      fs.appendFileSync(f, line + "\n");
     } catch {}
   }
-  const stamp = () => new Date().toISOString().slice(11, 19);
+  // the game says "still here" every second; the black box acts when that stops (blackbox.cjs)
+  let beats = 0;
+  setInterval(() => {
+    const m = { beat: 1, info: outs.size ? `page heard ${Math.round((Date.now() - beat) / 1000)} s ago` : "" };
+    if (beats++ % 5 === 0) { try { m.kinds = Object.fromEntries(app.getAppMetrics().map((x) => [x.pid, String(x.type).toLowerCase()])); } catch {} } // which process is the page, which the graphics
+    tell(m);
+  }, 1000).unref?.();
+  process.on("uncaughtException", (e) => { logLine(`${stamp()} shell: error ${e?.stack ?? e}`); });
+  for (const sig of ["SIGTERM", "SIGINT", "SIGHUP"]) process.on(sig, () => app.quit()); // logging out or shutting down is a proper goodbye
+  app.on("will-quit", () => { tell({ bye: 1 }); try { fs.rmSync(path.join(logDir(), "running"), { force: true }); } catch {} });
+  const stamp = () => new Date().toTimeString().slice(0, 8); // the time on the computer's own clock, as in system.log
   const appMem = () => { try { return Math.round(app.getAppMetrics().reduce((a, m) => a + (m.memory?.workingSetSize ?? 0), 0) / 1024); } catch { return 0; } };
 
   function create() {
@@ -100,6 +168,7 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
   // refuses or drops out ends alone and the others carry on.
   function stop(why = "") {
     if (outs.size) logLine(`${stamp()} shell: stream stopped${why ? " (" + why + ")" : ""}`);
+    tell({ stream: false, pids: [] });
     clearInterval(guard); guard = null;
     for (const o of outs.values()) { const p = o.proc; o.proc = null; if (!p) continue; try { p.stdin.end(); } catch {} setTimeout(() => { try { p.kill(); } catch {} }, why ? 300 : 2500); }
     outs.clear();
@@ -136,13 +205,16 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
     if (!list.length || list.length > 8) return { error: "Choose between one and eight destinations." };
     for (const x of list) if (typeof x?.url !== "string" || !/^rtmps?:\/\/[^\s]+$/.test(x.url)) return { error: "The address should start with rtmp:// or rtmps://" };
     stop(); done.clear();
-    const fps = Math.max(15, Math.min(60, o.fps | 0 || 30)), errors = {};
+    const fps = Math.max(15, Math.min(60, o.fps | 0 || 30)), errors = {}, at = memory();
+    // too little memory to start with: the system would close the game (or grind to a halt) part of the way in
+    if (at.free < 450) { logLine(`${stamp()} shell: not started, ${at.free} MB of memory free`); return { error: `Only ${at.free} MB of memory is free, which is too little to stream. Close other programs first (a browser with many tabs uses most), then try again.` }; }
+    const warning = at.free < 1200 ? `Only ${(at.free / 1024).toFixed(1)} GB of memory is free. If the stream stops, close other programs (a browser with many tabs uses most).` : "";
     secrets = list.map((x) => x.url.replace(/\/+$/, "").split("/").pop()).filter((k) => k && k.length >= 8);
     logLine(`\n${new Date().toISOString()} ==== ${title} ${app.getVersion()} · Electron ${process.versions.electron} (Chrome ${process.versions.chrome}) · ${process.platform} ${os.release()} · ${os.cpus().length} × ${os.cpus()[0]?.model ?? "cpu"} · ${Math.round(os.totalmem() / 1048576)} MB (${Math.round(os.freemem() / 1048576)} free) · session ${process.env.XDG_SESSION_TYPE ?? "-"}`);
     try { logLine(`${stamp()} shell: ${ff} · ${String(spawnSync(ff, ["-hide_banner", "-version"], { timeout: 4000, windowsHide: true }).stdout).split(/\r?\n/)[0]} · gpu ${JSON.stringify(app.getGPUFeatureStatus())}`); } catch {}
     for (const x of list) {
       const id = String(x.id ?? "main").slice(0, 40), video = videoArgs(ff, x, fps);
-      if (!video) { errors[id] = "This ffmpeg has no H.264 encoder, which this destination needs at the chosen quality."; done.set(id, { proc: null, sent: 0, error: errors[id] }); logLine(`${stamp()} [${id}] ${errors[id]}`); continue; }
+      if (!video) { errors[id] = "This destination takes less than the chosen quality, so it needs a copy of its own, and this ffmpeg has no working H.264 encoder to make one (Fedora: install openh264 from the Cisco repository). Choose a quality every destination takes as it is, such as 1080p · 60 fps · 6 Mbps or lower."; done.set(id, { proc: null, sent: 0, error: errors[id] }); logLine(`${stamp()} [${id}] ${errors[id]}`); continue; }
       // the page sends Matroska (H.264 and samples); the picture is repackaged as it is, the sound becomes AAC
       const args = ["-hide_banner", "-loglevel", "info", "-nostats", "-progress", "pipe:1", "-analyzeduration", "1500000", "-probesize", "3000000", "-f", "matroska", "-i", "pipe:0", ...video,
         "-c:a", "aac", "-b:a", "160k", "-ac", "2", "-max_muxing_queue_size", "1024", "-f", "flv", "-flvflags", "no_duration_filesize", x.url];
@@ -159,17 +231,21 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
       p.on("exit", (code, signal) => { logLine(`${stamp()} [${id}] ffmpeg exit ${code ?? signal}`); finish(id, out, out.error || (code === 0 ? "" : explain(out.tail) || "The stream stopped.")); });
     }
     // the shell's own watch: a page that stops reporting, or memory that keeps climbing, ends the stream
-    beat = Date.now(); mem0 = appMem(); let high = 0;
+    beat = Date.now(); mem0 = appMem(); let high = 0, low = 0;
+    tell({ stream: true, pids: [...outs.values()].map((x) => x.proc?.pid).filter(Boolean) });
     clearInterval(guard);
     guard = setInterval(() => {
       if (!outs.size) return;
-      const mem = appMem(), free = Math.round(os.freemem() / 1048576), back = Math.max(0, ...[...outs.values()].map((x) => x.proc?.stdin.writableLength ?? 0));
-      logLine(`${stamp()} shell: app ${mem} MB (${mem - mem0 >= 0 ? "+" : ""}${mem - mem0}) · free ${free} MB · waiting to be sent ${Math.round(back / 1024)} kB · ${[...outs].map(([k, x]) => `${k} ${x.sent}`).join(" · ")}`);
+      const mem = appMem(), { free, press } = memory(), back = Math.max(0, ...[...outs.values()].map((x) => x.proc?.stdin.writableLength ?? 0));
+      logLine(`${stamp()} shell: app ${mem} MB (${mem - mem0 >= 0 ? "+" : ""}${mem - mem0}) · free ${free} MB · waiting to be sent ${Math.round(back / 1024)} kB · ${[...outs].map(([k, x]) => `${k} ${x.sent}`).join(" · ")}${press >= 0 ? ` · memory pressure ${press}` : ""}`);
       high = mem - mem0 > 1500 ? high + 1 : 0;
-      if (Date.now() - beat > 15000) stop("the game's window stopped answering for 15 seconds");
+      // the computer is running out of memory: the stream goes first, before the system closes the game or stops answering
+      low = free < 300 || press > 35 ? low + 1 : 0;
+      if (low >= 2) stop(`the computer is nearly out of memory (${free} MB free): close other programs, then go live again`);
+      else if (Date.now() - beat > 15000) stop("the game's window stopped answering for 15 seconds");
       else if (high >= 2) stop(`the game's memory grew by ${mem - mem0} MB while streaming`);
     }, 4000);
-    return { ok: outs.size > 0, errors, error: outs.size ? "" : Object.values(errors)[0] };
+    return { ok: outs.size > 0, errors, error: outs.size ? "" : Object.values(errors)[0], warning };
   });
   ipcMain.on("stream:write", (_e, buf) => {
     if (!buf || !outs.size) return;
@@ -183,8 +259,10 @@ exports.run = function run({ title, file = path.join(__dirname, "app", "index.ht
   });
   ipcMain.handle("stream:stop", () => { stop(); return { ok: true }; });
   ipcMain.on("stream:log", (_e, text) => { beat = Date.now(); if (typeof text === "string" && text) logLine(text.slice(0, 600)); });
-  ipcMain.handle("stream:logs", () => { let tail = ""; try { tail = fs.readFileSync(logFile(), "utf8").split(/\r?\n/).slice(-80).join("\n"); } catch {} return { path: logFile(), tail }; });
-  ipcMain.handle("stream:openlog", () => { try { shell.showItemInFolder(logFile()); return true; } catch { return false; } });
+  ipcMain.handle("stream:logs", () => ({ path: logFile(), tail: tailOf("stream.log", 80) }));
+  ipcMain.handle("stream:openlog", () => { try { shell.openPath(logDir()); return true; } catch { return false; } });
+  // what was left by a session that did not close properly: given once, to be shown now that the game is well
+  ipcMain.handle("crash:last", () => { const text = crash; crash = ""; return text ? { text, dir: logDir() } : null; });
   // stream keys: encrypted by the system's keychain on Windows and macOS; on Linux in a file only the player can
   // read (see PLAIN_KEYS above). Where neither is possible they are not kept at all.
   app.whenReady().then(() => { if (PLAIN_KEYS) { try { safeStorage.setUsePlainTextEncryption(true); } catch {} } });

@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld("kimiDesktop", {
     openLog: () => ipcRenderer.invoke("stream:openlog"),
     onStatus: (fn) => ipcRenderer.on("stream:status", (_e, s) => fn(s)),
   },
+  crash: { last: () => ipcRenderer.invoke("crash:last") },
   keys: { get: (id) => ipcRenderer.invoke("keys:get", id), set: (id, key) => ipcRenderer.invoke("keys:set", id, key) },
   net: { allow: (origin) => ipcRenderer.invoke("net:allow", origin) },
 });

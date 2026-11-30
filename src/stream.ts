@@ -33,6 +33,7 @@ export const PLATFORMS: Platform[] = [
 /** The picture sizes, frame rates and bitrates on offer. 1080p60 at 6 Mbps is what every service accepts as it is. */
 export const QUALITIES = [
   { id: "auto", name: "Automatic (recommended)", w: 1920, h: 1080, fps: 60, kbps: 6000 },
+  { id: "480p30", name: "480p · 30 fps · 1.5 Mbps (slow computers)", w: 854, h: 480, fps: 30, kbps: 1500 },
   { id: "720p30", name: "720p · 30 fps · 3 Mbps (slow connections)", w: 1280, h: 720, fps: 30, kbps: 3000 },
   { id: "720p60", name: "720p · 60 fps · 4.5 Mbps", w: 1280, h: 720, fps: 60, kbps: 4500 },
   { id: "1080p30", name: "1080p · 30 fps · 4.5 Mbps", w: 1920, h: 1080, fps: 30, kbps: 4500 },
@@ -57,9 +58,13 @@ function drawRate(ms = 600): Promise<number> {
 /** "Automatic": what this computer can encode beside the game, from how the game is running and its processor. */
 async function settle(id?: string): Promise<{ q: Quality; why: string }> {
   const q = byId(id);
-  if (q.id !== "auto") return { q, why: "" };
   const fps = await drawRate(), cores = (globalThis as any).navigator?.hardwareConcurrency || 4;
-  const pick = fps < 40 || cores <= 4 ? "720p30" : fps < 55 || cores <= 8 ? "1080p30" : "1080p60", got = byId(pick);
+  if (q.id !== "auto") {
+    // a chosen quality is kept, except that a game drawing fewer than 40 frames a second is not asked for 60 of them
+    if (q.fps > 30 && fps < 40) { const got = { ...q, fps: 30, kbps: Math.round(q.kbps * 0.75), name: q.name.replace("60 fps", "30 fps") }; return { q: got, why: `Sending 30 frames a second, not 60: the game itself is drawing ${Math.round(fps)}.` }; }
+    return { q, why: "" };
+  }
+  const pick = fps < 24 ? "480p30" : fps < 40 || cores <= 4 ? "720p30" : fps < 55 || cores <= 8 ? "1080p30" : "1080p60", got = byId(pick);
   return { q: got, why: `Automatic chose ${got.name.split(" (")[0]} (the game is drawing ${Math.round(fps)} frames a second on ${cores} processor threads).` };
 }
 export type Destination = { platform: string; key?: string; url?: string };
@@ -88,12 +93,38 @@ const liveCount = () => st.status.outputs.filter((o) => o.state === "live").leng
 const pickMime = (list: string[]) => list.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
 
 /** The game's picture and sound as one MediaStream (shared by recording and going live). */
+// ---- the pointer, while the window is being captured in a desktop app
+// The app draws the mouse pointer into a captured window itself, in its main process, and in Electron 39 on Linux
+// that code ends the whole app the first time the mouse moves over the game with one of the system's own
+// pointers showing (wm::GetCursorData, in ui/wm/core/cursor_util.cc: found from the crash report of 1 December
+// 2026 and reproduced). A pointer that the page supplies as a picture does not go that way, nor does a hidden
+// one. So from just before the window is captured until it is let go, every pointer on the page is the page's own.
+let pointers: HTMLStyleElement | null = null, pointersTurn = 0;
+async function ownPointers(on: boolean) {
+  const turn = ++pointersTurn;
+  // (given back a moment after the capture is let go: the app stops capturing a little after it is told to)
+  if (!on) { setTimeout(() => { if (turn === pointersTurn) { pointers?.remove(); pointers = null; } }, 2000); return; }
+  if (pointers || typeof document === "undefined") return;
+  const draw = (fn: (g: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = c.height = 32; const g = c.getContext("2d")!; g.lineJoin = "round"; fn(g); return c.toDataURL("image/png"); };
+  const arrow = draw((g) => { g.beginPath(); g.moveTo(2, 2); g.lineTo(2, 23); g.lineTo(7.5, 18); g.lineTo(11.5, 27); g.lineTo(15, 25.5); g.lineTo(11, 16.5); g.lineTo(18.5, 16.5); g.closePath(); g.fillStyle = "#fff"; g.fill(); g.lineWidth = 1.6; g.strokeStyle = "#000"; g.stroke(); });
+  const beam = draw((g) => { for (const [w, c] of [[4, "#fff"], [1.6, "#000"]] as const) { g.lineWidth = w; g.strokeStyle = c; g.beginPath(); g.moveTo(11, 4); g.lineTo(21, 4); g.moveTo(16, 4); g.lineTo(16, 28); g.moveTo(11, 28); g.lineTo(21, 28); g.stroke(); } });
+  // (the pictures are decoded before they are used: a pointer whose picture is not ready falls back to the system's)
+  await Promise.all([arrow, beam].map((u) => new Promise<void>((done) => { const im = new Image(); im.onload = im.onerror = () => done(); im.src = u; setTimeout(done, 1500); })));
+  const every = "*,*::before,*::after,::-webkit-scrollbar,::-webkit-scrollbar-thumb,::-webkit-scrollbar-button,::-webkit-inner-spin-button,::-webkit-outer-spin-button,::-webkit-search-cancel-button,::-webkit-clear-button,::-webkit-slider-thumb,::-webkit-slider-runnable-track,::-webkit-calendar-picker-indicator,::-webkit-resizer,::file-selector-button";
+  pointers = document.createElement("style"); pointers.dataset.kimi = "own-pointers";
+  pointers.textContent = `${every}{cursor:url(${arrow}) 2 2,default !important}input:not([type]),input[type=text],input[type=password],input[type=search],input[type=url],input[type=email],input[type=number],textarea,[contenteditable]{cursor:url(${beam}) 16 16,text !important}`;
+  document.head.appendChild(pointers);
+  // the pointer under the mouse right now is replaced a moment after the style changes, without the mouse moving
+  await new Promise((r) => setTimeout(r, 350));
+}
+
 async function capture(o: { hud?: boolean; mic?: boolean; fps?: number; w?: number; h?: number } = {}): Promise<MediaStream> {
   if (st.media) return st.media;
   const fps = o.fps ?? 30, out = new MediaStream(), md: any = navigator.mediaDevices;
   let video: MediaStreamTrack | null = null;
   if (o.hud !== false && md?.getDisplayMedia && (desk() || G.isSecureContext)) {
     try {
+      if (desk()) { await ownPointers(true); st.cleanup.push(() => ownPointers(false)); log("the window's pointers are the game's own while it is captured"); }
       // the desktop apps hand over their own window without asking; a browser shows its prompt (this tab is offered first)
       const ds: MediaStream = await md.getDisplayMedia({ video: { frameRate: fps, width: { max: o.w ?? 1920 }, height: { max: o.h ?? 1080 } }, audio: false, preferCurrentTab: true, selfBrowserSurface: "include" });
       video = ds.getVideoTracks()[0] ?? null;
@@ -461,6 +492,7 @@ async function rtmp(media: MediaStream, plan: Plan[], q: { w: number; h: number;
   const res = await d.stream.start({ fps: q.fps, outputs: plan.map((x) => ({ id: x.id, name: x.p.name, url: x.to, kbps: x.kbps, scaleH: x.scaleH, copy: x.kbps >= top && !x.scaleH })) });
   for (const [id, error] of Object.entries(res?.errors ?? {})) output(id, { state: "failed", error: String(error) });
   if (!res?.ok) throw new Error(res?.error || "The stream could not start.");
+  if (res.warning) { log(res.warning); emit({ note: res.warning }); }
   if (!st.hooked) {
     st.hooked = true;
     d.stream.onStatus((s: any) => {
@@ -539,6 +571,7 @@ const CSS = `
 .ks select option{color:#111}.ks .row{display:flex;gap:8px}.ks button{flex:1;font:700 14px/1 inherit;color:#eef1f6;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:11px 12px;cursor:pointer}
 .ks button:hover{background:rgba(255,255,255,.2)}.ks button.live{background:#e0261c;border-color:#ff5a4f}.ks button:disabled{opacity:.45;cursor:default}
 .ks .err{color:#ff8a80;font-size:13px;min-height:18px}.ks .ok{color:#7ee2a0}.ks .warn{color:#ffd27a}
+.ks-crash{z-index:70}.ks-crash pre{max-height:46vh;overflow:auto;background:rgba(0,0,0,.45);padding:10px;border-radius:6px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;user-select:text;margin:0}
 .ks *{box-sizing:border-box}.ks-log{font-size:12px;opacity:.9}.ks-log summary{cursor:pointer;padding:4px 0}.ks-log pre{max-height:180px;overflow:auto;background:rgba(0,0,0,.45);padding:8px;border-radius:6px;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;margin:4px 0;user-select:text}
 .ks-dests{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ks-d{background:rgba(255,255,255,.05);border-radius:6px;padding:2px 4px}.ks-d.on{grid-column:1/-1;background:rgba(255,255,255,.09)}
 .ks label.ks-pick{background:none;padding:6px 8px;cursor:pointer}.ks-pick input{width:16px;height:16px;accent-color:#e0261c}.ks-pick b{font-weight:700}.ks-pick em{flex:1;text-align:right;font-style:normal;font-size:12px;opacity:.8}.ks-pick em.good{color:#7ee2a0}.ks-pick em.bad{color:#ff8a80}
@@ -550,8 +583,27 @@ function css() { if (!document.getElementById("ks-css")) { const s = document.cr
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 /** A small "LIVE 12:34" / "REC" marker in the corner of root while streaming or recording. */
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+/** Shown at the start when the last session did not close properly: what its black box wrote, now that the game is well. */
+async function crashNotice(root: HTMLElement) {
+  let c: any = null; try { c = await desk()?.crash?.last?.(); } catch {}
+  if (!c?.text || root.querySelector(".ks-crash")) return;
+  const el = document.createElement("div"); el.className = "ks ks-crash";
+  el.innerHTML = `<div class="ks-box"><h2>The game did not close properly last time</h2>
+    <p>What happened was written down outside the game, second by second. Copy it and send it to whoever looks after the game. The same is in a file${c.dir ? ` in <b>${esc(c.dir)}</b>` : ""}.</p>
+    <pre data-k="text"></pre>
+    <div class="row"><button class="primary" data-k="copy">Copy</button><button data-k="folder">Open the log folder</button><button data-k="close">Close</button></div></div>`;
+  const $ = (k: string) => el.querySelector(`[data-k="${k}"]`) as HTMLElement;
+  $("text").textContent = c.text;
+  $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(c.text); $("copy").textContent = "Copied"; } catch { const r = document.createRange(); r.selectNodeContents($("text")); const s = getSelection(); s?.removeAllRanges(); s?.addRange(r); } });
+  $("folder").addEventListener("click", () => { try { desk()?.stream?.openLog?.(); } catch {} });
+  $("close").addEventListener("click", () => el.remove());
+  for (const ev of ["keydown", "keyup", "pointerdown", "mousedown", "click", "wheel"]) el.addEventListener(ev, (e) => e.stopPropagation());
+  root.appendChild(el);
+}
 function badge(root: HTMLElement) {
   css();
+  setTimeout(() => crashNotice(root), 1500);
   const b = document.createElement("div"); b.className = "ks-badge"; root.appendChild(b);
   b.title = "Stream and record"; b.addEventListener("click", (e) => { e.stopPropagation(); if (!root.querySelector(".ks")) panel(root); });
   stream.onStatus((s) => {
@@ -580,7 +632,6 @@ function panel(root: HTMLElement, o: { onClose?: () => void } = {}) {
   const el = document.createElement("div"); el.className = "ks";
   const saved: any = (() => { try { return JSON.parse(localStorage.getItem("kimi-game:stream") ?? "{}"); } catch { return {}; } })();
   const on = new Set<string>(Array.isArray(saved.on) ? saved.on : saved.platform ? [saved.platform] : []);
-  const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
   el.innerHTML = `<div class="ks-box"><h2>Stream and record</h2>
     <p>Go live from here, on one service or several at once, or record a clip to upload. With OBS or Streamlabs instead: add this game as a Window Capture; nothing else is needed. All of the game's music and sound is original, so there is nothing to mute for copyright.</p>
     <div class="ks-dests">${PLATFORMS.map((p) => `<div class="ks-d" data-d="${p.id}"><label class="ks-pick"><input type="checkbox" data-on="${p.id}"><b>${esc(p.name)}</b><em data-state="${p.id}"></em></label>
@@ -593,7 +644,8 @@ function panel(root: HTMLElement, o: { onClose?: () => void } = {}) {
     <div class="row"><button class="live" data-k="live">Go live</button><button data-k="rec">Record</button><button data-k="close">Close</button></div></div>`;
   const $ = (k: string) => el.querySelector(`[data-k="${k}"]`) as any, at = (attr: string, id: string) => el.querySelector(`[data-${attr}="${id}"]`) as any;
   for (const ev of ["keydown", "keyup", "keypress", "mousedown", "click", "pointerdown", "wheel"]) el.addEventListener(ev, (e) => e.stopPropagation());
-  $("quality").value = QUALITIES.some((q) => q.id === saved.quality) ? saved.quality : DEFAULT_QUALITY; $("hud").value = saved.hud ?? "1"; $("mic").value = saved.mic ?? "0";
+  // (a quality chosen before 0.7.1 goes back to Automatic once: the fixed ones overloaded slower computers)
+  $("quality").value = saved.v === 2 && QUALITIES.some((q) => q.id === saved.quality) ? saved.quality : DEFAULT_QUALITY; $("hud").value = saved.hud ?? "1"; $("mic").value = saved.mic ?? "0";
   let caps: any = { record: true, whip: true, rtmp: false, desktop: false, download: true, sealed: false };
   const chosen = () => PLATFORMS.filter((p) => at("on", p.id).checked);
   const paint = (s: Status = stream.status) => {
@@ -634,7 +686,7 @@ function panel(root: HTMLElement, o: { onClose?: () => void } = {}) {
   $("quality").addEventListener("change", () => paint());
   const remember = () => { // a WHIP address can carry a secret, and keys never go here: neither is kept in the page's storage
     const urls: any = {}; for (const p of PLATFORMS) if (at("url", p.id) && p.kind !== "whip") urls[p.id] = at("url", p.id).value;
-    try { localStorage.setItem("kimi-game:stream", JSON.stringify({ on: chosen().map((p) => p.id), quality: $("quality").value, hud: $("hud").value, mic: $("mic").value, urls })); } catch {}
+    try { localStorage.setItem("kimi-game:stream", JSON.stringify({ v: 2, on: chosen().map((p) => p.id), quality: $("quality").value, hud: $("hud").value, mic: $("mic").value, urls })); } catch {}
   };
   $("live").addEventListener("click", async () => {
     if (stream.status.live) return stream.stop();

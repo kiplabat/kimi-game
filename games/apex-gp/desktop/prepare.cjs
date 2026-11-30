@@ -9,6 +9,6 @@ if (!fs.existsSync(src)) {
 }
 fs.mkdirSync(path.join(__dirname, "app"), { recursive: true });
 // the shell shared by every game's desktop app
-for (const f of ["shell.cjs", "preload.cjs"]) fs.copyFileSync(path.join(__dirname, "..", "..", "..", "desktop", f), path.join(__dirname, f));
+for (const f of ["shell.cjs", "preload.cjs", "blackbox.cjs"]) fs.copyFileSync(path.join(__dirname, "..", "..", "..", "desktop", f), path.join(__dirname, f));
 fs.copyFileSync(src, path.join(__dirname, "app", "index.html"));
 console.log("app/index.html", (fs.statSync(src).size / 1024).toFixed(0), "KB");

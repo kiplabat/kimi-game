@@ -195,7 +195,7 @@ test("streaming: every platform has a name and a way in, and the address is buil
   assert.equal(target(by("rtmp"), "", "rtmp://127.0.0.1/live/test"), "rtmp://127.0.0.1/live/test");
   assert.equal(target(by("whip"), "token", " https://whip.example/endpoint "), "https://whip.example/endpoint");
   assert.equal(stream.QUALITIES[0].id, "auto");
-  for (const q of stream.QUALITIES) { assert.ok(q.kbps >= 2500 && q.kbps <= 24000, q.id); assert.ok([30, 60].includes(q.fps)); assert.equal(Math.round((q.w / q.h) * 9), 16); }
+  for (const q of stream.QUALITIES) { assert.ok(q.kbps >= 1500 && q.kbps <= 24000, q.id); assert.ok([30, 60].includes(q.fps)); assert.equal(Math.round((q.w / q.h) * 9), 16); }
   // the quality every service takes as it is
   const all = stream.QUALITIES.find((q) => q.id === "1080p60");
   for (const p of PLATFORMS) { assert.ok(p.kbps >= all.kbps, p.id); assert.ok(p.maxH >= all.h, p.id); }

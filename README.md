@@ -118,6 +118,19 @@ Rendering a city on a laptop's integrated GPU is about drawing less, less often,
 - **`ads`** (manifest v2, [ads/README.md](ads/README.md)): an advertiser chooses **placements** (boards, walls, stands, bridges, billboards, buildings, the podium, the screen, the cars' wing, sidepods and nose, helmets, tyre sidewalls, vehicles) with its own share on each, can be **exclusive** on one, can refuse to stand beside a **category**, and can take over **a whole team**, which then races under its name and colours. A campaign can be for **a region or country, a language, hours of the day, a circuit, a platform**: every device gets the same manifest and decides for itself from its clock's time zone and system language; nothing is sent. The manifest and its pictures are kept on the device (IndexedDB), so **offline the adverts last fetched stay until the next connection**. Counts are kept per placement. `tools/ads.mjs` gained `inventory`, `plan` (what one device would show) and conflict warnings in `check`.
 - Apex Grand Prix 0.3.0 and Sundown City 0.5.0 use both.
 
+## 0.7.1: a black box beside each desktop game
+
+**The crash is found and fixed.** While its window is captured, Electron draws the mouse pointer into the picture itself, in its main process. In Electron 39 on Linux that code (`wm::GetCursorData`, `ui/wm/core/cursor_util.cc`) ends the whole app the first time the mouse moves over the game with one of the system's own pointers showing. That is why a stream died after one second or after a minute: it lasted until the mouse moved. It was found from the kernel's line in the journal (`trap invalid opcode … apex-gp[890c96e…]`), Electron's published symbols, and a reproduction (a stream under Xvfb, a moved pointer: exit by SIGILL every time). A pointer the page supplies as a picture does not take that path, so from just before the window is captured until two seconds after it is let go, every pointer on the page is the game's own (`ownPointers` in `src/stream.ts`). The same reproduction, and the real game with the mouse wandering through live, stop, live again and a recording, now run to the end.
+
+The streams also ended with the whole app gone, and with it the panel that was meant to show why. So the record no longer depends on the game:
+
+- **`desktop/blackbox.cjs`** runs as a process of its own from the moment the app starts. It writes the logs (flushed to the disk line by line, so they survive the power button) and watches from outside. Every second while streaming it notes the load, free memory, swap, memory / processor / disk pressure, each of the game's processes and what it holds, and how long ago the game last answered.
+- If the game stops answering while streaming, it ends the stream's senders after 10 seconds; after 30 seconds it closes the game, so that the computer is given back without a forced restart.
+- If the game ends without saying goodbye, it leaves `last-crash.txt`. At the next start the game shows it ("The game did not close properly last time"), with Copy and "Open the log folder".
+- **The logs are in one folder outside the game**: `~/.local/state/<game>/logs` on Linux (`%APPDATA%\<Game>\logs` on Windows): `stream.log`, `system.log`, `last-crash.txt`, and the last six `crash-….txt`. `<game> --log` prints them without opening the game; the Linux installer adds a "… logs" entry to the apps that opens the folder.
+- **Memory**: the shell refuses to go live with under 450 MB free, warns under 1.2 GB, and stops the stream when memory is nearly gone or under heavy pressure, before the system closes the game.
+- A quality chosen before this version goes back to **Automatic** once; Automatic has a 480p · 30 fps step for a game drawing fewer than 24 frames a second; a chosen 60 fps is sent as 30 when the game itself draws fewer than 40.
+
 ## Build and test
 
 ```sh

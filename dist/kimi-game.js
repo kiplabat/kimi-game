@@ -1,4 +1,4 @@
-/* kimi/game 0.7.0 — Apache-2.0 — https://github.com/kiplabat/kimi-game. Built on three.js (MIT). */
+/* kimi/game 0.7.1 — Apache-2.0 — https://github.com/kiplabat/kimi-game. Built on three.js (MIT). */
 
 // src/entity.ts
 var NEXT_ID = 1;
@@ -5506,7 +5506,7 @@ var Render3D = class {
 };
 
 // src/game.ts
-var VERSION = "0.7.0";
+var VERSION = "0.7.1";
 var STEP = 1 / 60;
 var Game = class {
   opts;
@@ -7034,6 +7034,7 @@ var PLATFORMS = [
 ];
 var QUALITIES = [
   { id: "auto", name: "Automatic (recommended)", w: 1920, h: 1080, fps: 60, kbps: 6e3 },
+  { id: "480p30", name: "480p \xB7 30 fps \xB7 1.5 Mbps (slow computers)", w: 854, h: 480, fps: 30, kbps: 1500 },
   { id: "720p30", name: "720p \xB7 30 fps \xB7 3 Mbps (slow connections)", w: 1280, h: 720, fps: 30, kbps: 3e3 },
   { id: "720p60", name: "720p \xB7 60 fps \xB7 4.5 Mbps", w: 1280, h: 720, fps: 60, kbps: 4500 },
   { id: "1080p30", name: "1080p \xB7 30 fps \xB7 4.5 Mbps", w: 1920, h: 1080, fps: 30, kbps: 4500 },
@@ -7062,9 +7063,15 @@ function drawRate(ms = 600) {
 }
 async function settle(id2) {
   const q = byId(id2);
-  if (q.id !== "auto") return { q, why: "" };
   const fps = await drawRate(), cores = globalThis.navigator?.hardwareConcurrency || 4;
-  const pick = fps < 40 || cores <= 4 ? "720p30" : fps < 55 || cores <= 8 ? "1080p30" : "1080p60", got = byId(pick);
+  if (q.id !== "auto") {
+    if (q.fps > 30 && fps < 40) {
+      const got2 = { ...q, fps: 30, kbps: Math.round(q.kbps * 0.75), name: q.name.replace("60 fps", "30 fps") };
+      return { q: got2, why: `Sending 30 frames a second, not 60: the game itself is drawing ${Math.round(fps)}.` };
+    }
+    return { q, why: "" };
+  }
+  const pick = fps < 24 ? "480p30" : fps < 40 || cores <= 4 ? "720p30" : fps < 55 || cores <= 8 ? "1080p30" : "1080p60", got = byId(pick);
   return { q: got, why: `Automatic chose ${got.name.split(" (")[0]} (the game is drawing ${Math.round(fps)} frames a second on ${cores} processor threads).` };
 }
 var G = globalThis;
@@ -7106,12 +7113,82 @@ function output(id2, patch) {
 }
 var liveCount = () => st.status.outputs.filter((o) => o.state === "live").length;
 var pickMime = (list) => list.find((m) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(m)) ?? "";
+var pointers = null;
+var pointersTurn = 0;
+async function ownPointers(on) {
+  const turn = ++pointersTurn;
+  if (!on) {
+    setTimeout(() => {
+      if (turn === pointersTurn) {
+        pointers?.remove();
+        pointers = null;
+      }
+    }, 2e3);
+    return;
+  }
+  if (pointers || typeof document === "undefined") return;
+  const draw = (fn) => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 32;
+    const g2 = c.getContext("2d");
+    g2.lineJoin = "round";
+    fn(g2);
+    return c.toDataURL("image/png");
+  };
+  const arrow = draw((g2) => {
+    g2.beginPath();
+    g2.moveTo(2, 2);
+    g2.lineTo(2, 23);
+    g2.lineTo(7.5, 18);
+    g2.lineTo(11.5, 27);
+    g2.lineTo(15, 25.5);
+    g2.lineTo(11, 16.5);
+    g2.lineTo(18.5, 16.5);
+    g2.closePath();
+    g2.fillStyle = "#fff";
+    g2.fill();
+    g2.lineWidth = 1.6;
+    g2.strokeStyle = "#000";
+    g2.stroke();
+  });
+  const beam = draw((g2) => {
+    for (const [w, c] of [[4, "#fff"], [1.6, "#000"]]) {
+      g2.lineWidth = w;
+      g2.strokeStyle = c;
+      g2.beginPath();
+      g2.moveTo(11, 4);
+      g2.lineTo(21, 4);
+      g2.moveTo(16, 4);
+      g2.lineTo(16, 28);
+      g2.moveTo(11, 28);
+      g2.lineTo(21, 28);
+      g2.stroke();
+    }
+  });
+  await Promise.all([arrow, beam].map((u) => new Promise((done) => {
+    const im = new Image();
+    im.onload = im.onerror = () => done();
+    im.src = u;
+    setTimeout(done, 1500);
+  })));
+  const every = "*,*::before,*::after,::-webkit-scrollbar,::-webkit-scrollbar-thumb,::-webkit-scrollbar-button,::-webkit-inner-spin-button,::-webkit-outer-spin-button,::-webkit-search-cancel-button,::-webkit-clear-button,::-webkit-slider-thumb,::-webkit-slider-runnable-track,::-webkit-calendar-picker-indicator,::-webkit-resizer,::file-selector-button";
+  pointers = document.createElement("style");
+  pointers.dataset.kimi = "own-pointers";
+  pointers.textContent = `${every}{cursor:url(${arrow}) 2 2,default !important}input:not([type]),input[type=text],input[type=password],input[type=search],input[type=url],input[type=email],input[type=number],textarea,[contenteditable]{cursor:url(${beam}) 16 16,text !important}`;
+  document.head.appendChild(pointers);
+  await new Promise((r) => setTimeout(r, 350));
+}
 async function capture(o = {}) {
   if (st.media) return st.media;
   const fps = o.fps ?? 30, out = new MediaStream(), md = navigator.mediaDevices;
   let video = null;
   if (o.hud !== false && md?.getDisplayMedia && (desk() || G.isSecureContext)) {
     try {
+      if (desk()) {
+        await ownPointers(true);
+        st.cleanup.push(() => ownPointers(false));
+        log("the window's pointers are the game's own while it is captured");
+      }
       const ds = await md.getDisplayMedia({ video: { frameRate: fps, width: { max: o.w ?? 1920 }, height: { max: o.h ?? 1080 } }, audio: false, preferCurrentTab: true, selfBrowserSurface: "include" });
       video = ds.getVideoTracks()[0] ?? null;
       try {
@@ -7668,6 +7745,10 @@ async function rtmp(media2, plan, q) {
   const res = await d.stream.start({ fps: q.fps, outputs: plan.map((x) => ({ id: x.id, name: x.p.name, url: x.to, kbps: x.kbps, scaleH: x.scaleH, copy: x.kbps >= top && !x.scaleH })) });
   for (const [id2, error] of Object.entries(res?.errors ?? {})) output(id2, { state: "failed", error: String(error) });
   if (!res?.ok) throw new Error(res?.error || "The stream could not start.");
+  if (res.warning) {
+    log(res.warning);
+    emit({ note: res.warning });
+  }
   if (!st.hooked) {
     st.hooked = true;
     d.stream.onStatus((s) => {
@@ -7811,6 +7892,7 @@ var CSS2 = `
 .ks select option{color:#111}.ks .row{display:flex;gap:8px}.ks button{flex:1;font:700 14px/1 inherit;color:#eef1f6;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:6px;padding:11px 12px;cursor:pointer}
 .ks button:hover{background:rgba(255,255,255,.2)}.ks button.live{background:#e0261c;border-color:#ff5a4f}.ks button:disabled{opacity:.45;cursor:default}
 .ks .err{color:#ff8a80;font-size:13px;min-height:18px}.ks .ok{color:#7ee2a0}.ks .warn{color:#ffd27a}
+.ks-crash{z-index:70}.ks-crash pre{max-height:46vh;overflow:auto;background:rgba(0,0,0,.45);padding:10px;border-radius:6px;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;user-select:text;margin:0}
 .ks *{box-sizing:border-box}.ks-log{font-size:12px;opacity:.9}.ks-log summary{cursor:pointer;padding:4px 0}.ks-log pre{max-height:180px;overflow:auto;background:rgba(0,0,0,.45);padding:8px;border-radius:6px;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,Menlo,Consolas,monospace;margin:4px 0;user-select:text}
 .ks-dests{display:grid;grid-template-columns:1fr 1fr;gap:6px}.ks-d{background:rgba(255,255,255,.05);border-radius:6px;padding:2px 4px}.ks-d.on{grid-column:1/-1;background:rgba(255,255,255,.09)}
 .ks label.ks-pick{background:none;padding:6px 8px;cursor:pointer}.ks-pick input{width:16px;height:16px;accent-color:#e0261c}.ks-pick b{font-weight:700}.ks-pick em{flex:1;text-align:right;font-style:normal;font-size:12px;opacity:.8}.ks-pick em.good{color:#7ee2a0}.ks-pick em.bad{color:#ff8a80}
@@ -7827,8 +7909,47 @@ function css() {
   }
 }
 var mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+var esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+async function crashNotice(root) {
+  let c = null;
+  try {
+    c = await desk()?.crash?.last?.();
+  } catch {
+  }
+  if (!c?.text || root.querySelector(".ks-crash")) return;
+  const el2 = document.createElement("div");
+  el2.className = "ks ks-crash";
+  el2.innerHTML = `<div class="ks-box"><h2>The game did not close properly last time</h2>
+    <p>What happened was written down outside the game, second by second. Copy it and send it to whoever looks after the game. The same is in a file${c.dir ? ` in <b>${esc(c.dir)}</b>` : ""}.</p>
+    <pre data-k="text"></pre>
+    <div class="row"><button class="primary" data-k="copy">Copy</button><button data-k="folder">Open the log folder</button><button data-k="close">Close</button></div></div>`;
+  const $ = (k) => el2.querySelector(`[data-k="${k}"]`);
+  $("text").textContent = c.text;
+  $("copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(c.text);
+      $("copy").textContent = "Copied";
+    } catch {
+      const r = document.createRange();
+      r.selectNodeContents($("text"));
+      const s = getSelection();
+      s?.removeAllRanges();
+      s?.addRange(r);
+    }
+  });
+  $("folder").addEventListener("click", () => {
+    try {
+      desk()?.stream?.openLog?.();
+    } catch {
+    }
+  });
+  $("close").addEventListener("click", () => el2.remove());
+  for (const ev of ["keydown", "keyup", "pointerdown", "mousedown", "click", "wheel"]) el2.addEventListener(ev, (e) => e.stopPropagation());
+  root.appendChild(el2);
+}
 function badge(root) {
   css();
+  setTimeout(() => crashNotice(root), 1500);
   const b = document.createElement("div");
   b.className = "ks-badge";
   root.appendChild(b);
@@ -7867,7 +7988,6 @@ function panel(root, o = {}) {
     }
   })();
   const on = new Set(Array.isArray(saved.on) ? saved.on : saved.platform ? [saved.platform] : []);
-  const esc = (t) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
   el2.innerHTML = `<div class="ks-box"><h2>Stream and record</h2>
     <p>Go live from here, on one service or several at once, or record a clip to upload. With OBS or Streamlabs instead: add this game as a Window Capture; nothing else is needed. All of the game's music and sound is original, so there is nothing to mute for copyright.</p>
     <div class="ks-dests">${PLATFORMS.map((p) => `<div class="ks-d" data-d="${p.id}"><label class="ks-pick"><input type="checkbox" data-on="${p.id}"><b>${esc(p.name)}</b><em data-state="${p.id}"></em></label>
@@ -7880,7 +8000,7 @@ function panel(root, o = {}) {
     <div class="row"><button class="live" data-k="live">Go live</button><button data-k="rec">Record</button><button data-k="close">Close</button></div></div>`;
   const $ = (k) => el2.querySelector(`[data-k="${k}"]`), at = (attr, id2) => el2.querySelector(`[data-${attr}="${id2}"]`);
   for (const ev of ["keydown", "keyup", "keypress", "mousedown", "click", "pointerdown", "wheel"]) el2.addEventListener(ev, (e) => e.stopPropagation());
-  $("quality").value = QUALITIES.some((q) => q.id === saved.quality) ? saved.quality : DEFAULT_QUALITY;
+  $("quality").value = saved.v === 2 && QUALITIES.some((q) => q.id === saved.quality) ? saved.quality : DEFAULT_QUALITY;
   $("hud").value = saved.hud ?? "1";
   $("mic").value = saved.mic ?? "0";
   let caps = { record: true, whip: true, rtmp: false, desktop: false, download: true, sealed: false };
@@ -7978,7 +8098,7 @@ function panel(root, o = {}) {
     const urls = {};
     for (const p of PLATFORMS) if (at("url", p.id) && p.kind !== "whip") urls[p.id] = at("url", p.id).value;
     try {
-      localStorage.setItem("kimi-game:stream", JSON.stringify({ on: chosen().map((p) => p.id), quality: $("quality").value, hud: $("hud").value, mic: $("mic").value, urls }));
+      localStorage.setItem("kimi-game:stream", JSON.stringify({ v: 2, on: chosen().map((p) => p.id), quality: $("quality").value, hud: $("hud").value, mic: $("mic").value, urls }));
     } catch {
     }
   };
