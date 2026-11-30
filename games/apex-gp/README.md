@@ -5,7 +5,7 @@ layouts of the calendar's circuits, whole race weekends (practice, qualifying, s
 pit stops, weather, team radio, a career with a team, and a mode where the computer drives every car and
 you direct the cameras. Everything is made in code and it runs offline.
 
-**The teams, drivers, liveries and sponsors are original.** There are eleven invented teams and twenty-two
+**The teams, drivers and liveries are original**, and the sponsors on the cars and around the track are the house brands or the game's own advertisers (see Streaming and adverts). There are eleven invented teams and twenty-two
 invented drivers on a grid the size of the current one, racing to the current weekend formats and rules.
 The game is not affiliated with Formula 1, the FIA, any team, driver or circuit.
 
@@ -23,9 +23,22 @@ The game is not affiliated with Formula 1, the FIA, any team, driver or circuit.
 | **Race weekend** | One circuit, the whole weekend. Sprint weekends: practice, sprint qualifying, the sprint, qualifying, the race. Others: three practice sessions, qualifying, the race. |
 | **Quick race** | Straight to the grid: choose the circuit, the car, the distance, the weather and where you start. |
 | **Time trial** | The track to yourself. |
-| **Watch a race** | The computer drives all 22 cars. Follow any car, cut between cameras, listen to its radio, run the race at up to 8×. |
+| **Watch a race** | The computer drives all 22 cars and a director covers the race like a broadcast (below). Take the cameras yourself whenever you like: follow any car, cut between views, listen to its radio, run the race at up to 8×. |
+| **Watch a season** | Back to back: the computer plays the whole calendar from the first circuit to the last, every session of every weekend (practice, qualifying, sprint qualifying and the sprint where the weekend has them, the race, the podium), one after another without a key being pressed, with the championship after every round and the next season after the last. Saved after each session. Race distance, speed (real time, 2×, 4×), weather, and whether practice is shown are yours to choose. |
 
 Any session can be simulated instead of driven, and practice can be skipped.
+
+### The broadcast
+
+When nobody is at the wheel, a director (`src/view/director.js`) decides what the picture shows, and it looks at the whole field, not one car:
+
+- before the lights, down the grid row by row; then the start from the helicopter, the middle of the field into the first corners, and the back;
+- every close fight up and down the order, with both cars in the picture (and a climbing helicopter for a train of three or more), cutting between the trackside cameras, the helicopter, on board the chasing car and behind it;
+- the news as it happens: overtakes, pit stops (always for the front of the race, for the rest when nothing better is going on), yellow flags, retirements, penalties, the fastest lap, the final lap, the chequered flag and then each car to the line;
+- in practice and qualifying, the cars on their flying laps and whoever goes fastest;
+- a caption for what is on screen (`BATTLE FOR P7 · BEL · LIN +0.4`), live.
+
+A car that has not been on screen for a while climbs the list until it is shown, so all 22 get airtime; the front of the race still gets more than the back. No two races get the same coverage. **V** switches the director off and on; choosing a car or a camera yourself switches it off.
 
 ### Controls
 
@@ -41,6 +54,7 @@ Any session can be simulated instead of driven, and practice can be skipped.
 | B | LB | look behind |
 | R | | back on the track |
 | Enter | B | leave the garage · confirm |
+| V | | director on or off (when watching) |
 | Tab, [ ] | | watch another car (when watching) |
 | + − | | faster, slower (when watching) |
 | H | | hide or show the timing |
@@ -76,6 +90,14 @@ anti-lock brakes. Four levels of opponent.
   that follow and zoom, a helicopter, an orbit, and a look behind.
 - **The podium:** the top three on the steps in their team's overalls, trophies, the spray, confetti,
   the winning team below, an original fanfare.
+
+## Streaming and adverts (0.2.0)
+
+- **Stream and record** (main menu and pause menu): go live on Twitch, YouTube, Kick, Facebook, TikTok, Restream or any RTMP or WHIP address, on several at once if you like, or record a clip. Sending straight to a service needs the desktop app and [ffmpeg](https://ffmpeg.org) on the computer (Windows: `winget install ffmpeg` · Fedora: `sudo dnf install ffmpeg-free` · Ubuntu: `sudo apt install ffmpeg`); recording and WHIP also work in a browser. With OBS, add the game as a Window Capture. All music and sound is original, so nothing needs muting.
+- **Adverts**: the trackside boards, the bridges, the billboards, the banners on buildings and race control, the stand roofs, the podium wall and every car carry Datavera.io, KimiLM, KimiOS and SemaFacts. Online, the game reads [`ads/manifest.json`](../../ads/manifest.json), where advertisers can be given a share of the space ([how](../../ads/README.md)). Settings → Online adverts turns that off. Nothing about the player is sent.
+- **Never the same twice**: grids come from a qualifying that can go well or badly for anyone (or start "anywhere", drawn by lot), every new career has its own luck, and the people in each stand, their flags and the crowd at the podium are different every session.
+- **Crowds**: the people in the stands move, each on their own; they get livelier at the start, at the flag and when cars pass, flags wave among them, and at night cameras flash.
+
 
 ## What it is not
 
@@ -127,7 +149,7 @@ npm install && npm run dist       # dist/: an installer and a zip (Windows), an 
 The workflow **Apex Grand Prix desktop** builds both and publishes them as the release `apex-gp-v<version>`
 (run it from Actions, or push that tag). On KimiOS, Fedora Silverblue or anywhere without FUSE:
 
-    sh install-linux.sh apex-gp-0.1.0-linux-x64.tar.gz
+    sh install-linux.sh apex-gp-0.2.0-linux-x64.tar.gz
 
 ## Credits
 

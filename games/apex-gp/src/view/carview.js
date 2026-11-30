@@ -1,9 +1,10 @@
 // The cars: one shared shape (an original, generic open-wheel single-seater made in code: lofted body,
 // sidepods, wings, floor, halo, suspension), painted per car from a livery drawn on a canvas — the team's
-// colours and pattern, the driver's number and code, invented sponsors. Wheels turn and steer, the tyre
+// colours and pattern, the driver's number and code, and its sponsor (an advert from the ads engine). Wheels turn and steer, the tyre
 // walls carry the compound's colour, the rain light blinks in the wet.
 import * as THREE from "three";
 import { canvas, tex, col } from "./geo.js";
+import { ads } from "kimi/game";
 import { TYRES } from "../sim/car.js";
 
 const U = (x) => (x + 2.7) / 5.4, V = (z) => 0.25 + 0.75 * ((z + 1.0) / 2.0);
@@ -101,7 +102,8 @@ function shared() {
 }
 
 /** The livery for one car: a top view (nose to the right) and, along the bottom, the panel for the fin. */
-export function liveryCanvas(team, driver) {
+export function liveryCanvas(team, driver, sponsor) {
+  const name = sponsor ? sponsor.short ?? sponsor.brand : team.short.toUpperCase();
   const [base, accent, detail] = team.livery;
   return canvas(1024, 512, (g, W, H) => {
     const top = H * 0.75, X = (x) => U(x) * W, Z = (z) => (1 - (z + 1) / 2) * top;
@@ -123,9 +125,12 @@ export function liveryCanvas(team, driver) {
     const FACE = { rear: [-Math.PI / 2, 1, -1], front: [Math.PI / 2, 1, -1], right: [0, 1, -1], left: [0, -1, 1] };
     const text = (t, x, z, size, face, colr) => { const [rot, fx, fy] = FACE[face]; g.save(); g.translate(X(x), Z(z)); g.rotate(rot); g.scale(fx, fy); g.fillStyle = colr; g.font = `900 ${size}px system-ui, "Segoe UI", Arial, sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, 0, 0); g.restore(); };
     const ink = bright(detail) ? "#101010" : "#ffffff", ink2 = bright(base) ? "#101010" : "#ffffff";
-    text(team.sponsor, -2.34, 0, 30, "rear", ink); text(team.sponsor, 2.33, 0, 24, "front", ink);
+    // the sponsor: its advert across the rear wing (read from behind), its name on the front wing and the sidepods
+    if (sponsor) { g.save(); g.translate(X(-2.36), Z(0)); g.rotate(-Math.PI / 2); g.scale(1, -1); ads.draw(g, sponsor, -top * 0.28, -(X(-2.1) - X(-2.62)) / 2, top * 0.56, X(-2.1) - X(-2.62)); g.restore(); }
+    else text(name, -2.34, 0, 30, "rear", ink);
+    text(name, 2.33, 0, 24, "front", ink);
     text(String(driver.no), 1.55, 0, 54, "front", ink2);
-    for (const s of [-1, 1]) text(team.sponsor, -0.55, s * 0.62, 30, s > 0 ? "right" : "left", ink2); // on the sidepods
+    for (const s of [-1, 1]) text(name, -0.55, s * 0.62, 30, s > 0 ? "right" : "left", ink2); // on the sidepods
     // the fin panel: number and code, once (the fin maps it for each side)
     g.fillStyle = base; g.fillRect(0, top, W, H - top);
     g.fillStyle = accent; g.fillRect(0, H - 14, W, 14);
@@ -142,7 +147,7 @@ export class CarView {
     const S = shared(), d = car.driver, t = car.team;
     this.car = car;
     this.root = new THREE.Group(); this.root.name = "car-" + d.code;
-    this.tex = tex(liveryCanvas(t, d), { clamp: true, aniso: 8 });
+    this.tex = tex(liveryCanvas(t, d, car.sponsor), { clamp: true, aniso: 8 });
     this.paint = new THREE.MeshStandardMaterial({ map: this.tex, roughness: 0.32, metalness: 0.25, envMapIntensity: 1.3 });
     const add = (g, m, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = false; this.body.add(o); return o; };
     this.body = new THREE.Group(); this.root.add(this.body);

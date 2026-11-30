@@ -2,17 +2,17 @@
 // grid. pace: the car (1 = the best). skill, craft (wheel-to-wheel), steady (consistency): 0..1.
 // livery: [base, accent, detail] colours and a pattern drawn by sim-independent code in view/car.js.
 export const TEAMS = [
-  { id: "meridian", name: "Meridian Racing", short: "Meridian", pace: 1.0, base: "Lisbon", engineer: "Marta", livery: ["#4b1d8f", "#f2c14e", "#120a24"], pattern: "sweep", sponsor: "ORBITAL" },
-  { id: "halcyon", name: "Halcyon Racing", short: "Halcyon", pace: 0.992, base: "Singapore", engineer: "Dev", livery: ["#0f9d94", "#e83f8c", "#062b2b"], pattern: "split", sponsor: "LUMEN" },
-  { id: "northwind", name: "Northwind GP", short: "Northwind", pace: 0.987, base: "Gothenburg", engineer: "Signe", livery: ["#eef3f7", "#19b5e6", "#0b2a3d"], pattern: "chevron", sponsor: "FJORD" },
-  { id: "kestrel", name: "Kestrel Motorsport", short: "Kestrel", pace: 0.975, base: "Bristol", engineer: "Owen", livery: ["#b5622b", "#f3e6c8", "#2a1a10"], pattern: "band", sponsor: "HALDEN" },
-  { id: "solstice", name: "Solstice Racing", short: "Solstice", pace: 0.97, base: "Lyon", engineer: "Inès", livery: ["#c2185b", "#cfd4da", "#3a0a1e"], pattern: "fade", sponsor: "VANTA" },
-  { id: "tidewater", name: "Tidewater GP", short: "Tidewater", pace: 0.964, base: "Charleston", engineer: "Marcus", livery: ["#1746c7", "#ff7a1a", "#08173f"], pattern: "wave", sponsor: "PELAGIC" },
-  { id: "volta", name: "Volta Dynamics", short: "Volta", pace: 0.958, base: "Turin", engineer: "Paolo", livery: ["#f5d400", "#141414", "#f5f5f5"], pattern: "bolt", sponsor: "AMPERE" },
-  { id: "aurora", name: "Aurora Racing", short: "Aurora", pace: 0.95, base: "Auckland", engineer: "Tane", livery: ["#7fe3b0", "#14264f", "#eafff4"], pattern: "sweep", sponsor: "KIMIOS" },
-  { id: "ironbark", name: "Ironbark GP", short: "Ironbark", pace: 0.944, base: "Adelaide", engineer: "Jess", livery: ["#6b1f2a", "#d9c8a0", "#1c0a0d"], pattern: "band", sponsor: "REDGUM" },
-  { id: "cinder", name: "Cinder Motorsport", short: "Cinder", pace: 0.938, base: "Leipzig", engineer: "Anja", livery: ["#16161a", "#ffab00", "#3b3b42"], pattern: "chevron", sponsor: "EMBER" },
-  { id: "zenith", name: "Zenith Grand Prix", short: "Zenith", pace: 0.93, base: "Montreal", engineer: "Noor", livery: ["#b9b4d6", "#9dff3a", "#2b2840"], pattern: "split", sponsor: "APOGEE" },
+  { id: "meridian", name: "Meridian Racing", short: "Meridian", pace: 1.0, base: "Lisbon", engineer: "Marta", livery: ["#4b1d8f", "#f2c14e", "#120a24"], pattern: "sweep" },
+  { id: "halcyon", name: "Halcyon Racing", short: "Halcyon", pace: 0.992, base: "Singapore", engineer: "Dev", livery: ["#0f9d94", "#e83f8c", "#062b2b"], pattern: "split" },
+  { id: "northwind", name: "Northwind GP", short: "Northwind", pace: 0.987, base: "Gothenburg", engineer: "Signe", livery: ["#eef3f7", "#19b5e6", "#0b2a3d"], pattern: "chevron" },
+  { id: "kestrel", name: "Kestrel Motorsport", short: "Kestrel", pace: 0.975, base: "Bristol", engineer: "Owen", livery: ["#b5622b", "#f3e6c8", "#2a1a10"], pattern: "band" },
+  { id: "solstice", name: "Solstice Racing", short: "Solstice", pace: 0.97, base: "Lyon", engineer: "Inès", livery: ["#c2185b", "#cfd4da", "#3a0a1e"], pattern: "fade" },
+  { id: "tidewater", name: "Tidewater GP", short: "Tidewater", pace: 0.964, base: "Charleston", engineer: "Marcus", livery: ["#1746c7", "#ff7a1a", "#08173f"], pattern: "wave" },
+  { id: "volta", name: "Volta Dynamics", short: "Volta", pace: 0.958, base: "Turin", engineer: "Paolo", livery: ["#f5d400", "#141414", "#f5f5f5"], pattern: "bolt" },
+  { id: "aurora", name: "Aurora Racing", short: "Aurora", pace: 0.95, base: "Auckland", engineer: "Tane", livery: ["#7fe3b0", "#14264f", "#eafff4"], pattern: "sweep" },
+  { id: "ironbark", name: "Ironbark GP", short: "Ironbark", pace: 0.944, base: "Adelaide", engineer: "Jess", livery: ["#6b1f2a", "#d9c8a0", "#1c0a0d"], pattern: "band" },
+  { id: "cinder", name: "Cinder Motorsport", short: "Cinder", pace: 0.938, base: "Leipzig", engineer: "Anja", livery: ["#16161a", "#ffab00", "#3b3b42"], pattern: "chevron" },
+  { id: "zenith", name: "Zenith Grand Prix", short: "Zenith", pace: 0.93, base: "Montreal", engineer: "Noor", livery: ["#b9b4d6", "#9dff3a", "#2b2840"], pattern: "split" },
 ];
 export const DRIVERS = [
   { id: "vrana", name: "Tomas Vrana", code: "VRA", no: 7, team: "meridian", cc: "CZE", skill: 0.99, craft: 0.95, steady: 0.95, helmet: ["#f2c14e", "#4b1d8f"] },
@@ -40,5 +40,3 @@ export const DRIVERS = [
 ];
 export const team = (id) => TEAMS.find((t) => t.id === id);
 export const POINTS = { race: [25, 18, 15, 12, 10, 8, 6, 4, 2, 1], sprint: [8, 7, 6, 5, 4, 3, 2, 1] };
-// trackside and car sponsors: invented brands (KimiOS is the house one)
-export const BRANDS = ["ORBITAL", "LUMEN", "FJORD", "HALDEN", "VANTA", "PELAGIC", "AMPERE", "KIMIOS", "REDGUM", "EMBER", "APOGEE", "NOVA COLA", "SUMMIT DATA", "KIMI/GAME"];

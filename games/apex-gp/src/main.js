@@ -4,14 +4,14 @@
 // original; everything (circuits' scenery, cars, people, sound) is made in code and runs offline.
 
 import * as THREE from "three";
-import { game, load, save } from "kimi/game";
+import { game, load, save, ads, stream } from "kimi/game";
 import { CIRCUITS, circuit } from "./data/circuits.js";
 import { TEAMS, DRIVERS, team } from "./data/teams.js";
 import { buildTrack } from "./sim/track.js";
 import { speedProfile } from "./sim/ai.js";
 import { BASE, STEER_MAX, WHEELBASE, TYRES } from "./sim/car.js";
 import { Session, KIND } from "./sim/session.js";
-import { Season, entries as entryList, quickGrid, quickResult, raceLaps, LENGTHS, DIFFICULTY, weekend } from "./sim/season.js";
+import { Season, entries as entryList, quickGrid, quickResult, raceLaps, LENGTHS, DIFFICULTY, weekend, calendar } from "./sim/season.js";
 import { Radio } from "./sim/radio.js";
 import { Sky } from "./view/sky.js";
 import { Pipeline, VIEW } from "./view/render.js";
@@ -19,15 +19,16 @@ import { TrackBuilder } from "./view/trackview.js";
 import { plan, buildScenery } from "./view/scenery.js";
 import { CarView } from "./view/carview.js";
 import { Cameras, VIEWS } from "./view/cameras.js";
+import { Director } from "./view/director.js";
 import { FX } from "./view/fx.js";
 import { Crews, Podium } from "./view/people.js";
 import { HUD, fmt } from "./view/hud.js";
 import { Audio } from "./view/audio.js";
 import { UI, KEYS } from "./view/ui.js";
 
-const SET_KEY = "apex-gp:settings", CAREER_KEY = "apex-gp:career";
+const SET_KEY = "apex-gp:settings", CAREER_KEY = "apex-gp:career", TOUR_KEY = "apex-gp:broadcast";
 const params = new URLSearchParams(location.search);
-let settings = { quality: "auto", volume: 0.8, voice: true, difficulty: "medium", length: "short", interval: false, camera: "chase",
+let settings = { quality: "auto", volume: 0.8, voice: true, difficulty: "medium", length: "short", interval: false, camera: "chase", ads: true,
   assists: { steer: "light", brake: true, tc: true, abs: true, pit: true, line: true } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -41,6 +42,7 @@ inp.bind("boost", ["ShiftLeft", "ShiftRight", "pad:0"], { replace: true });
 inp.bind("pit", ["KeyQ", "pad:2"]); inp.bind("tyre", ["KeyT", "pad:3"]);
 inp.bind("cam", ["KeyC", "pad:5"]); inp.bind("back", ["KeyB", "pad:4"]); inp.bind("reset", ["KeyR"]);
 inp.bind("ok", ["Enter", "NumpadEnter", "pad:1"]); inp.bind("hud", ["KeyH"]);
+inp.bind("director", ["KeyV"]);
 inp.bind("nextcar", ["Tab", "BracketRight"]); inp.bind("prevcar", ["BracketLeft"]);
 inp.bind("faster", ["Equal", "NumpadAdd"]); inp.bind("slower", ["Minus", "NumpadSubtract"]);
 addEventListener("keydown", (e) => { if (e.code === "Tab") e.preventDefault(); });
@@ -63,10 +65,16 @@ g.scene("play", (s) => {
     app.crews = new Crews(t.scene);
     app.pipe.onQuality((q) => { g.three.shadowEvery(0); app.q = q; });
     app.pipe.beforeRender = frame;
-    const [st, career] = await Promise.all([load(SET_KEY, {}), load(CAREER_KEY, null)]);
+    const [st, career, tour] = await Promise.all([load(SET_KEY, {}), load(CAREER_KEY, null), load(TOUR_KEY, null)]);
+    app.tour = tour ? new Season(tour) : null;
+    app.director = new Director();
     settings = { ...settings, ...(st ?? {}), assists: { ...settings.assists, ...(st?.assists ?? {}) } };
     app.career = career ? new Season(career) : null;
     applySettings();
+    // adverts: the house brands at once; the operator's manifest when the computer is online
+    ads.configure({ game: "apex-gp", online: settings.ads !== false });
+    await ads.start();
+    stream.badge(g.root);
     setProgress(0.3);
     const first = params.get("circuit") ?? CIRCUITS[Math.floor(Math.random() * CIRCUITS.length)].id;
     await loadCircuit(first);
@@ -134,6 +142,7 @@ function endSession() {
   for (const v of app.views) v.dispose(g.three.scene);
   app.views = []; app.S = null; app.radio = null; app.focus = null; app.crews?.dispose(); app.crews = app.crews ? new Crews(g.three.scene) : null;
   app.fx?.clear(); app.audio?.stop(); app.hud?.show(false); app.hud?.setHint("");
+  if (app.S && !app.attract) ads.report(); // keeps the counts of adverts seen
   if (app.podium) { app.podium.dispose(g.three.scene); app.podium = null; }
 }
 function makeSession(o) {
@@ -147,12 +156,16 @@ async function run(o) {
   if (!o.attract) app.ui.progress(circuit(o.circuit).name, "Getting the circuit ready…")(0.4);
   await loadCircuit(o.circuit);
   endSession();
-  const S = (app.S = makeSession(o)); app.opts = o; app.evSeen = 0; app.speedX = 1; app.steer = 0; app.t = 0;
+  const S = (app.S = makeSession(o)); app.opts = o; app.evSeen = 0; app.speedX = o.speed ?? 1; app.steer = 0; app.t = 0;
+  const sponsors = ads.plan(TEAMS.length, "cars"); // each team carries an advert
+  for (const c of S.cars) c.sponsor = sponsors[TEAMS.indexOf(c.team)];
   app.views = S.cars.map((c) => new CarView(c, g.three.scene, app.q));
   app.player = o.watch || o.attract ? null : S.player;
   app.focus = app.player ?? S.order?.[0] ?? S.cars[0];
   app.names = (id) => { const e = o.entries.find((x) => x.driver.id === id); return { name: e.driver.name, code: e.driver.code, team: e.team.id, player: !!e.player && !o.watch }; };
   if (!app.player) for (const c of S.cars) c.auto = true;
+  // nobody at the wheel: the director covers the session (V, or taking a camera yourself, switches it off)
+  app.director.reset(); app.directing = !app.player; app.cams.also = null; app.hud.tv(""); app.hintT = 9;
   app.radio = new Radio(S, () => (app.attract ? null : app.focus), (m) => { app.hud.say(m, app.focus.driver.name.toUpperCase(), app.focus.team.livery[0]); app.audio.radio(m); });
   app.cams.set(app.player ? settings.camera : "tv");
   app.lineMesh.visible = settings.assists.line && !!app.player;
@@ -206,16 +219,20 @@ function tick(dt) {
   events(S);
   if (app.attract) { if (S.state === "done") attract(); return; }
   // keys
-  if (inp.pressed("cam")) { const name = app.cams.next(); app.hud.camera(name); if (app.player) { settings.camera = app.cams.view; save(SET_KEY, settings); } }
+  const hands = () => { if (app.directing) { app.directing = false; app.cams.also = null; app.hud.tv(""); app.hud.note("Director off · V hands the cameras back"); } };
+  if (inp.pressed("cam")) { if (!car) hands(); const name = app.cams.next(); if (car || !app.directing) app.hud.camera(name); if (app.player) { settings.camera = app.cams.view; save(SET_KEY, settings); } }
   if (inp.pressed("hud")) { app.hudOn = !app.hudOn; app.hud.show(app.hudOn); }
   if (!car) { // watching
     const o = S.order, i = o.indexOf(app.focus);
-    if (inp.pressed("nextcar") || inp.pressed("right")) app.focus = o[(i + 1) % o.length];
-    if (inp.pressed("prevcar") || inp.pressed("left")) app.focus = o[(i - 1 + o.length) % o.length];
+    if (inp.pressed("nextcar") || inp.pressed("right")) { hands(); app.focus = o[(i + 1) % o.length]; }
+    if (inp.pressed("prevcar") || inp.pressed("left")) { hands(); app.focus = o[(i - 1 + o.length) % o.length]; }
+    if (inp.pressed("director")) { if (app.directing) hands(); else { app.directing = true; app.director.shot = null; app.hud.note("Director on"); } }
     if (inp.pressed("faster")) app.speedX = Math.min(8, app.speedX * 2);
     if (inp.pressed("slower")) app.speedX = Math.max(1, app.speedX / 2);
     if (inp.pressed("ok")) { S.run(); }
-    app.hud.setHint(`<kbd>Tab</kbd> next car · <kbd>C</kbd> camera · <kbd>+</kbd><kbd>−</kbd> speed · <kbd>Enter</kbd> skip to the result`);
+    // the keys are shown as the session starts and whenever one of them is used, then leave the picture to the race
+    if (["cam", "nextcar", "prevcar", "right", "left", "director", "faster", "slower"].some((k) => inp.pressed(k))) app.hintT = app.t + 6;
+    app.hud.setHint(app.t < (app.hintT ?? 9) || !app.directing ? `<kbd>V</kbd> director ${app.directing ? "on" : "off"} · <kbd>Tab</kbd> next car · <kbd>C</kbd> camera · <kbd>+</kbd><kbd>−</kbd> speed · <kbd>Enter</kbd> skip to the result` : "");
   } else playerKeys(S, car, T);
   if (S.state === "done" && !app.finishing) { app.finishing = true; setTimeout(() => { app.finishing = false; finish(S.results); }, 900); }
 }
@@ -291,12 +308,21 @@ function frame(dt) {
   }
   if (!S) { app.sky.update(dt, focusV); return; }
   let car = app.focus;
-  if (app.attract) { // the picture behind the menus: follow the leaders, change car now and then
-    app.attractT = (app.attractT ?? 0) - dt;
-    if (app.attractT <= 0 || !car || car.retired) { app.attractT = 14; car = app.focus = S.order[Math.floor(Math.random() * 6)] ?? S.cars[0]; app.cams.set(["tv", "tv", "heli", "chase", "orbit"][Math.floor(Math.random() * 5)]); }
+  if (app.directing && !app.player && S.state !== "done") { // the broadcast (and the picture behind the menus)
+    const shot = app.director.update(paused ? 0 : dt, S);
+    if (shot) {
+      car = app.focus = shot.car;
+      if (app.cams.view !== shot.view) app.cams.set(shot.view);
+      app.cams.also = shot.pair ?? null;
+      if (!app.attract) app.hud.tv(shot.title ?? "", shot.sub ?? "", shot.color);
+    }
   }
   if (!car) return;
   const wet = S.wet, t = (app.clock = (app.clock ?? 0) + dt);
+  // the crowd: lively at the start and the finish, and whenever cars go by close to the camera
+  let near = 0; for (const c of S.cars) { if (c.parked || c.cleared) continue; const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2; if (d2 < 150 * 150 && Math.abs(c.speed) > 20) near++; }
+  app.B.excite = clamp(0.18 + (S.isRace && (S.state === "grid" || S.t < 25) ? 0.6 : 0) + (S.flag ? 0.7 : 0) + Math.min(0.45, near * 0.09), 0, 1);
+  if (!app.attract && !paused && !app.inMenu) ads.measure(dt, cam, app.B.adSlots);
   for (const v of app.views) v.update(dt, t, wet);
   app.B.update(dt, S, t);
   app.crews.update(paused ? 0 : dt, S, cam);
@@ -322,12 +348,13 @@ function frame(dt) {
 function finish(results) {
   const S = app.S, o = app.opts;
   if (!S || !results) return;
-  app.inMenu = true; app.hud.show(false); app.audio.stop();
+  app.inMenu = true; app.hud.show(false); app.hud.tv(""); app.audio.stop();
   const names = app.names, me = results.order.find((r) => names(r.id).player);
   const title = `${o.title ?? S.K.name} — ${app.T.c.name}`;
   const go = () => { if ((S.type === "race") && !results.quick) podium(results, () => done(results)); else done(results); };
   app.ui.screen({ wide: true, title, sub: me ? `You: P${me.pos}${me.points ? ` · ${me.points} points` : ""}${results.fastest === me.id ? " · fastest lap" : ""}` : S.isRace ? `Winner: ${names(results.order[0].id).name}` : `Fastest: ${names(results.order[0].id).name}`,
-    parts: [app.ui.results(results, names, { parts: S.K.parts })], buttons: [{ label: S.type === "race" && !results.quick ? "To the podium" : "Continue", pri: true, go }], back: go });
+    parts: [app.ui.results(results, names, { parts: S.K.parts })], buttons: [{ label: S.type === "race" && !results.quick ? "To the podium" : "Continue", pri: true, go }], back: go,
+    auto: o.tour ? { secs: 14, go } : null }); // a season broadcast moves on by itself
 }
 function done(results) { const o = app.opts; endSession(); app.ui.close(); (o.onDone ?? mainMenu)(results); }
 function podium(results, then) {
@@ -372,7 +399,9 @@ function mainMenu() {
       { label: "Race weekend", sub: "One circuit: practice, qualifying and the race (or a sprint weekend)", go: () => setup("weekend") },
       { label: "Quick race", sub: "Straight to the grid", go: () => setup("race") },
       { label: "Time trial", sub: "The track to yourself", go: () => setup("trial") },
-      { label: "Watch a race", sub: "The computer drives every car; you direct the cameras", go: () => setup("watch") },
+      { label: "Watch a race", sub: "The computer drives every car and a director covers the race; take the cameras whenever you like", go: () => setup("watch") },
+      { label: app.tour && !app.tour.finished ? "Continue the season broadcast" : "Watch a season", sub: app.tour && !app.tour.finished ? `Season ${app.tour.year} · round ${app.tour.round + 1} of ${app.tour.rounds.length} · ${app.tour.circuit.name} · ${app.tour.session.name}` : "Back to back: the computer races every session of every round, first circuit to last", go: tourMenu },
+      { label: "Stream and record", sub: "Go live on Twitch, YouTube, Kick and others, or record a clip", go: () => streamPanel(mainMenu) },
       { label: "Settings", go: () => settingsMenu(mainMenu) },
     ],
     parts: [], });
@@ -380,10 +409,12 @@ function mainMenu() {
 function pauseMenu() {
   app.ui.screen({ mid: true, title: "Paused", parts: [keysHtml()], buttons: [
     { label: "Resume", pri: true, go: () => { app.ui.close(); g.resume(); } },
+    { label: "Stream and record", go: () => streamPanel(pauseMenu) },
     { label: "Settings", go: () => settingsMenu(pauseMenu) },
     { label: "Leave the session", sub: app.opts?.career ? "Back to the paddock; the session is not counted" : "Back to the menu", go: () => { const o = app.opts; g.resume(); endSession(); app.inMenu = true; (o.onQuit ?? mainMenu)(); } },
   ], back: () => { app.ui.close(); g.resume(); } });
 }
+function streamPanel(ret) { app.ui.close(); stream.panel(g.root, { onClose: ret }); }
 const keysHtml = () => `<div class="keys">${KEYS.map(([k, v]) => `<div>${k.split(" ").map((x) => (x === "/" ? "/" : `<kbd>${x}</kbd>`)).join("")}</div><div>${v}</div>`).join("")}</div>`;
 
 function settingsMenu(ret) {
@@ -400,9 +431,17 @@ function settingsMenu(ret) {
     ui.pick("Timing tower shows", [{ id: false, name: "Gap to the leader" }, { id: true, name: "Gap to the car ahead" }], settings.interval, (v) => { settings.interval = v; applySettings(); }),
     ui.pick("Volume", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: Math.round(v * 100) + "%" })), settings.volume, (v) => { settings.volume = v; applySettings(); }),
     ui.pick("Radio voice", yn, settings.voice, (v) => { settings.voice = v; applySettings(); }),
+    ui.pick("Online adverts", [{ id: true, name: "On" }, { id: false, name: "Off (house brands only)" }], settings.ads !== false, (v) => { settings.ads = v; ads.setOnline(v); applySettings(); }),
+    ui.html(adsLine(), "note"),
     keysHtml(),
   ];
   ui.screen({ title: "Settings", parts, buttons: [{ label: "Back", pri: true, go: ret }], back: ret });
+}
+
+function adsLine() {
+  const s = ads.status();
+  return s.campaigns.length ? `Advertisers now: ${s.campaigns.map((c) => `${c.advertiser} (${c.share}%)`).join(", ")}. The rest of the space carries Datavera.io, KimiLM, KimiOS and SemaFacts.`
+    : "The boards, billboards and cars carry Datavera.io, KimiLM, KimiOS and SemaFacts. When online, the game checks for other advertisers; nothing about you is sent.";
 }
 
 /** Choose a circuit, a car and the rest, for a single event. kind: weekend | race | trial | watch */
@@ -412,14 +451,14 @@ function setup(kind) {
   const parts = [ui.pick("Circuit", CIRCUITS.map((c) => ({ id: c.id, name: `${c.round}. ${c.name}${c.sprint ? " (sprint)" : ""}` })), st.circuit, (v) => (st.circuit = v))];
   if (kind !== "watch") parts.push(ui.pick("Car", DRIVERS.map((d) => ({ id: d.id, name: `${team(d.team).short} #${d.no}` })), st.seat, (v) => (st.seat = v)));
   if (kind !== "trial") parts.push(ui.pick("Race distance", LENGTHS, st.length, (v) => (st.length = v)), ui.pick("Weather", [{ id: "random", name: "As it comes" }, { id: "dry", name: "Dry" }, { id: "wet", name: "Rain" }], st.wet, (v) => (st.wet = v)));
-  if (kind === "race") parts.push(ui.pick("Start from", [{ id: "pole", name: "Pole position" }, { id: "mid", name: "Where the car belongs" }, { id: "last", name: "The back" }], st.grid, (v) => (st.grid = v)));
+  if (kind === "race") parts.push(ui.pick("Start from", [{ id: "pole", name: "Pole position" }, { id: "mid", name: "Where qualifying puts you" }, { id: "random", name: "Anywhere (drawn by lot)" }, { id: "last", name: "The back" }], st.grid, (v) => (st.grid = v)));
   parts.push(ui.html(kind === "weekend" ? "Sprint weekends: practice, sprint qualifying, the sprint, qualifying and the race. Other weekends: three practice sessions, qualifying and the race." : kind === "watch" ? "Follow any car, cut between the trackside cameras, listen to its radio, speed the race up." : "", "note"));
   ui.screen({ title: titles[kind], parts, back: mainMenu, buttons: [{ label: kind === "watch" ? "Watch" : "Drive", pri: true, go: () => {
     const c = circuit(st.circuit), player = kind === "watch" ? null : { name: "You", code: "YOU", seat: st.seat }, list = entryList(player);
     if (kind === "weekend") { const s = new Season({ only: c.id, seat: st.seat, name: "You", code: "YOU", length: st.length, difficulty: settings.difficulty }); app.weekend = s; s.wet = st.wet; return hub(s); }
     if (kind === "trial") return run({ circuit: c.id, type: "practice", title: "Time trial", entries: list.filter((e) => e.player), minutes: 600, wet: "dry", onDone: mainMenu });
     let grid = quickGrid(list);
-    if (kind === "race" && st.grid !== "mid") { grid = grid.filter((id) => id !== "player"); if (st.grid === "pole") grid.unshift("player"); else grid.push("player"); }
+    if (kind === "race" && st.grid !== "mid") { grid = grid.filter((id) => id !== "player"); if (st.grid === "pole") grid.unshift("player"); else if (st.grid === "random") grid.splice(Math.floor(Math.random() * (grid.length + 1)), 0, "player"); else grid.push("player"); }
     run({ circuit: c.id, type: "race", entries: list, grid, laps: raceLaps(c, st.length), wet: st.wet, watch: kind === "watch", onDone: mainMenu });
   } }, { label: "Back", go: mainMenu }] });
 }
@@ -466,6 +505,60 @@ function hub(season) {
   ui.screen({ title: `${career ? `Round ${season.round + 1} of ${season.rounds.length} · ` : ""}${c.name}`, sub: `${c.country} · ${c.sprint ? "Sprint weekend" : "Race weekend"} · ${season.team.name}${career ? ` · P${season.position()} in the championship` : ""}`,
     parts: [ui.html(steps, "note")], buttons, back: mainMenu });
 }
+// ------------------------------------------------------------------------------------------ a season, back to back
+/** The computer plays the whole calendar: every session of every weekend, one after another, by itself. */
+function tourMenu() {
+  const ui = app.ui, t = app.tour && !app.tour.finished ? app.tour : null;
+  const st = (app.tourSetup = app.tourSetup ?? { length: t?.length ?? "short", practice: t?.practice ?? true, wet: t?.wet ?? "random", speed: t?.speed ?? 1, loop: t?.loop ?? true });
+  app.inMenu = true;
+  if (!app.S) attract();
+  const parts = [
+    ui.pick("Race distance", LENGTHS, st.length, (v) => (st.length = v)),
+    ui.pick("Sessions", [{ id: true, name: "Every session of the weekend" }, { id: false, name: "Qualifying, sprints and races" }], st.practice, (v) => (st.practice = v)),
+    ui.pick("Weather", [{ id: "random", name: "As it comes" }, { id: "dry", name: "Always dry" }], st.wet, (v) => (st.wet = v)),
+    ui.pick("Speed", [{ id: 1, name: "Real time" }, { id: 2, name: "Twice as fast" }, { id: 4, name: "Four times as fast" }], st.speed, (v) => (st.speed = v)),
+    ui.pick("After the last round", [{ id: true, name: "Start the next season" }, { id: false, name: "Stop" }], st.loop, (v) => (st.loop = v)),
+    ui.html("Practice, qualifying, the sprint weekends with their sprint qualifying and sprint, the race and the podium: each follows the last without a key being pressed, with the championship after every round. It is saved after each session, so it can be stopped and picked up again. <kbd>+</kbd> <kbd>−</kbd> change the speed while it runs, <kbd>Enter</kbd> skips to a session's result.", "note"),
+  ];
+  const apply = (s) => Object.assign(s, { length: st.length, practice: st.practice, wet: st.wet, speed: st.speed, loop: st.loop });
+  const buttons = [];
+  if (t) buttons.push({ label: "Continue", sub: `Season ${t.year} · round ${t.round + 1} of ${t.rounds.length} · ${t.circuit.name} · ${t.session.name}`, pri: true, go: () => { apply(t); tourNext(); } });
+  buttons.push({ label: t ? "Start a new season" : "Start", sub: `${calendar().length} rounds, from ${calendar()[0].name} to ${calendar()[calendar().length - 1].name}`, pri: !t, go: () => { app.tour = apply(new Season({ watch: true, difficulty: "pro" })); tourNext(); } });
+  buttons.push({ label: "Back", go: mainMenu });
+  ui.screen({ title: "Watch a season", sub: "The whole championship, back to back", parts, buttons, back: mainMenu });
+}
+function tourNext() {
+  const s = app.tour;
+  if (!s) return mainMenu();
+  if (s.finished) return tourEnd(s);
+  if (!s.practice && s.session.type === "practice") s.skipToQualifying();
+  const c = s.circuit, ses = s.session, o = s.next(), round = s.round;
+  save(TOUR_KEY, s.toJSON());
+  run({ ...o, title: `Round ${round + 1} · ${ses.name}`, watch: true, wet: s.wet ?? "random", runs: 1, speed: s.speed ?? 1, tour: true, onQuit: mainMenu,
+    onDone: (res) => {
+      if (res) { s.record(res); save(TOUR_KEY, s.toJSON()); }
+      if (res && ses.type === "race") tourStandings(s, c, round, res); else tourNext();
+    } });
+}
+/** Between rounds: the championship, then on to the next circuit. */
+function tourStandings(s, c, round, res) {
+  const ui = app.ui, w = app.names?.(res.order[0].id), last = s.finished;
+  app.inMenu = true;
+  if (!app.S) attract();
+  ui.screen({ wide: true, title: `After round ${round + 1} of ${s.rounds.length} · ${c.name}`, sub: `${w ? `Winner: ${w.name}` : ""}${last ? "" : ` · Next: ${s.circuit.name}, ${s.circuit.country}`}`,
+    parts: [ui.standings(s.drivers(), s.teams())], back: mainMenu, auto: { secs: 16, go: tourNext },
+    buttons: [{ label: last ? "The season is over" : `On to ${s.circuit.name}`, pri: true, go: tourNext }, { label: "Stop here (it is saved)", go: mainMenu }] });
+}
+function tourEnd(s) {
+  const ui = app.ui, ds = s.drivers(), ts = s.teams();
+  app.inMenu = true;
+  if (!app.S) attract();
+  const again = () => { app.tour = Object.assign(new Season({ watch: true, difficulty: "pro", year: s.year + 1 }), { length: s.length, practice: s.practice, wet: s.wet, speed: s.speed, loop: s.loop }); tourNext(); };
+  ui.screen({ wide: true, title: `Season ${s.year} · champion: ${ds[0].name}`, sub: `${ds[0].wins} win${ds[0].wins === 1 ? "" : "s"}, ${ds[0].points} points · Teams' champion: ${ts[0].name}`,
+    parts: [ui.standings(ds, ts)], back: mainMenu, auto: s.loop ? { secs: 25, go: again } : null,
+    buttons: [{ label: `Season ${s.year + 1}`, pri: true, go: again }, { label: "Main menu", go: mainMenu }] });
+}
+
 function showSimulated(res, ses, go) {
   app.ui.screen({ wide: true, title: `${ses.name} — result`, parts: [app.ui.results(res, app.names, { parts: KIND[res.type]?.parts })], buttons: [{ label: "Continue", pri: true, go: () => go(res) }], back: () => go(res) });
 }

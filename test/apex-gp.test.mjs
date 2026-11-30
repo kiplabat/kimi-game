@@ -9,6 +9,7 @@ import { speedProfile } from "../games/apex-gp/src/sim/ai.js";
 import { Session } from "../games/apex-gp/src/sim/session.js";
 import { Season, entries, quickGrid, quickResult, weekend, calendar } from "../games/apex-gp/src/sim/season.js";
 import { Radio } from "../games/apex-gp/src/sim/radio.js";
+import { Director } from "../games/apex-gp/src/view/director.js";
 
 const list = () => DRIVERS.map((d) => ({ driver: d, team: team(d.team), player: false }));
 const tracks = new Map();
@@ -95,4 +96,58 @@ test("a season: weekend formats, grids carried from qualifying, points and stand
   const again = new Season(JSON.parse(JSON.stringify(s)));
   assert.equal(again.round, 1); assert.equal(again.drivers()[0].points, 25);
   assert.equal(quickGrid(e).length, 22);
+  // a saved career keeps the luck it started with; a new one has its own; a save from before 0.2 keeps its old seeds
+  assert.equal(again.next().seed, s.next().seed);
+  assert.notEqual(new Season({ name: "Test", seat: "serrano" }).next().seed, new Season({ name: "Test", seat: "serrano" }).next().seed);
+  assert.equal(new Season({ v: 1, name: "Test", seat: "serrano" }).next().seed, 1001);
+});
+
+test("grids without qualifying: never the same twice, anyone can have a bad or a great day, the fast cars are still in front more often", () => {
+  const e = entries({ name: "You", code: "YOU", seat: "serrano" }), N = 600, at = {}, seen = new Set();
+  for (let k = 0; k < N; k++) { const g = quickGrid(e); assert.equal(new Set(g).size, 22); seen.add(g.join()); g.forEach((id, i) => (at[id] ??= []).push(i)); }
+  assert.ok(seen.size > N * 0.99, "distinct grids: " + seen.size);
+  const mean = (id) => at[id].reduce((a, b) => a + b, 0) / N, spread = (id) => Math.max(...at[id]) - Math.min(...at[id]);
+  const fast = e.filter((x) => x.team.id === "meridian").map((x) => x.driver.id), slow = e.filter((x) => x.team.id === "cinder").map((x) => x.driver.id);
+  for (const id of fast) { assert.ok(mean(id) < 5, id + " mean " + mean(id)); assert.ok(spread(id) >= 10, id + " spread " + spread(id)); }
+  for (const id of slow) assert.ok(mean(id) > 14, id + " mean " + mean(id));
+});
+
+test("the director covers the whole field: every car on screen, many cameras, the news of the race", () => {
+  const e = entries(null);
+  const S = new Session({ T: track("monza"), type: "race", teams: TEAMS, entries: e, grid: quickGrid(e), laps: 5, seed: 21, wetChance: 0, stops: true });
+  const d = new Director(); d.reset();
+  const air = new Map(), views = new Set(), titles = new Set(); let longest = 0, blank = 0, lastCut = 0, lastKey = "";
+  for (let t = 0; S.state !== "done" && t < 3000; t += 1 / 30) {
+    S.step(1 / 60, null); S.step(1 / 60, null);
+    const s = d.update(1 / 30, S);
+    if (!s) { blank++; continue; }
+    assert.ok(S.cars.includes(s.car) && ["chase", "far", "tcam", "cockpit", "nose", "wing", "tv", "heli", "orbit"].includes(s.view));
+    air.set(s.car, (air.get(s.car) ?? 0) + 1 / 30); if (s.pair) air.set(s.pair, (air.get(s.pair) ?? 0) + 1 / 30);
+    views.add(s.view); if (s.title) titles.add(s.title.replace(/P\d+/g, "Pn"));
+    const key = s.at + s.view; if (key !== lastKey) { lastKey = key; lastCut = t; } longest = Math.max(longest, t - lastCut);
+  }
+  assert.equal(S.state, "done"); assert.equal(blank, 0);
+  assert.equal(air.size, 22, "cars shown: " + air.size);
+  assert.ok(Math.min(...air.values()) > 6, "least seen: " + Math.min(...air.values()).toFixed(1) + " s");
+  assert.ok(views.size >= 6, [...views].join());
+  assert.ok(longest < 13, "longest shot " + longest.toFixed(1) + " s");
+  for (const want of ["THE FRONT ROW", "LIGHTS OUT", "BATTLE FOR Pn", "PIT STOP", "FINAL LAP", "CHEQUERED FLAG"]) assert.ok(titles.has(want), want + " missing from " + [...titles].join(" | "));
+  // and a qualifying session: the cars on their laps, and whoever goes fastest
+  const Q = new Session({ T: track("monza"), type: "quali", teams: TEAMS, entries: e, seed: 3, wetChance: 0 }), dq = new Director(), seen = new Set(), tq = new Set();
+  for (let t = 0; Q.state !== "done" && t < 3000; t += 1 / 15) { for (let k = 0; k < 4; k++) Q.step(1 / 60, null); const s = dq.update(1 / 15, Q); if (s) { seen.add(s.car); if (s.title) tq.add(s.title); } }
+  assert.equal(seen.size, 22); assert.ok(tq.has("GOES FASTEST"));
+});
+
+test("a season nobody drives in: every session of every weekend in order, then the next season", () => {
+  const s = new Season({ watch: true });
+  assert.equal(s.entries().filter((x) => x.player).length, 0);
+  const types = [];
+  for (let k = 0; k < 5; k++) { const o = s.next(); types.push(s.session.type); assert.equal(o.entries.length, 22); s.record(quickResult(o.type, o.entries, o.seed, o.laps ?? 0, 80)); }
+  assert.deepEqual(types, weekend(s.rounds[0]).map((x) => x.type));
+  assert.equal(s.round, 1); assert.equal(s.drivers()[0].points >= 25, true);
+  const back = new Season(JSON.parse(JSON.stringify(s)));
+  assert.equal(back.watch, true); assert.equal(back.round, 1); assert.equal(back.next().seed, s.next().seed);
+  while (!s.finished) { const o = s.next(); s.record(quickResult(o.type, o.entries, o.seed, o.laps ?? 0, 80)); }
+  assert.equal(s.history.length, calendar().length);
+  assert.equal(Object.values(s.wins).reduce((a, b) => a + b, 0), calendar().length);
 });

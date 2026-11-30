@@ -201,6 +201,8 @@ export const sound = {
     if (c && c.state === "suspended") c.resume().catch(() => {});
   },
   get muted() { return muted; },
+  /** The node all of the engine's sound passes through (for recording and streaming), once sound has started. */
+  output(): AudioNode | null { return ac() ? master : null; },
   mute(v = !muted) {
     muted = v;
     if (master) master.gain.value = muted ? 0 : volume;

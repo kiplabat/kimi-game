@@ -46,6 +46,8 @@ const CSS = `
 .ax-lights b.on{background:#ff1d1d;box-shadow:0 0 18px #ff2020}
 .ax-hint{left:50%;bottom:112px;transform:translateX(-50%);padding:5px 12px;font-size:12px;display:none}
 .ax-cam{right:12px;top:118px;padding:4px 10px;font-size:11px;opacity:0;transition:opacity .4s}
+.ax-tv{left:12px;bottom:14px;padding:7px 46px 8px 14px;display:none;border-left:6px solid #fff;min-width:250px;max-width:46%;white-space:nowrap;overflow:hidden}
+.ax-tv b{display:block;font-size:15px;font-weight:800;letter-spacing:.06em}.ax-tv span{display:block;font-size:13px;opacity:.9;margin-top:1px}.ax-tv i{position:absolute;right:10px;top:7px;font:800 9px/1 inherit;font-style:normal;letter-spacing:.12em;color:#ff5a4f}
 .ax-who{left:50%;top:12px;transform:translateX(-50%);padding:5px 14px;display:none;border-bottom:3px solid #fff;font-size:14px}
 .ax kbd{display:inline-block;padding:0 5px;border:1px solid rgba(255,255,255,.5);border-radius:3px;font:700 11px/16px inherit;margin:0 1px}
 @media (max-width:900px){.ax-tower{font-size:11px;width:206px}.ax-map{display:none}.ax-row{height:17px}}
@@ -64,7 +66,7 @@ export class HUD {
       <div class="ax-bars"><div class="ax-rev">${"<b></b>".repeat(10)}</div><div class="ax-bar"><b class="thr" style="background:#3ad26a"></b></div><div class="ax-bar"><b class="brk" style="background:#ff4b3a"></b></div><div class="ax-bar"><b class="bat" style="background:#4aa8ff"></b></div>
       <div class="ax-tags"><b class="sm">STRAIGHT</b><b class="ot">OVERTAKE</b><b class="bo">BOOST</b><b class="pit">PIT</b></div></div>`);
     this.radio = P("ax-radio", "<small></small><span></span>"); this.msg = el("div", "ax-msg"); R.appendChild(this.msg);
-    this.lights = P("ax-lights", "<b></b>".repeat(5)); this.hint = P("ax-hint"); this.camTag = P("ax-cam"); this.who = P("ax-who");
+    this.lights = P("ax-lights", "<b></b>".repeat(5)); this.hint = P("ax-hint"); this.camTag = P("ax-cam"); this.who = P("ax-who"); this.tvBox = P("ax-tv", "<i>LIVE</i><b></b><span></span>");
     this.map = el("canvas"); this.map.width = 364; this.map.height = 284; this.map.style.cssText = "width:182px;height:142px"; this.mapBox.appendChild(this.map);
     this.rows = []; this.msgT = 0; this.radioT = 0; this.camT = 0; this.tick = 0; this.mapBg = null;
     this.q = { speed: this.dash.querySelector(".ax-speed"), gear: this.dash.querySelector(".ax-gear"), rev: [...this.dash.querySelectorAll(".ax-rev b")], thr: this.dash.querySelector(".thr"), brk: this.dash.querySelector(".brk"), bat: this.dash.querySelector(".bat"),
@@ -94,7 +96,14 @@ export class HUD {
     this.radio.firstChild.textContent = (m.from === "driver" ? name : m.from === "control" ? "RACE CONTROL" : "ENGINEER") + " · RADIO";
     this.radio.lastChild.textContent = m.text; this.radioT = 2.6 + m.text.length * 0.06;
   }
+  /** The broadcast caption at the foot of the picture (the director's): what is on screen. Empty title hides it. */
+  tv(title, sub = "", color = "#fff") {
+    const on = !!title; this.tvBox.style.display = on ? "block" : "none"; if (!on) return;
+    const [, b, s] = this.tvBox.children; if (b.textContent !== title) b.textContent = title; if (s.textContent !== sub) s.textContent = sub; this.tvBox.style.borderLeftColor = color;
+  }
   camera(name) { this.camTag.textContent = "Camera: " + name; this.camTag.style.opacity = 1; this.camT = 1.8; }
+  /** A short note where the camera name shows (for the director switching on and off). */
+  note(text) { this.camTag.textContent = text; this.camTag.style.opacity = 1; this.camT = 2.6; }
   setHint(html) { this.hint.style.display = html ? "block" : "none"; if (html && this.hint.innerHTML !== html) this.hint.innerHTML = html; }
 
   update(dt, S, car, o = {}) {

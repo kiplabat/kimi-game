@@ -198,17 +198,6 @@ export function textures() {
     }
   });
   T.windows = tex(win(false)); T.windowsLit = tex(win(true));
-  // a crowd: rows of small heads and shirts
-  T.crowd = tex(canvas(512, 256, (g, w, h) => {
-    const r = rnd(9), cols = ["#d84a3a", "#2f6fd0", "#f0d04a", "#f2f2f2", "#2c9a5a", "#e8842c", "#7a4bc0", "#222831", "#d8d0c0", "#c2185b"];
-    g.fillStyle = "#3a3f47"; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < 16; y++) for (let x = 0; x < 64; x++) {
-      if (r() < 0.12) continue;
-      const px = x * 8 + (y % 2) * 4, py = y * 16;
-      g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(px + 1, py + 7, 6, 8);
-      g.fillStyle = ["#e8c4a0", "#c89878", "#8a5a3c", "#f0d8c0", "#5a3a28"][Math.floor(r() * 5)]; g.fillRect(px + 2, py + 2, 4, 5);
-    }
-  }));
   T.chequer = tex(canvas(64, 64, (g) => { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? "#f4f4f4" : "#101010"; g.fillRect(x * 16, y * 16, 16, 16); } }), { aniso: 4 });
   return T;
 }

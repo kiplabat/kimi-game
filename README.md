@@ -104,13 +104,22 @@ Rendering a city on a laptop's integrated GPU is about drawing less, less often,
 - While the mouse is not captured, free look also turns when the cursor rests near an edge of the game, so the view can always go all the way round.
 - Apex Grand Prix (`games/apex-gp`) is built on the same pieces as Sundown City: preset `"custom"`, a manual camera, its own pipeline, the engine's input, storage and adaptive quality.
 
+## 0.6: live streaming, adverts that can be sold, crowds that move
+
+- **`stream`** (`src/stream.ts`): record a clip, or go live on one service or several at once. Twitch, YouTube, Kick, Facebook, TikTok, Restream and any other RTMP address go out through the desktop apps (their shell pipes the encoded picture to ffmpeg, one process per destination, so a service that refuses or drops out ends alone); any WHIP address (WebRTC, RFC 9725) works from a browser too. Every destination gets the chosen quality up to what it accepts (from 720p30 at 3 Mbps to 1440p60 at 24 Mbps); a service that takes less gets a copy re-encoded for it. The picture is the whole window with the game's panels. `stream.panel(root)` is the ready-made screen, `stream.badge(root)` the LIVE mark.
+- **`ads`** (`src/ads.ts`, `ads/`, `tools/ads.mjs`): every board, billboard and sponsor comes from one place. Offline, and by default, they are the house brands: Datavera.io, KimiLM, KimiOS and SemaFacts. Online, the games read `ads/manifest.json` from this repository, where each campaign has a share of the space in percent, dates, the games it runs in and its artwork; slots are shared out the same way on every machine and the house keeps the rest. A manifest can be signed (ECDSA P-256), the last one is kept for offline play, and viewable impressions are counted on the device by the industry's rule (half the advert on screen, 1.5 % of the screen, within 55°, one second). Nothing about the player is sent. [`ads/README.md`](ads/README.md) is the operator's guide.
+- **`crowd`** (`src/crowd.ts`): a crowd on one surface in one draw call, where every figure bobs and sways on its own, a wave runs along the stand, the stand shimmers from far away and camera flashes go off at night; waving flags as one instanced mesh.
+- `desktop/shell.cjs` and `desktop/preload.cjs`: the Electron shell both games share (window, network gate, capture of the game's own window without a prompt, the ffmpeg sender, stream keys in the system keychain).
+- Sundown City 0.4.0 and Apex Grand Prix 0.2.0 use all three.
+
 ## Build and test
 
 ```sh
 npm install
 npm run build     # dist/kimi-game.js (three external), .min.js, dist/play/*.html
 npm run check     # TypeScript
-npm test          # physics, AI, scene, instance-culling and bake tests (node, no browser)
+npm test          # physics, AI, scene, culling, bake, adverts and streaming tests (node, no browser)
+node tools/ads.mjs check   # validate ads/manifest.json and show who gets how many slots
 # templates: open dist/play/template-<kind>.html
 npm run serve     # then open http://localhost:8080/examples/star-arena/
 ```

@@ -2,7 +2,7 @@
 // opening up with the throttle), the nearest other cars with distance and Doppler, wind, tyres, kerbs,
 // the crowd, wheel guns, the start beeps, a fanfare, and the radio: a chirp, then the message spoken by
 // the browser's speech voice when there is one (the subtitle is always shown).
-import { sound } from "kimi/game";
+import { sound, stream } from "kimi/game";
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.8; this.voice = true; this.others = []; this.speaking = 0; }
@@ -12,6 +12,7 @@ export class Audio {
     const c = (this.ctx = new C());
     this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
     this.master = c.createGain(); this.master.gain.value = this.volume; this.master.connect(this.comp).connect(c.destination);
+    stream.tap(this.comp); // recordings and live streams carry the game's sound
     const n = c.sampleRate * 2;
     this.noise = c.createBuffer(1, n, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.brown = c.createBuffer(1, n, c.sampleRate); const b = this.brown.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = last * 3.5; }

@@ -8,7 +8,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { rng } from "kimi/game";
 import { N, HALF, PITCH, LOT, WALK, roadCentre, blockCentre, USE, PLACES, hash2 } from "./layout.js";
-import { groundMaterial, facadeMaterial, STYLE_WALL, M, mat, adTexture, AD_COUNT, canvasTexture, bakeCityMap } from "./materials.js";
+import { groundMaterial, facadeMaterial, STYLE_WALL, M, mat, adBoards, canvasTexture, bakeCityMap } from "./materials.js";
 
 // ---------------------------------------------------------------------------
 // Geometry builder: boxes and quads with world-scaled UVs, sorted by material and by a
@@ -239,17 +239,29 @@ export class World {
       beacon.add((x0 + x1) / 2, y0 + h + 14, (z0 + z1) / 2);
     }
     // billboards on some mid-rise roofs
-    if (h > 10 && h < 40 && this.r.next() < 0.18) this.billboard((x0 + x1) / 2, y0 + h, z0 + 1, Math.floor(this.r.next() * AD_COUNT));
+    // (the two random numbers are drawn as before, so the rest of the city comes out the same; a second chance
+    // from the building's own position puts a billboard on more of them)
+    const mid = h > 10 && h < 40, roll = mid ? this.r.next() : 1;
+    if (roll < 0.18) this.r.next();
+    if (roll < 0.18 || (mid && hash2(Math.round(x0), Math.round(z0)) < 0.16)) this.billboard((x0 + x1) / 2, y0 + h, z0 + 1);
   }
 
-  billboard(x, y, z, ad) {
+  billboard(x, y, z) {
     const frame = new THREE.Group();
-    const panel = new THREE.Mesh(new THREE.PlaneGeometry(10, 5), new THREE.MeshStandardMaterial({ map: adTexture(ad), emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0, roughness: 0.5 }));
-    panel.material.emissiveMap = panel.material.map;
+    // every billboard shares one material: its picture holds the adverts in rows, and each panel shows one row
+    const { atlas, map } = adBoards();
+    if (!this.adMat) {
+      this.adMat = new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0, roughness: 0.5 });
+      this.adMat.userData.night = 0.9;
+      this.sky.lamps.push(this.adMat);
+      this.adSlots = []; this.adNext = 0;
+    }
+    const row = this.adNext++, [v0, v1] = atlas.row(row), geo = new THREE.PlaneGeometry(10, 5), uv = geo.attributes.uv;
+    for (let k = 0; k < uv.count; k++) uv.setY(k, v0 + (v1 - v0) * uv.getY(k));
+    const panel = new THREE.Mesh(geo, this.adMat);
     panel.name = "billboard";
-    ((this.adMats ??= {})[ad] ??= []).push(panel.material);
-    panel.material.userData.night = 0.9;
-    this.sky.lamps.push(panel.material);
+    // for counting how long each advert is on screen (it faces -z)
+    this.adSlots.push({ x, y: y + 4.5, z, nx: 0, ny: 0, nz: -1, w: 10, h: 5, get creative() { return atlas.creatives[row % atlas.rows]; } });
     panel.position.set(0, 4.5, 0);
     panel.rotation.y = Math.PI;
     const back = new THREE.Mesh(new THREE.BoxGeometry(10.4, 5.4, 0.3), M.darkMetal());

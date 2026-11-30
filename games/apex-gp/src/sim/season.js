@@ -36,16 +36,31 @@ export function entries(player) {
     return { driver: d, team: team(d.team), player: false };
   });
 }
-/** A plausible grid without running qualifying: car and driver, shuffled a little. */
+/**
+ * A plausible grid without running qualifying. Each driver gets a lap from car and driver plus the luck of the
+ * session: everyone varies a little, about one in eight has a bad one (traffic, a mistake, a problem with the
+ * car) and starts well down, and about one in ten finds a lap nobody expected. No two grids come out alike,
+ * and the fast cars are still more often at the front.
+ */
 export function quickGrid(list, rand = Math.random) {
-  return list.map((e) => ({ id: e.driver.id, k: e.team.pace * 0.7 + e.driver.skill * 0.3 + (rand() - 0.5) * 0.035 })).sort((a, b) => b.k - a.k).map((x) => x.id);
+  const bell = () => (rand() + rand() + rand() - 1.5) / 1.5; // -1..1, mostly near 0
+  return list.map((e) => {
+    let k = e.team.pace * 0.7 + e.driver.skill * 0.3 + bell() * 0.022;
+    const luck = rand();
+    if (luck < 0.125) k -= 0.025 + rand() * 0.05; else if (luck > 0.9) k += 0.012 + rand() * 0.02;
+    return { id: e.driver.id, k };
+  }).sort((a, b) => b.k - a.k).map((x) => x.id);
 }
 
 export class Season {
   /** o: a saved state, or { name, code, no, seat (driver id whose car you take), helmet, length, difficulty } */
   constructor(o = {}) {
     Object.assign(this, { v: 1, year: 1, name: "You", code: "YOU", no: 1, seat: DRIVERS[DRIVERS.length - 1].id, helmet: null, length: "short", difficulty: "medium",
-      only: null, round: 0, stage: 0, grids: {}, done: [], points: {}, teamPoints: {}, wins: {}, podiums: {}, poles: {}, history: [], finished: false }, o);
+      only: null, round: 0, stage: 0, grids: {}, done: [], points: {}, teamPoints: {}, wins: {}, podiums: {}, poles: {}, history: [], finished: false,
+      // a season the computer plays alone (watch), with what the broadcast was asked for
+      watch: false, practice: true, wet: "random", speed: 1, loop: false,
+      // every new career has its own luck (grids, incidents, weather); a saved one keeps the luck it started with
+      salt: o.v ? 0 : (Math.random() * 1e6) | 0 }, o);
   }
   get player() { return { name: this.name, code: this.code, no: this.no, seat: this.seat, helmet: this.helmet }; }
   get team() { return team(DRIVERS.find((d) => d.id === this.seat).team); }
@@ -53,11 +68,11 @@ export class Season {
   get circuit() { return this.rounds[this.round]; }
   get sessions() { return weekend(this.circuit); }
   get session() { return this.sessions[this.stage]; }
-  entries() { return entries(this.player); }
+  entries() { return entries(this.watch ? null : this.player); }
   /** Options for the next session (pass to new Session with the track). */
   next() {
     const c = this.circuit, s = this.session, list = this.entries();
-    const o = { type: s.type, name: s.name, circuit: c.id, entries: list, seed: this.year * 1000 + this.round * 10 + this.stage + 1 };
+    const o = { type: s.type, name: s.name, circuit: c.id, entries: list, seed: this.year * 1000 + this.round * 10 + this.stage + 1 + (this.salt | 0) * 100003 };
     if (s.type === "race" || s.type === "sprint") {
       o.laps = raceLaps(c, this.length, s.type);
       o.grid = this.grids[s.type] ?? quickGrid(list, seeded(o.seed));
@@ -96,7 +111,7 @@ export class Season {
   }
   teams() { return TEAMS.map((t) => ({ id: t.id, name: t.name, points: this.teamPoints[t.id] ?? 0 })).sort((a, b) => b.points - a.points); }
   position() { return this.drivers().findIndex((d) => d.player) + 1; }
-  toJSON() { const { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished } = this; return { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished }; }
+  toJSON() { const { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished, salt, watch, practice, wet, speed, loop } = this; return { v, year, only, name, code, no, seat, helmet, length, difficulty, round, stage, grids, done, points, teamPoints, wins, podiums, poles, history, finished, salt, watch, practice, wet, speed, loop }; }
 }
 /** A plausible classification without running the session (for simulating long races at once). */
 export function quickResult(type, list, seed, laps, lapTime) {

@@ -5,6 +5,7 @@
 
 import * as THREE from "three";
 import { HALF, PITCH, N } from "./layout.js";
+import { ads } from "kimi/game";
 
 // Noise comes from a small tiling texture, made once: a texture lookup instead of 16 hashes per
 // fbm call (the ground used about 60 per pixel), and mipmaps keep it from shimmering far away.
@@ -441,32 +442,22 @@ export function canvasTexture(w, h, draw, repeat = 1) {
   return t;
 }
 
-/** Billboards: original brands only. */
-const ADS = [
-  ["NOVA COLA", "ice cold since 1963", "#c81e2b", "#fff"],
-  ["METRO EXPRESS", "every route · every day", "#1b9e5a", "#ffe14d"],
-  ["SUMMIT DATA", "5G everywhere you roam", "#ffb300", "#1a1a1a"],
-  ["KIMI OS", "talk to your computer", "#101828", "#36e2ff"],
-  ["FRESHDAY MILK", "from the valley farms", "#f4f1ea", "#1f6fb2"],
-  ["RIDE SAFE", "helmets save lives", "#ff5a1f", "#fff"],
-];
-export function adTexture(i) {
-  const [title, sub, bg, fg] = ADS[i % ADS.length];
-  return canvasTexture(512, 256, (c, w, h) => {
-    const g = c.createLinearGradient(0, 0, w, h);
-    g.addColorStop(0, bg); g.addColorStop(1, shade(bg, -0.25));
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
-    c.fillStyle = fg;
-    c.globalAlpha = 0.15;
-    for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(w * 0.85, h * 0.5, 30 + k * 28, 0, Math.PI * 2); c.lineWidth = 8; c.strokeStyle = fg; c.stroke(); }
-    c.globalAlpha = 1;
-    c.font = "900 64px system-ui, sans-serif";
-    c.fillText(title, 28, 118);
-    c.font = "500 28px system-ui, sans-serif";
-    c.fillText(sub, 30, 170);
-  });
+/**
+ * Billboards: the adverts come from the engine's ads (the house brands, unless the operator's manifest gives
+ * advertisers a share of the space). One picture holds AD_COUNT of them in rows; it is redrawn when they change.
+ */
+export const AD_COUNT = 8;
+let adSheet = null;
+export function adBoards() {
+  if (!adSheet) {
+    const atlas = ads.atlas(AD_COUNT, { w: 512, rh: 256, group: "billboards" });
+    const map = new THREE.CanvasTexture(atlas.canvas);
+    map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 8;
+    atlas.onRedraw = () => { map.needsUpdate = true; };
+    adSheet = { atlas, map };
+  }
+  return adSheet;
 }
-export const AD_COUNT = ADS.length;
 
 function shade(hex, k) {
   const c = new THREE.Color(hex);
@@ -487,8 +478,12 @@ export function liveryTexture(i) {
     c.fillRect(0, h * 0.88, w, h * 0.12);
     c.font = "italic 900 54px system-ui, sans-serif";
     c.fillStyle = "#fff"; c.strokeStyle = d; c.lineWidth = 6;
+    // the side carries an advert (one of six shared out by the ads engine) beside the route name
     const name = LIVERY_NAMES[i % LIVERY_NAMES.length];
-    c.strokeText(name, 30, 74); c.fillText(name, 30, 74);
+    c.font = "italic 900 34px system-ui, sans-serif";
+    c.strokeText(name, 22, 44); c.fillText(name, 22, 44);
+    const ad = ads.plan(6, "vans")[i % 6];
+    if (ad) { c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(196, 56, 300, 52); ads.draw(c, ad, 198, 58, 296, 48); }
   });
 }
 

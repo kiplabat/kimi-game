@@ -1,0 +1,163 @@
+// The desktop shell shared by the games in this repository: a window around one self-contained HTML file.
+// The game cannot reach the internet, except for:
+//   - the adverts manifest (a JSON file and pictures the operator publishes; nothing is sent);
+//   - a live stream the player starts (ffmpeg sends it over RTMP, or the page sends it to a WHIP address).
+// prepare.cjs copies this file and preload.cjs next to each game's main.cjs.
+const { app, BrowserWindow, Menu, session, ipcMain, safeStorage } = require("electron");
+const path = require("path");
+const fs = require("fs");
+const { spawn, spawnSync } = require("child_process");
+
+const ADS = ["https://raw.githubusercontent.com/kiplabat/kimi-game/"];
+
+// games want the graphics card even on machines Chromium is cautious about, and full speed when unfocused
+app.commandLine.appendSwitch("ignore-gpu-blocklist");
+app.commandLine.appendSwitch("enable-gpu-rasterization");
+app.commandLine.appendSwitch("disable-background-timer-throttling");
+app.commandLine.appendSwitch("disable-renderer-backgrounding");
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+
+/** Where ffmpeg is: KIMI_FFMPEG, beside the app, or on the PATH. */
+let ffmpegPath;
+function findFfmpeg() {
+  if (ffmpegPath !== undefined) return ffmpegPath;
+  const exe = process.platform === "win32" ? "ffmpeg.exe" : "ffmpeg";
+  const tries = [process.env.KIMI_FFMPEG, path.join(process.resourcesPath ?? __dirname, exe), path.join(path.dirname(process.execPath), exe), exe].filter(Boolean);
+  for (const t of tries) { try { const r = spawnSync(t, ["-version"], { timeout: 4000, windowsHide: true }); if (r.status === 0) return (ffmpegPath = t); } catch {} }
+  return (ffmpegPath = null);
+}
+let encoders;
+function h264Encoder(ff) {
+  if (encoders === undefined) { try { encoders = String(spawnSync(ff, ["-hide_banner", "-encoders"], { timeout: 5000, windowsHide: true }).stdout); } catch { encoders = ""; } }
+  return ["libx264", "libopenh264", "h264_nvenc", "h264_qsv", "h264_amf", "h264_vaapi"].find((e) => encoders.includes(" " + e + " ")) ?? null;
+}
+/** ffmpeg's last words, in plain language. */
+function explain(text) {
+  if (/Connection refused|timed out|Network is unreachable|Failed to resolve|Name or service not known|Cannot open connection|No route/i.test(text)) return "The service could not be reached. Check the address and the internet connection.";
+  if (/Unauthorized|\b40[13]\b|Invalid stream key|NetStream\.Publish\.(BadName|Denied)|Authentication/i.test(text)) return "The service refused the stream key.";
+  if (/Broken pipe|Connection reset|End of file|Error writing trailer/i.test(text)) return "The service closed the connection.";
+  if (/Unknown encoder|Encoder .* not found/i.test(text)) return "This ffmpeg cannot encode for the service (no H.264 or AAC encoder).";
+  if (/Protocol not found|tls|ssl/i.test(text) && /rtmps/i.test(text)) return "This ffmpeg cannot make secure (rtmps) connections.";
+  const last = text.trim().split(/\r?\n/).filter(Boolean).pop();
+  return last ? "ffmpeg: " + last.slice(0, 160) : "";
+}
+
+exports.run = function run({ title, file = path.join(__dirname, "app", "index.html"), search = () => ({}) }) {
+  let win = null;
+  const outs = new Map(), done = new Map(); // destinations being sent to, and those that have ended
+  const allowed = new Set();
+  const keyFile = () => path.join(app.getPath("userData"), "stream-keys.json");
+  const readKeys = () => { try { return JSON.parse(fs.readFileSync(keyFile(), "utf8")); } catch { return {}; } };
+
+  function create() {
+    win = new BrowserWindow({
+      width: 1600, height: 900, minWidth: 960, minHeight: 540,
+      backgroundColor: "#000000", title, show: false, autoHideMenuBar: true,
+      icon: path.join(process.resourcesPath ?? __dirname, "icon.png"),
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false, spellcheck: false, preload: path.join(__dirname, "preload.cjs") },
+    });
+    Menu.setApplicationMenu(null);
+    win.once("ready-to-show", () => win.show());
+    win.webContents.on("before-input-event", (event, input) => {
+      if (input.type !== "keyDown") return;
+      if (input.key === "F11" || (input.alt && input.key === "Enter")) { win.setFullScreen(!win.isFullScreen()); event.preventDefault(); }
+    });
+    win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    win.webContents.on("will-navigate", (e) => e.preventDefault());
+    win.on("closed", () => { stop(); win = null; });
+    win.loadFile(file, search(process.argv));
+  }
+  // One ffmpeg per destination: each gets the same encoded stream on its standard input, so a service that
+  // refuses or drops out ends alone and the others carry on.
+  function stop() {
+    for (const o of outs.values()) { const p = o.proc; o.proc = null; if (!p) continue; try { p.stdin.end(); } catch {} setTimeout(() => { try { p.kill(); } catch {} }, 2500); }
+    outs.clear();
+  }
+  function snapshot() {
+    const outputs = {}; let sent = 0, live = false, error = "";
+    for (const [id, o] of [...outs, ...done]) { outputs[id] = { live: !!o.proc, ended: !o.proc, error: o.error, sent: o.sent }; sent = Math.max(sent, o.sent); live = live || !!o.proc; error = error || o.error; }
+    return { live, ended: !live && (outs.size > 0 || done.size > 0), error: live ? "" : error, sent, outputs };
+  }
+  function finish(id, o, error) {
+    if (outs.get(id) !== o) return; // stopped on purpose
+    o.proc = null; o.error = error; outs.delete(id); done.set(id, o);
+    win?.webContents.send("stream:status", snapshot());
+  }
+  function videoArgs(ff, o, fps) {
+    const kbps = Math.max(500, Math.min(51000, o.kbps | 0 || 3000));
+    if (o.copy && !o.scaleH) return ["-c:v", "copy"];
+    const enc = h264Encoder(ff);
+    if (!enc) return null;
+    const tune = enc === "libx264" ? ["-preset", "veryfast", "-tune", "zerolatency", "-profile:v", "high"] : enc === "h264_nvenc" ? ["-preset", "p4", "-rc", "cbr"] : [];
+    const scale = o.scaleH ? ["-vf", `scale=-2:'min(${o.scaleH | 0},ih)':flags=bicubic`] : [];
+    return [...scale, "-c:v", enc, "-pix_fmt", "yuv420p", "-b:v", kbps + "k", "-maxrate", kbps + "k", "-bufsize", kbps * 2 + "k", "-g", String(fps * 2), ...tune];
+  }
+
+  ipcMain.handle("stream:probe", () => findFfmpeg());
+  ipcMain.handle("stream:state", () => snapshot());
+  ipcMain.handle("stream:start", (_e, o) => {
+    const ff = findFfmpeg();
+    if (!ff) return { error: "ffmpeg was not found on this computer." };
+    const list = Array.isArray(o?.outputs) ? o.outputs : [{ id: "main", url: o?.url, copy: o?.copy, kbps: o?.kbps }];
+    if (!list.length || list.length > 8) return { error: "Choose between one and eight destinations." };
+    for (const x of list) if (typeof x?.url !== "string" || !/^rtmps?:\/\/[^\s]+$/.test(x.url)) return { error: "The address should start with rtmp:// or rtmps://" };
+    stop(); done.clear();
+    const fps = Math.max(15, Math.min(60, o.fps | 0 || 30)), errors = {};
+    for (const x of list) {
+      const id = String(x.id ?? "main").slice(0, 40), video = videoArgs(ff, x, fps);
+      if (!video) { errors[id] = "This ffmpeg has no H.264 encoder, which this destination needs at the chosen quality."; done.set(id, { proc: null, sent: 0, error: errors[id] }); continue; }
+      const args = ["-hide_banner", "-loglevel", "warning", "-nostats", "-progress", "pipe:1", "-fflags", "+genpts", "-i", "pipe:0", ...video, "-c:a", "aac", "-b:a", "160k", "-ar", "44100", "-ac", "2", "-f", "flv", "-flvflags", "no_duration_filesize", x.url];
+      const out = { proc: null, sent: 0, error: "" }; let err = "";
+      const p = (out.proc = spawn(ff, args, { stdio: ["pipe", "pipe", "pipe"], windowsHide: true }));
+      outs.set(id, out);
+      // ffmpeg reports how much it has sent: that is how the page knows the service accepted the stream
+      p.stdout.on("data", (d) => { const m = String(d).match(/total_size=(\d+)/g); if (m) out.sent = +m[m.length - 1].slice(11); });
+      p.stderr.on("data", (d) => { err = (err + d).slice(-4000); });
+      p.stdin.on("error", () => {});
+      p.on("error", (e) => finish(id, out, "ffmpeg could not be started: " + e.message));
+      p.on("exit", (code) => finish(id, out, out.error || (code === 0 ? "" : explain(err) || "The stream stopped.")));
+    }
+    return { ok: outs.size > 0, errors, error: outs.size ? "" : Object.values(errors)[0] };
+  });
+  ipcMain.on("stream:write", (_e, buf) => {
+    if (!buf || !outs.size) return;
+    const data = Buffer.from(buf);
+    for (const [id, o] of outs) {
+      if (!o.proc) continue;
+      // a destination whose connection cannot keep up is ended (a gap would break its stream), the rest carry on
+      if (o.proc.stdin.writableLength > 48 * 1024 * 1024) { const p = o.proc; o.error = "The connection to this service is too slow for the chosen quality."; try { p.kill(); } catch {} continue; }
+      try { o.proc.stdin.write(data); } catch {}
+    }
+  });
+  ipcMain.handle("stream:stop", () => { stop(); return { ok: true }; });
+  // stream keys are kept encrypted by the system's keychain; without one they are not kept at all
+  ipcMain.handle("keys:get", (_e, id) => {
+    try { const v = readKeys()[String(id)]; return v && safeStorage.isEncryptionAvailable() ? safeStorage.decryptString(Buffer.from(v, "base64")) : ""; } catch { return ""; }
+  });
+  ipcMain.handle("keys:set", (_e, id, key) => {
+    try {
+      if (!safeStorage.isEncryptionAvailable()) return false;
+      const all = readKeys();
+      if (key) all[String(id)] = safeStorage.encryptString(String(key)).toString("base64"); else delete all[String(id)];
+      fs.writeFileSync(keyFile(), JSON.stringify(all), { mode: 0o600 });
+      return true;
+    } catch { return false; }
+  });
+  // a WHIP address the player typed: let the page reach that one origin
+  ipcMain.handle("net:allow", (_e, origin) => { if (typeof origin === "string" && /^(https:\/\/[^/\s]+|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?)$/.test(origin)) { allowed.add(origin); return true; } return false; });
+
+  app.whenReady().then(() => {
+    const s = session.defaultSession;
+    s.setPermissionRequestHandler((_wc, permission, done) => done(["pointerLock", "fullscreen", "media", "display-capture"].includes(permission)));
+    s.setPermissionCheckHandler((_wc, permission) => ["pointerLock", "fullscreen", "media", "display-capture"].includes(permission));
+    // recording and streaming capture the game's own window, without a system prompt
+    s.setDisplayMediaRequestHandler((request, callback) => callback({ video: request.frame }));
+    s.webRequest.onBeforeRequest((d, done) => {
+      const u = d.url;
+      const ok = /^(file|data|blob|devtools):/.test(u) || ADS.some((p) => u.startsWith(p)) || [...allowed].some((o) => u.startsWith(o + "/") || u === o);
+      done({ cancel: !ok });
+    });
+    create();
+  });
+  app.on("window-all-closed", () => { stop(); app.quit(); });
+};

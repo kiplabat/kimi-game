@@ -3,7 +3,9 @@
 // landmarks. Everything is original and generic: the shapes say "this kind of place", brands are invented.
 import * as THREE from "three";
 import { Geo, col, mix, textAtlas } from "./geo.js";
-import { clamp, smooth, BRANDS } from "./trackview.js";
+import { clamp, smooth } from "./trackview.js";
+import { TEAMS } from "../data/teams.js";
+import { ads, crowd as crowds } from "kimi/game";
 
 const CITY = {
   monaco: { h: [16, 52], step: 9, gap: 4, tints: ["#e8d9b8", "#e6c3a0", "#d9b08c", "#f0e6d2", "#d8a48f"], rows: 3, roof: "#b5553a" },
@@ -58,11 +60,28 @@ const lim = (B, i, sd) => { const T = B.T, k = T.idx(Math.round(i)); return sd >
 export function buildScenery(B) {
   const T = B.T, n = T.n, th = B.theme, M = B.mat, rand = B.rand, pit = T.pit;
   const solid = new Geo(), crowd = new Geo(), boards = new Geo(), metal = new Geo(), build = new Geo(), glow = new Geo(), fence = new Geo();
-  const brandCols = ["#101418", "#0b3d91", "#b3121d", "#f2f2f2", "#0f6b4a", "#f0b400", "#5a189a", "#e65100"];
-  const atlas = (B.brandAtlas = textAtlas([...BRANDS.map((t, k) => ({ text: t, bg: brandCols[k % brandCols.length], fg: ["#f2f2f2", "#f0b400"].includes(brandCols[k % brandCols.length]) ? "#101010" : "#ffffff" })),
-    { text: "150", bg: "#f2f2f2", fg: "#101010" }, { text: "100", bg: "#f2f2f2", fg: "#101010" }, { text: "50", bg: "#f2f2f2", fg: "#101010" }], { w: 512, rh: 64 }));
-  const NB = BRANDS.length;
-  const mBoard = (B.mat.ads = B.sky.lit(new THREE.MeshStandardMaterial({ map: atlas.map, emissiveMap: atlas.map, emissive: 0xffffff, roughness: 0.6, side: THREE.DoubleSide }), 0.55, 0));
+  // adverts: 20 board strips and 8 billboards, shared out by the ads engine (the house brands, unless the
+  // operator's manifest gives advertisers a share); both canvases are redrawn when the adverts change
+  const adTex = (a) => { const t = new THREE.CanvasTexture(a.canvas); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8; a.onRedraw = () => { t.needsUpdate = true; }; return t; };
+  const atlas = (B.adAtlas = ads.atlas(20, { w: 512, rh: 64, group: "boards" })), bills = (B.billAtlas = ads.atlas(8, { w: 512, rh: 256, group: "billboards" }));
+  const boardTex = adTex(atlas), billTex = adTex(bills), bill = new Geo(), dist = new Geo(), flagSpots = [];
+  const mBoard = (B.mat.ads = B.sky.lit(new THREE.MeshStandardMaterial({ map: boardTex, emissiveMap: boardTex, emissive: 0xffffff, roughness: 0.6, side: THREE.DoubleSide }), 0.55, 0));
+  const mBill = (B.mat.bills = B.sky.lit(new THREE.MeshStandardMaterial({ map: billTex, emissiveMap: billTex, emissive: 0xffffff, roughness: 0.6, side: THREE.DoubleSide }), 0.7, 0));
+  const distAtlas = (B.brandAtlas = textAtlas(["150", "100", "50"].map((t) => ({ text: t, bg: "#f2f2f2", fg: "#101010" })), { w: 128, rh: 64 }));
+  B.adSlots = [];
+  // directions on the ground, from the track itself: from a point beside it towards it, and back along it (towards the cars arriving)
+  const unit = (a, b) => { const x = a[0] - b[0], z = a[2] - b[2], l = Math.hypot(x, z) || 1; return [x / l, z / l]; };
+  const toTrack = (i, sd) => unit(B.P(i, 0), B.P(i, sd * 10)), back = (i) => unit(B.P(i - 3, 0), B.P(i, 0));
+  let nextBoard = 0, nextBill = 0;
+  const slot = (p, nx, nz, w, h, a, row) => B.adSlots.push({ x: p[0], y: p[1], z: p[2], nx, ny: 0, nz, w, h, get creative() { return a.creatives[row % a.rows]; } });
+  /** A billboard w wide facing (nx, nz), its lower edge `posts` above p; it stands on two posts when posts > 0. */
+  const billboard = (p, nx, nz, w, posts = 0) => {
+    const h = w / 2, row = nextBill++, [v0, v1] = bills.row(row), rx = -nz, rz = nx, y0 = p[1] + posts;
+    const A = [p[0] - rx * w / 2, y0, p[2] - rz * w / 2], Bq = [p[0] + rx * w / 2, y0, p[2] + rz * w / 2], up = (q) => [q[0], q[1] + h, q[2]];
+    bill.quad(Bq, A, up(A), up(Bq), [1, 1, 1], [0, v0, 1, v1]);
+    if (posts) { for (const e of [-0.36, 0.36]) metal.cyl(p[0] + rx * w * e - nx * 0.25, p[1] - 1, p[2] + rz * w * e - nz * 0.25, 0.16, 0.16, posts + h + 1, 6, dark); solid.box(p[0] - nx * 0.14, y0 - 0.15, p[2] - nz * 0.14, w + 0.3, h + 0.3, 0.16, Math.atan2(rz, rx), dark); }
+    slot([p[0], y0 + h / 2, p[2]], nx, nz, w, h, bills, row);
+  };
   const inPit = (i, sd) => sd === pit.side && T.inPitSpan(T.idx(Math.round(i)) * T.ds);
   const grey = col("#8d9299"), concrete = col("#b9bcc0"), dark = col("#2a2c30"), white = col("#eceef0");
 
@@ -73,46 +92,66 @@ export function buildScenery(B) {
     s.box(0, 0, depth, len, h1 + (roof ? 3.6 : 1), 0.5, 0, mix(concrete, tint, 0.35)); // the back
     for (const e of [-1, 1]) s.quad([e * len / 2, 0, 0.3], [e * len / 2, 0, depth], [e * len / 2, h1, depth], [e * len / 2, h0, 0.3], concrete); // the ends
     s.quad([len / 2, 0, 0.3], [-len / 2, 0, 0.3], [-len / 2, h0, 0.3], [len / 2, h0, 0.3], concrete);
-    c.quad([len / 2, h0, 0.55], [-len / 2, h0, 0.55], [-len / 2, h1, depth - 0.3], [len / 2, h1, depth - 0.3], [1, 1, 1], [0, 0, len / 16, rows * 0.5]);
+    // one person about half a metre wide; each stand starts at its own place in the crowd's picture, drawn afresh
+    // every session, so no two stands hold the same people and no two visits look alike
+    const u0 = Math.floor(Math.random() * 64) / 64, v0 = Math.floor(Math.random() * 16) / 16;
+    c.quad([len / 2, h0, 0.55], [-len / 2, h0, 0.55], [-len / 2, h1, depth - 0.3], [len / 2, h1, depth - 0.3], [1, 1, 1], [u0, v0, u0 + len / 32, v0 + rows * 0.34]);
     if (roof) { s.quad([-len / 2, h1 + 3.6, depth], [len / 2, h1 + 3.6, depth], [len / 2, h1 + 5.2, 1.5], [-len / 2, h1 + 5.2, 1.5], white); s.quad([len / 2, h1 + 3.4, depth], [-len / 2, h1 + 3.4, depth], [-len / 2, h1 + 5.0, 1.5], [len / 2, h1 + 5.0, 1.5], grey);
       for (const e of [-len / 2 + 0.4, len / 2 - 0.4]) s.beam([e, h1, depth - 0.4], [e, h1 + 3.5, depth - 0.4], 0.35, grey); }
     return [s, c, depth];
   };
   for (const st of B.stands) {
-    const L = lim(B, st.i, st.sd), d = L + 4.5, [s, c, depth] = standGeo(st.len, st.rows, st.roof, col(BRANDS.length ? brandCols[(Math.round(st.i) >> 3) % 3 + 1] : "#888"));
+    const L = lim(B, st.i, st.sd), d = L + 4.5, [s, c, depth] = standGeo(st.len, st.rows, st.roof, col(["#0b3d91", "#b3121d", "#f2f2f2"][(Math.round(st.i) >> 3) % 3]));
     const p = B.P(st.i, st.sd * (d + depth / 2));
     if (inPit(st.i, st.sd) || !B.clear(p[0], p[2], depth / 2 + 2, Math.round(st.i), 0)) continue;
     const m = frame(B, st.i, st.sd, d);
     solid.add(s, m); crowd.add(c, m);
+    const at = (lx, y, lz) => { const v = new THREE.Vector3(lx, y, lz).applyMatrix4(m); return [v.x, v.y, v.z]; };
+    // an advert along the front of the roof, and flags held up in the crowd
+    if (st.roof) { const y = 2.4 + st.rows * 3.6 + 4.1, row = nextBoard++, [v0, v1] = atlas.row(row); boards.quad(at(st.len / 2, y, 1.4), at(-st.len / 2, y, 1.4), at(-st.len / 2, y + 1.2, 1.4), at(st.len / 2, y + 1.2, 1.4), [1, 1, 1], [0, v0, 2, v1]); }
+    // (who brought a flag, and where they sit, changes from session to session)
+    for (let k = Math.floor(Math.random() * (st.main ? 5 : 4)); k > 0; k--) { const t = 0.12 + Math.random() * 0.75, f = at((Math.random() - 0.5) * (st.len - 3), 2.4 + t * st.rows * 3.6, 0.55 + t * (depth - 0.85)); flagSpots.push([f[0], f[1], f[2], Math.random() * 6.283]); }
     B.keepOut.push([p[0], p[2], Math.max(st.len, depth) * 0.62]);
     if (st.main && Math.abs(T.gap(0, T.idx(Math.round(st.i)) * T.ds)) < 14) B.tv.push({ x: p[0], y: p[1] + 16, z: p[2], i: Math.round(st.i), reach: 520, main: true });
   }
 
   // ---- advertising: boards on the barriers, bridges over the straights, distance boards
-  const boardOn = (i, sd, len, row, y0, y1, d) => {
-    const j = i + len / T.ds, a = B.P(j, sd * d, y0), b = B.P(i, sd * d, y0), [v0, v1] = atlas.row(row);
+  const boardOn = (i, sd, len, row, y0, y1, d, geo = boards, from = atlas) => {
+    const j = i + len / T.ds, a = B.P(j, sd * d, y0), b = B.P(i, sd * d, y0), [v0, v1] = from.row(row);
     const up = (p) => [p[0], p[1] + (y1 - y0), p[2]];
-    if (sd > 0) boards.quad(a, b, up(b), up(a), [1, 1, 1], [0, v0, 1, v1]); else boards.quad(b, a, up(a), up(b), [1, 1, 1], [0, v0, 1, v1]);
+    if (sd > 0) geo.quad(a, b, up(b), up(a), [1, 1, 1], [0, v0, 1, v1]); else geo.quad(b, a, up(a), up(b), [1, 1, 1], [0, v0, 1, v1]);
+    if (from === atlas) { const n = toTrack(i + len / T.ds / 2, sd); slot([(a[0] + b[0]) / 2, a[1] + (y1 - y0) / 2, (a[2] + b[2]) / 2], n[0], n[1], len, y1 - y0, atlas, row); }
   };
   for (let i = 0, k = 0; i < n; i += 14, k++) for (const sd of [-1, 1]) {
     if (inPit(i, sd) || rand() < 0.3) continue;
-    const L = lim(B, i, sd), row = Math.floor(rand() * NB);
+    const L = lim(B, i, sd), row = nextBoard++;
     if (T.street) boardOn(i, sd, 7.5, row, 0.12, 1.0, L - 0.03);
     else { boardOn(i, sd, 9, row, 1.0, 2.1, L + 1.4); for (const e of [0.2, 8.8]) { const p = B.P(i + e / T.ds, sd * (L + 1.5)); metal.cyl(p[0], p[1], p[2], 0.06, 0.06, 2.1, 5, dark); } }
   }
   const bridges = [];
   for (let i = 0, last = -999; i < n; i++) { if (T.straight[i] && i - last > 420 / T.ds && Math.abs(T.gap(0, i * T.ds)) > 180 && !T.inPitSpan(i * T.ds) && T.straight[T.idx(i + 30)] && T.straight[T.idx(i - 30)]) { bridges.push(i); last = i; } }
   for (const i of bridges.slice(0, 5)) {
-    const wl = T.limL[i] + 1.2, wr = T.limR[i] + 1.2, a = B.P(i, -wl), b = B.P(i, wr), H = 7.4, row = Math.floor(rand() * NB), [v0, v1] = atlas.row(row);
+    const wl = T.limL[i] + 1.2, wr = T.limR[i] + 1.2, a = B.P(i, -wl), b = B.P(i, wr), H = 7.4, row = nextBoard++, [v0, v1] = atlas.row(row);
     metal.cyl(a[0], a[1], a[2], 0.3, 0.3, H + 2, 8, dark); metal.cyl(b[0], b[1], b[2], 0.3, 0.3, H + 2, 8, dark);
     const y = Math.max(a[1], b[1]) + H, A = [a[0], y, a[2]], Bq = [b[0], y, b[2]], up = (p) => [p[0], p[1] + 2, p[2]];
     boards.quad(A, Bq, up(Bq), up(A), [1, 1, 1], [0, v0, Math.round((wl + wr) / 16), v1]);
     metal.beam([a[0], y - 0.1, a[2]], [b[0], y - 0.1, b[2]], 0.3, dark); metal.beam([a[0], y + 2.1, a[2]], [b[0], y + 2.1, b[2]], 0.3, dark);
+    { const n = back(i); slot([(a[0] + b[0]) / 2, y + 1, (a[2] + b[2]) / 2], n[0], n[1], wl + wr, 2, atlas, row); }
   }
+  // billboards on posts, turned to face the cars as they arrive: at the big stops and along the straights
+  const billAt = (i, sd) => {
+    const p = B.P(i, sd * (lim(B, i, sd) + 9)), f = back(i), s = toTrack(i, sd), n = unit([f[0] + s[0] * 0.6, 0, f[1] + s[1] * 0.6], [0, 0, 0]);
+    if (inPit(i, sd) || !B.clear(p[0], p[2], 6, Math.round(i), 1)) return;
+    p[1] = B.ground(p[0], p[2]); billboard(p, n[0], n[1], 12, 3.2); B.keepOut.push([p[0], p[2], 6]);
+  };
+  for (const bi of B.braking.slice(0, 8)) billAt(T.idx(bi + Math.round(60 / T.ds)), T.k[T.idx(bi + 40)] > 0 ? -1 : 1);
+  for (const i of bridges.slice(0, 5)) billAt(T.idx(i + Math.round(140 / T.ds)), -pit.side);
+  // and one on race control, over the pit lane
+  if (B.raceControl) { const [x, y, z, i, depth] = B.raceControl, n = toTrack(i, pit.side), o = depth / 2 + 0.3; billboard([x + n[0] * o, y + 8.5, z + n[1] * o], n[0], n[1], 12); }
   for (const bi of B.braking) [150, 100, 50].forEach((m, k) => {
     const i = T.idx(bi - Math.round(m / T.ds)), sd = T.k[T.idx(bi + 40)] > 0 ? -1 : 1, L = lim(B, i, sd);
     if (inPit(i, sd)) return;
-    boardOn(i, sd, 1.6, NB + k, 1.2, 2.2, L - 0.4 - (T.street ? 0 : 1.2));
+    boardOn(i, sd, 1.6, k, 1.2, 2.2, L - 0.4 - (T.street ? 0 : 1.2), dist, distAtlas);
   });
 
   // ---- marshal posts with a light panel, every few hundred metres
@@ -149,8 +188,10 @@ export function buildScenery(B) {
 
   // ---- the buildings of the street circuits (rows behind the fences), and a paddock behind the pits
   const city = CITY[T.id];
-  const tower = (x, y, z, w, d, h, yaw, tint, roof, neon) => {
+  const tower = (x, y, z, w, d, h, yaw, tint, roof, neon, face) => {
     build.box(x, y - 3, z, w, h + 3, d, yaw, tint, { uv: 19.2, uvy: 25.6, top: roof });
+    // some of the buildings that face the track carry a billboard
+    if (face && h > 13 && rand() < 0.3) billboard([x + face[0] * (d / 2 + 0.25), y + Math.min(h * 0.5, 15), z + face[1] * (d / 2 + 0.25)], face[0], face[1], Math.min(w * 0.85, 16));
     if (neon && h > 40) { const nc = [[4, 0.3, 2.2], [0.3, 3, 4], [4, 2.4, 0.2], [2.6, 0.4, 4]][Math.floor(rand() * 4)]; glow.box(x, y + h * (0.5 + rand() * 0.4), z, w + 0.5, 1.6, d + 0.5, yaw, nc); glow.box(x, y + h + 0.2, z, w * 0.6, 3, 1, yaw, nc); }
   };
   if (city) {
@@ -160,7 +201,7 @@ export function buildScenery(B) {
       const off = lim(B, i, sd) + city.gap + d / 2 + row * (26 + rand() * 10), p = B.P(i, sd * off);
       if (!B.clear(p[0], p[2], Math.hypot(w, d) / 2, i, 2)) continue;
       const y = B.ground(p[0], p[2]);
-      tower(p[0], y, p[2], w, d, h, B.hAt(i), col(city.tints[Math.floor(rand() * city.tints.length)]), col(city.roof), city.neon);
+      tower(p[0], y, p[2], w, d, h, B.hAt(i), col(city.tints[Math.floor(rand() * city.tints.length)]), col(city.roof), city.neon, row === 0 ? toTrack(i, sd) : null);
       B.keepOut.push([p[0], p[2], Math.hypot(w, d) / 2 - 1]);
     }
   }
@@ -180,6 +221,16 @@ export function buildScenery(B) {
 
   for (const [g, m, cast] of [[solid, M.solid, !B.night], [crowd, M.crowd, false], [metal, M.metal, !B.night], [build, M.build, !B.night], [glow, M.glow, false], [fence, M.fence, false]]) { const mesh = g.mesh(m, { cast }); if (mesh) B.group.add(mesh); }
   const bm = boards.mesh(mBoard); if (bm) B.group.add(bm);
+  const blm = bill.mesh(mBill); if (blm) B.group.add(blm);
+  B.mat.dist = new THREE.MeshStandardMaterial({ map: distAtlas.map, roughness: 0.7, side: THREE.DoubleSide });
+  const dm = dist.mesh(B.mat.dist); if (dm) B.group.add(dm);
+  // the crowd moves: the stands' material is the engine's, with flags among the people
+  if (flagSpots.length) {
+    const fl = (B.flags = crowds.flags(flagSpots.length)), o = new THREE.Object3D(), c = new THREE.Color(), cols = TEAMS.flatMap((t) => [t.livery[0], t.livery[1]]);
+    flagSpots.forEach((f, k) => { o.position.set(f[0], f[1], f[2]); o.rotation.set(0, f[3], 0); o.updateMatrix(); fl.setMatrixAt(k, o.matrix); fl.setColorAt(k, c.set(cols[Math.floor(Math.random() * cols.length)])); });
+    B.mat.flags = fl.material; B.group.add(fl);
+  }
+  B.dynamic.push({ update(dt) { crowds.update(M.crowd, dt, B.excite ?? 0.2, B.night ? 1 : 0); if (B.flags) crowds.update(B.flags.material, dt, B.excite ?? 0.2); } });
   trees(B);
 }
 
@@ -291,7 +342,7 @@ function landmarks(B, G) {
           const mx = cx + Math.cos(am) * (r0 + r1) / 2, mz = cz + Math.sin(am) * (r0 + r1) / 2;
           if (!B.clear(mx, mz, (r1 - r0) / 2 + 3, -1, 2)) continue;
           const P = (r, a, h) => [cx + Math.cos(a) * r, y + h, cz + Math.sin(a) * r];
-          crowd.quad(P(r0, a1, 3), P(r0, a0, 3), P(r1, a0, lm.h), P(r1, a1, lm.h), [1, 1, 1], [0, 0, 1.2, 2]);
+          crowd.quad(P(r0, a1, 3), P(r0, a0, 3), P(r1, a0, lm.h), P(r1, a1, lm.h), [1, 1, 1], [k / 64, 0, k / 64 + (6.283 * R * 0.8) / segs / 32, Math.max(1, (R * 0.38) / 14)]);
           solid.quad(P(r1, a0, 0), P(r1, a1, 0), P(r1, a1, lm.h + 2), P(r1, a0, lm.h + 2), white);
           solid.quad(P(r0, a1, 0), P(r0, a0, 0), P(r0, a0, 3), P(r0, a1, 3), white);
           B.keepOut.push([mx, mz, (r1 - r0) / 2 + 2]);

@@ -41,8 +41,9 @@ export class UI {
     }, true);
   }
   get open() { return !!this.el; }
-  close() { this.el?.remove(); this.el = null; this.back = null; }
-  /** o: { title, sub, logo, wide, mid, parts: [element | html], buttons: [{ label, sub, go, pri }], back } */
+  close() { clearInterval(this.autoT); this.autoT = 0; this.el?.remove(); this.el = null; this.back = null; }
+  /** o: { title, sub, logo, wide, mid, parts: [element | html], buttons: [{ label, sub, go, pri }], back,
+   *       auto: { secs, go } (the screen moves on by itself: the main button counts down) } */
   screen(o) {
     this.close();
     const m = (this.el = el("div", "am" + (o.wide ? " wide" : "") + (o.mid ? " mid" : ""))), p = el("div", "am-panel");
@@ -55,6 +56,12 @@ export class UI {
     this.back = o.back ?? null;
     for (const ev of ["mousedown", "click", "pointerdown"]) m.addEventListener(ev, (e) => e.stopPropagation());
     (p.querySelector("button.pri") ?? p.querySelector("button:not([data-step])"))?.focus();
+    if (o.auto) {
+      const b = p.querySelector("button.pri"), text = b?.childNodes[0], base = text?.textContent ?? ""; let left = Math.round(o.auto.secs);
+      const show = () => { if (text) text.textContent = `${base} · in ${left} s`; };
+      show();
+      this.autoT = setInterval(() => { if (--left <= 0) { clearInterval(this.autoT); this.autoT = 0; o.auto.go(); } else show(); }, 1000);
+    }
     return p;
   }
   button(b) { const e = el("button", b.pri ? "pri" : "", b.label + (b.sub ? `<small>${b.sub}</small>` : "")); e.addEventListener("click", (ev) => { ev.stopPropagation(); b.go(); }); return e; }
@@ -103,4 +110,4 @@ export class UI {
   progress(title, sub = "") { const p = this.screen({ mid: true, title, sub, parts: [`<div class="bar"><b></b></div>`] }); return (f) => { const b = p.querySelector(".bar b"); if (b) b.style.width = Math.round(f * 100) + "%"; }; }
 }
 export const KEYS = [["W / ↑", "Throttle"], ["S / ↓", "Brake (hold when stopped to reverse)"], ["A D / ← →", "Steer"], ["Shift", "Deploy the battery (boost)"], ["Q", "Ask for a pit stop · T chooses the tyres"],
-  ["C", "Next camera · B look behind"], ["R", "Back on the track"], ["Tab", "Watch another car (when watching)"], ["+ −", "Faster / slower (when watching)"], ["H", "Hide or show the timing"], ["Esc / P", "Pause"]];
+  ["C", "Next camera · B look behind"], ["R", "Back on the track"], ["V", "Director on or off (when watching)"], ["Tab", "Watch another car (when watching)"], ["+ −", "Faster / slower (when watching)"], ["H", "Hide or show the timing"], ["Esc / P", "Pause"]];

@@ -20,6 +20,9 @@ export { addHighScore, highScores, load, save } from "./storage";
 export { KITS, PRESETS } from "./render3d";
 export { Instances, bake } from "./big";
 export { media } from "./media";
+export { ads, HOUSE, ADS_URL, type Creative, type Campaign, type Manifest, type AdSlot } from "./ads";
+export { stream, PLATFORMS, type Platform, type Destination, type Output } from "./stream";
+export { crowd } from "./crowd";
 export { SHAPES_2D } from "./renderer";
 
 const SHAPES = [
@@ -32,3 +35,9 @@ export type ShapeName = (typeof SHAPES)[number];
 export const sprite = Object.fromEntries(
   SHAPES.map((n) => [n, (o: EntityOpts = {}) => ({ ...o, shape: n })]),
 ) as Record<ShapeName, (o?: EntityOpts) => EntityOpts>;
+
+// a handle for the browser console and for the tests: kimiGame.stream.status, kimiGame.ads.status()
+import { stream as _stream } from "./stream";
+import { ads as _ads } from "./ads";
+import { VERSION as _version } from "./game";
+try { (globalThis as any).kimiGame = { stream: _stream, ads: _ads, version: _version }; } catch {}

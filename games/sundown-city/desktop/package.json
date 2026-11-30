@@ -1,6 +1,6 @@
 {
   "name": "sundown-city",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "description": "Sundown City: an open-world action game made with kimi/game on three.js. Runs offline.",
   "author": "Kiplabat Tarus",
   "license": "Apache-2.0",
@@ -22,6 +22,8 @@
     "executableName": "sundown-city",
     "files": [
       "main.cjs",
+      "shell.cjs",
+      "preload.cjs",
       "app/**"
     ],
     "extraResources": [

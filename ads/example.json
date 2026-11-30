@@ -1,0 +1,26 @@
+{
+  "v": 1,
+  "updated": "2026-12-01",
+  "campaigns": [
+    {
+      "id": "acme-december",
+      "advertiser": "Acme Tyres (an example)",
+      "share": 25,
+      "from": "2026-12-01",
+      "until": "2026-12-31",
+      "games": ["apex-gp"],
+      "creatives": [
+        { "brand": "ACME TYRES", "short": "ACME", "tagline": "Grip you can trust", "bg": "#101418", "fg": "#ffffff", "accent": "#f0b400", "url": "https://example.com" }
+      ]
+    },
+    {
+      "id": "northbank",
+      "advertiser": "Northbank (an example)",
+      "share": 15,
+      "creatives": [
+        { "brand": "Northbank", "tagline": "Banking, the simple way", "bg": "#0b3d91", "fg": "#ffffff" },
+        { "brand": "Northbank", "tagline": "Open an account in minutes", "bg": "#ffffff", "fg": "#0b3d91" }
+      ]
+    }
+  ]
+}
