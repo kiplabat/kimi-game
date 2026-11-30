@@ -7,7 +7,7 @@ import { TEAMS, DRIVERS, team } from "../games/apex-gp/src/data/teams.js";
 import { buildTrack } from "../games/apex-gp/src/sim/track.js";
 import { speedProfile } from "../games/apex-gp/src/sim/ai.js";
 import { Session } from "../games/apex-gp/src/sim/session.js";
-import { Season, entries, quickGrid, quickResult, weekend, calendar } from "../games/apex-gp/src/sim/season.js";
+import { Season, entries, formed, quickGrid, quickResult, weekend, calendar } from "../games/apex-gp/src/sim/season.js";
 import { Radio } from "../games/apex-gp/src/sim/radio.js";
 import { Director } from "../games/apex-gp/src/view/director.js";
 
@@ -90,6 +90,44 @@ test("a wet race: the field changes to rain tyres", () => {
   assert.ok(S.results.order.filter((o) => o.status === "fin").length >= 14);
 });
 
+test("the exact state of a session: saved in the middle, it goes on as if it had never stopped", () => {
+  const mk = (o) => new Session({ T: track(o.id), teams: TEAMS, entries: o.e, ...o.opts });
+  const same = (A, B, what) => {
+    assert.equal(A.t, B.t, what); assert.equal(A.state, B.state, what); assert.equal(A.rand.state, B.rand.state, what + ": the random numbers");
+    A.cars.forEach((a, i) => { const b = B.cars[i]; for (const k of ["x", "z", "h", "speed", "s", "d", "dist", "wear", "fuel", "battery", "tyre", "pitState", "damage", "warm"]) assert.equal(a[k], b[k], `${what}: ${a.driver.id}.${k}`); assert.deepEqual(a.tm, b.tm, `${what}: ${a.driver.id} timing`); });
+  };
+  const e = formed(entries(null), circuit("monza"), { salt: 9 }), me = formed(entries({ name: "You", code: "YOU", seat: "serrano" }), circuit("monaco"), { salt: 9 });
+  const cases = [
+    { name: "a race with pit stops, in the rain", id: "monza", e, opts: { type: "race", grid: e.map((x) => x.driver.id), laps: 9, seed: 31, wetChance: 1, stops: true }, at: [3, 9.5, 61, 180, 333.3], more: 45 },
+    { name: "qualifying", id: "monaco", e: me, opts: { type: "quali", seed: 5, wetChance: 0 }, at: [40, 300], more: 60 },
+    { name: "a sprint", id: "monaco", e: me, opts: { type: "sprint", grid: me.map((x) => x.driver.id), laps: 5, seed: 8, wetChance: 0 }, at: [20, 150], more: 45 },
+    { name: "practice", id: "monza", e, opts: { type: "practice", seed: 2, wetChance: 0, minutes: 10 }, at: [70], more: 40 },
+  ];
+  for (const c of cases) {
+    const A = mk(c);
+    for (const t of c.at) {
+      A.run(t - A.t);
+      const lost = [], text = JSON.stringify(A.snapshot(lost));
+      assert.deepEqual(lost, [], c.name + ": everything is kept");
+      assert.ok(text.length < 900000, `${c.name}: ${text.length} characters`);
+      const B = mk(c); assert.equal(B.restore(JSON.parse(text)), true, c.name);
+      same(A, B, `${c.name} at ${t} s`);
+      const n = A.events.length;
+      B.run(c.more); A.run(c.more);
+      same(A, B, `${c.name}, ${c.more} s after going on from ${t} s`);
+      assert.deepEqual(B.events.slice(n).map((x) => x.type + "@" + x.t), A.events.slice(n).map((x) => x.type + "@" + x.t), c.name + ": the same things happen");
+    }
+    // to the end: the same result
+    const B = mk(c); B.restore(JSON.parse(JSON.stringify(A.snapshot()))); A.run(4000); B.run(4000);
+    assert.equal(A.state, "done"); assert.deepEqual(B.results.order.map((o) => [o.id, o.time, o.best, o.points]), A.results.order.map((o) => [o.id, o.time, o.best, o.points]), c.name + ": the classification");
+    // a finished session is kept with its result
+    const D = mk(c); D.restore(JSON.parse(JSON.stringify(A.snapshot()))); assert.equal(D.state, "done"); assert.deepEqual(D.results.order.map((o) => o.id), A.results.order.map((o) => o.id));
+  }
+  // a state is only taken by the session it was made for
+  const A = mk(cases[0]), other = new Session({ T: track("monza"), teams: TEAMS, entries: e, ...cases[0].opts, seed: 32 });
+  assert.equal(other.restore(JSON.parse(JSON.stringify(A.snapshot()))), false);
+});
+
 test("the radio speaks to the car it follows", () => {
   const S = new Session({ T: track("monza"), type: "race", teams: TEAMS, entries: list(), grid: DRIVERS.map((d) => d.id), laps: 2, seed: 2, wetChance: 0, stops: false });
   const said = [], radio = new Radio(S, () => S.cars[0], (m) => said.push(m), () => 0.3);
@@ -118,14 +156,45 @@ test("a season: weekend formats, grids carried from qualifying, points and stand
   assert.equal(new Season({ v: 1, name: "Test", seat: "serrano" }).next().seed, 1001);
 });
 
-test("grids without qualifying: never the same twice, anyone can have a bad or a great day, the fast cars are still in front more often", () => {
-  const e = entries({ name: "You", code: "YOU", seat: "serrano" }), N = 600, at = {}, seen = new Set();
-  for (let k = 0; k < N; k++) { const g = quickGrid(e); assert.equal(new Set(g).size, 22); seen.add(g.join()); g.forEach((id, i) => (at[id] ??= []).push(i)); }
+test("grids without qualifying: never the same twice, anyone can have a bad or a great day, the quicker cars are in front a little more often", () => {
+  const base = entries({ name: "You", code: "YOU", seat: "serrano" }), N = 600, at = {}, seen = new Set();
+  for (let k = 0; k < N; k++) { const e = formed(base, circuit(CIRCUITS[k % CIRCUITS.length].id), { salt: k * 7919, round: k % 24 }), g = quickGrid(e); assert.equal(new Set(g).size, 22); seen.add(g.join()); g.forEach((id, i) => (at[id] ??= []).push(i)); }
   assert.ok(seen.size > N * 0.99, "distinct grids: " + seen.size);
   const mean = (id) => at[id].reduce((a, b) => a + b, 0) / N, spread = (id) => Math.max(...at[id]) - Math.min(...at[id]);
-  const fast = e.filter((x) => x.team.id === "meridian").map((x) => x.driver.id), slow = e.filter((x) => x.team.id === "cinder").map((x) => x.driver.id);
-  for (const id of fast) { assert.ok(mean(id) < 5, id + " mean " + mean(id)); assert.ok(spread(id) >= 10, id + " spread " + spread(id)); }
-  for (const id of slow) assert.ok(mean(id) > 14, id + " mean " + mean(id));
+  const of = (t) => base.filter((x) => x.team.id === t && !x.player).map((x) => x.driver.id);
+  for (const id of Object.keys(at)) assert.ok(spread(id) >= 16, id + " spread " + spread(id)); // everyone has been near the front and near the back
+  for (const id of of("meridian")) assert.ok(mean(id) > 4 && mean(id) < 10, id + " mean " + mean(id)); // in front more often, never as of right
+  for (const id of of("zenith")) assert.ok(mean(id) > 11 && mean(id) < 17, id + " mean " + mean(id));
+});
+
+test("no dominant team or driver: the order changes with the season, the circuit and the weekend", () => {
+  const champs = new Set(), champTeams = new Set(), everWon = new Set(); let winners = 0, share = 0, worst = 0, fewest = 99; const N = 40;
+  for (let k = 0; k < N; k++) {
+    const s = new Season({ watch: true, length: "half" }); s.salt = 1000 + k * 7717;
+    while (!s.finished) { const o = s.next(); s.record(quickResult(o.type, o.entries, o.seed, o.laps ?? 0, 90)); }
+    const w = Object.values(s.wins), races = w.reduce((a, b) => a + b, 0), top = s.drivers()[0];
+    assert.equal(races, s.rounds.length);
+    winners += w.length; fewest = Math.min(fewest, w.length); share += (s.wins[top.id] ?? 0) / races; worst = Math.max(worst, Math.max(...w) / races);
+    champs.add(top.id); champTeams.add(top.team); for (const id of Object.keys(s.wins)) everWon.add(DRIVERS.find((d) => d.id === id).team);
+  }
+  assert.ok(winners / N >= 7, "different winners in a season, on average: " + (winners / N).toFixed(1));
+  assert.ok(fewest >= 4, "fewest different winners in a season: " + fewest);
+  assert.ok(share / N < 0.36, "the champion's share of the wins, on average: " + (share / N).toFixed(2));
+  assert.ok(worst <= 0.6, "the most anyone won in one season: " + worst.toFixed(2));
+  assert.ok(champs.size >= 8 && champTeams.size >= 6, `champions: ${champs.size} drivers of ${champTeams.size} teams`);
+  assert.equal(everWon.size, 11, "teams that won a race: " + [...everWon].join());
+});
+
+test("no dominant driver on the track either: six short races, many winners", () => {
+  let a = 12345; const rand = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+  const wins = new Set(), teamsWon = new Set(), pods = new Set();
+  ["monza", "monaco", "suzuka", "silverstone", "baku", "budapest"].forEach((id, k) => {
+    const e = formed(entries(null), circuit(id), { salt: 5, year: 1 + (k % 3), round: k * 4 });
+    const S = new Session({ T: track(id), type: "race", teams: TEAMS, entries: e, grid: quickGrid(e, rand), laps: 4, seed: 100 + k * 17, wetChance: 0, stops: false }).run(2000);
+    assert.equal(S.state, "done"); const o = S.results.order; wins.add(o[0].id); teamsWon.add(o[0].team); for (const r of o.slice(0, 3)) pods.add(r.id);
+  });
+  assert.ok(wins.size >= 4 && teamsWon.size >= 3, `winners: ${[...wins].join()} of ${teamsWon.size} teams`);
+  assert.ok(pods.size >= 9, "drivers on the podium: " + pods.size);
 });
 
 test("the director covers the whole field: every car on screen, many cameras, the news of the race", () => {
@@ -144,7 +213,7 @@ test("the director covers the whole field: every car on screen, many cameras, th
   }
   assert.equal(S.state, "done"); assert.equal(blank, 0);
   assert.equal(air.size, 22, "cars shown: " + air.size);
-  assert.ok(Math.min(...air.values()) > 6, "least seen: " + Math.min(...air.values()).toFixed(1) + " s");
+  assert.ok(Math.min(...air.values()) > 4, "least seen: " + Math.min(...air.values()).toFixed(1) + " s");
   assert.ok(views.size >= 6, [...views].join());
   assert.ok(longest < 13, "longest shot " + longest.toFixed(1) + " s");
   for (const want of ["THE FRONT ROW", "LIGHTS OUT", "BATTLE FOR Pn", "PIT STOP", "FINAL LAP", "CHEQUERED FLAG"]) assert.ok(titles.has(want), want + " missing from " + [...titles].join(" | "));

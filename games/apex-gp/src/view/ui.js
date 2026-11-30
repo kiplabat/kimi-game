@@ -78,12 +78,12 @@ export class UI {
   buttons(list, row = true) { const c = el("div", row ? "rowb" : "col"); for (const b of list) c.appendChild(this.button(b)); return c; }
   html(h, cls = "") { return el("div", cls, h); }
 
-  /** Team cards to choose from. */
-  teams(onPick) {
+  /** Team cards to choose from. pace(team): how quick its car is now (0..1 of the bar), when it is known. */
+  teams(onPick, pace = null) {
     const c = el("div", "teams");
     for (const t of TEAMS) {
       const ds = DRIVERS.filter((d) => d.team === t.id).map((d) => d.name).join(" · ");
-      const b = el("button", "tcard", `${t.name}<small>${t.base} · ${ds}</small><i><b style="width:${Math.round(((t.pace - 0.9) / 0.1) * 100)}%"></b></i>`);
+      const b = el("button", "tcard", `${t.name}<small>${t.base} · ${ds}</small><i><b style="width:${Math.round(Math.max(0.08, Math.min(1, pace ? pace(t) : (t.pace - 0.972) / 0.03)) * 100)}%"></b></i>`);
       b.style.borderLeftColor = t.livery[0];
       b.addEventListener("click", (ev) => { ev.stopPropagation(); onPick(t); });
       c.appendChild(b);

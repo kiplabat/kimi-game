@@ -5,9 +5,16 @@
 import { Car, collide, TYRES, BASE } from "./car.js";
 import { Driver, speedProfile } from "./ai.js";
 import { POINTS } from "../data/teams.js";
+import { take, give } from "./state.js";
 
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
-export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/** Random numbers from a seed. `state` reads or sets the place it has reached (see sim/state.js). */
+export function rng(seed) {
+  let a = seed >>> 0;
+  const f = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  Object.defineProperty(f, "state", { get: () => a, set: (v) => { a = v >>> 0; } });
+  return f;
+}
 
 export const KIND = {
   practice: { name: "Practice", timed: true },
@@ -40,7 +47,7 @@ export class Session {
     const order = this.grid ?? this.entries.map((e) => e.driver.id);
     for (const e of this.entries) {
       const teamIdx = this.teams.findIndex((t) => t.id === e.team.id), mate = this.cars.some((c) => c.team === e.team);
-      const car = new Car({ driver: e.driver, team: e.team, player: !!e.player, perf: e.team.pace, wearScale: scale, boxS: T.pit.boxes[teamIdx], mate });
+      const car = new Car({ driver: e.driver, team: e.team, player: !!e.player, perf: e.pace ?? e.team.pace, wearScale: scale, boxS: T.pit.boxes[teamIdx], mate });
       car.tm = { laps: 0, lapStart: 0, last: 0, best: 0, sec: 0, secStart: 0, cur: [0, 0, 0], bestSec: [0, 0, 0], valid: false, finish: 0, pen: 0, pits: 0, status: "run", strikes: 0, pitTime: 0, bestLapNo: 0, lastSec: [0, 0, 0], grid: 0, timeLaps: 0 };
       car.marks = new Float32Array(this.isRace ? Math.ceil(((this.laps + 2) * T.L) / 50) + 8 : 4);
       car.mk = -1;
@@ -59,6 +66,10 @@ export class Session {
     if (this.isRace) this.setupRace(order); else this.setupTimed();
   }
   emit(type, data = {}) { this.events.push({ type, t: this.t, ...data }); }
+  /** The exact state, as plain data (it survives JSON), to go on from later: see sim/state.js. */
+  snapshot(lost) { return take(this, lost); }
+  /** Go on from a saved state. The session must have been made with the same options. False when it does not fit. */
+  restore(state) { return give(this, state); }
   car(id) { return this.cars.find((c) => c.driver.id === id); }
 
   // ------------------------------------------------------------------ set-up
