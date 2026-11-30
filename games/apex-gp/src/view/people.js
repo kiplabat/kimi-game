@@ -73,6 +73,8 @@ class Crew {
   update(dt, S) {
     const car = this.car; if (!car) return;
     this.t += dt;
+    // the crew works round the car where it actually stands (it is guided onto its marks as it stops)
+    if (car.pitState === "stopped") { const k = Math.min(1, dt * 12), r = this.root; r.position.x += (car.x - r.position.x) * k; r.position.z += (car.z - r.position.z) * k; r.position.y += (car.y - r.position.y) * k; let dh = -car.h - r.rotation.y; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; r.rotation.y += dh * k; }
     const stopped = car.pitState === "stopped" && car.svc, gone = car.pitState !== "stopped" && car.pitState !== "box" && car.pitState !== "lane";
     let k = 0; // progress of the service 0..1
     if (stopped) { this.phase = "work"; k = 1 - Math.max(0, car.svc.left) / car.svc.total; this.done = car.svc.done; }

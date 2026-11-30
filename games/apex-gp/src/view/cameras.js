@@ -27,6 +27,8 @@ export class Cameras {
     const ch = Math.cos(car.h), sh = Math.sin(car.h), v = Math.abs(car.speed);
     const up = new THREE.Vector3(0, 1, 0);
     let fov = 60, view = this.view;
+    const inTunnel = T.tun?.[car.i] === 1;
+    if (inTunnel && (view === "heli" || view === "orbit")) view = "far"; // nothing can be seen through a tunnel's roof
     const at = (f, u, r) => new THREE.Vector3(car.x + ch * f - sh * r, car.y + u, car.z + sh * f + ch * r);
     if (view === "chase" || view === "far") {
       // follow where the car is going, a little behind its turning, so that slides can be seen
@@ -50,7 +52,7 @@ export class Cameras {
     } else if (view === "tv") {
       // the nearest camera the car is coming towards; hold a shot for a moment before cutting
       this.spotT -= dt;
-      const score = (sp) => { const g = T.gap(car.s, sp.i * T.ds); return g > -sp.reach * 0.45 && g < sp.reach ? Math.abs(g - sp.reach * 0.25) : 1e9; };
+      const score = (sp) => { const g = T.gap(car.s, sp.i * T.ds); return g > -sp.reach * 0.45 && g < sp.reach ? Math.abs(g - sp.reach * 0.25) + ((T.tun?.[sp.i] === 1) !== inTunnel ? 1e6 : 0) : 1e9; }; // (a camera in a tunnel for a car in it, and only then)
       if (!this.spot || this.spotT <= 0 || score(this.spot) > 1e8) {
         let best = null, bs = 1e9; for (const sp of this.tv) { const sc = score(sp); if (sc < bs) { bs = sc; best = sp; } }
         if (best && best !== this.spot) { this.spot = best; this.spotT = 2.5; this.snap = true; }

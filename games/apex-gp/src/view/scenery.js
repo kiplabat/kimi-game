@@ -83,6 +83,9 @@ export function buildScenery(B) {
     slot([p[0], y0 + h / 2, p[2]], nx, nz, w, h, bills, row);
   };
   const inPit = (i, sd) => sd === pit.side && T.inPitSpan(T.idx(Math.round(i)) * T.ds);
+  const openSide = (i) => { const f = T.idx(Math.round(i)) / n; for (const [f0, f1, o] of B.c.tunnels ?? []) if (f >= f0 - 0.012 && f <= f1 + 0.012) return o?.open ?? 0; return 0; };
+  // in a tunnel, on the bridge or in the cutting below it: nothing of the usual trackside furniture
+  const special = (i, pad = 12) => { const k = T.idx(Math.round(i)); return T.tun[k] === 1 || T.tun[T.idx(k + 6)] === 1 || T.tun[T.idx(k - 6)] === 1 || B.crossGap(k, "over") < B.spanOver + pad || B.crossGap(k, "under") < B.spanUnder + pad; };
   const grey = col("#8d9299"), concrete = col("#b9bcc0"), dark = col("#2a2c30"), white = col("#eceef0");
 
   // ---- grandstands
@@ -103,7 +106,7 @@ export function buildScenery(B) {
   for (const st of B.stands) {
     const L = lim(B, st.i, st.sd), d = L + 4.5, [s, c, depth] = standGeo(st.len, st.rows, st.roof, col(["#0b3d91", "#b3121d", "#f2f2f2"][(Math.round(st.i) >> 3) % 3]));
     const p = B.P(st.i, st.sd * (d + depth / 2));
-    if (inPit(st.i, st.sd) || !B.clear(p[0], p[2], depth / 2 + 2, Math.round(st.i), 0)) continue;
+    if (inPit(st.i, st.sd) || special(st.i, 40) || !B.clearBox(p[0], p[2], st.len, depth, B.hAt(st.i), 0.8)) continue;
     const m = frame(B, st.i, st.sd, d);
     solid.add(s, m); crowd.add(c, m);
     const at = (lx, y, lz) => { const v = new THREE.Vector3(lx, y, lz).applyMatrix4(m); return [v.x, v.y, v.z]; };
@@ -129,7 +132,7 @@ export function buildScenery(B) {
     else { boardOn(i, sd, 9, row, 1.0, 2.1, L + 1.4); for (const e of [0.2, 8.8]) { const p = B.P(i + e / T.ds, sd * (L + 1.5)); metal.cyl(p[0], p[1], p[2], 0.06, 0.06, 2.1, 5, dark); } }
   }
   const bridges = [];
-  for (let i = 0, last = -999; i < n; i++) { if (T.straight[i] && i - last > 420 / T.ds && Math.abs(T.gap(0, i * T.ds)) > 180 && !T.inPitSpan(i * T.ds) && T.straight[T.idx(i + 30)] && T.straight[T.idx(i - 30)]) { bridges.push(i); last = i; } }
+  for (let i = 0, last = -999; i < n; i++) { if (T.straight[i] && i - last > 420 / T.ds && Math.abs(T.gap(0, i * T.ds)) > 180 && !T.inPitSpan(i * T.ds) && !special(i, 60) && T.straight[T.idx(i + 30)] && T.straight[T.idx(i - 30)]) { bridges.push(i); last = i; } }
   for (const i of bridges.slice(0, 5)) {
     const wl = T.limL[i] + 1.2, wr = T.limR[i] + 1.2, a = B.P(i, -wl), b = B.P(i, wr), H = 7.4, row = nextBoard++, [v0, v1] = atlas.row(row);
     metal.cyl(a[0], a[1], a[2], 0.3, 0.3, H + 2, 8, dark); metal.cyl(b[0], b[1], b[2], 0.3, 0.3, H + 2, 8, dark);
@@ -159,8 +162,9 @@ export function buildScenery(B) {
   const panelG = new THREE.BoxGeometry(0.2, 1.1, 1.5);
   for (let i = Math.round(150 / T.ds); i < n; i += Math.round(330 / T.ds)) {
     const sd = T.k[T.idx(i + 30)] > 0 ? 1 : -1; // on the inside of what comes next: in the driver's eye line
-    if (inPit(i, sd)) continue;
+    if (inPit(i, sd) || special(i)) continue;
     const L = lim(B, i, sd), p = B.P(i, sd * (L + 1.2)), h = B.hAt(i);
+    if (!B.free(p[0], p[2], 1.6, undefined, 0, -0.9)) continue; // not where another part of the track runs
     solid.box(p[0], p[1], p[2], 2.6, 2.6, 2.2, h, col("#e86a1c"), { top: white });
     metal.cyl(p[0], p[1], p[2], 0.08, 0.08, 4.6, 5, dark);
     const mat = new THREE.MeshBasicMaterial({ color: 0x050505 });
@@ -175,8 +179,10 @@ export function buildScenery(B) {
   if (B.night) {
     const poles = [];
     for (let i = 0; i < n; i += Math.round(55 / T.ds)) for (const sd of [-1, 1]) {
-      if (inPit(i, sd) && T.inPitSpan(i * T.ds, 30)) continue;
-      const p = B.P(i, sd * (lim(B, i, sd) + 2.2)); poles.push([p, B.hAt(i), sd]);
+      if ((inPit(i, sd) && T.inPitSpan(i * T.ds, 30)) || special(i)) continue;
+      const p = B.P(i, sd * (lim(B, i, sd) + 2.2));
+      if (!B.free(p[0], p[2], 0.4, undefined, 0, 0)) continue;
+      poles.push([p, B.hAt(i), sd]);
     }
     const pg = new THREE.CylinderGeometry(0.16, 0.24, 15, 6); pg.translate(0, 7.5, 0);
     const hg = new THREE.BoxGeometry(2.2, 0.5, 1.2); hg.translate(0, 15, 0);
@@ -199,7 +205,7 @@ export function buildScenery(B) {
       if ((city.side && sd !== city.side) || inPit(i, sd) || rand() < 0.12) continue;
       const w = city.step * (0.8 + rand() * 0.5), d = 12 + rand() * 12, h = city.h[0] + (city.h[1] - city.h[0]) * Math.pow(rand(), 1.8 - row * 0.5) * (1 + row * 0.5);
       const off = lim(B, i, sd) + city.gap + d / 2 + row * (26 + rand() * 10), p = B.P(i, sd * off);
-      if (!B.clear(p[0], p[2], Math.hypot(w, d) / 2, i, 2)) continue;
+      if (special(i, 30) || openSide(i) === sd || !B.clearBox(p[0], p[2], w, d, B.hAt(i), 2)) continue; // (nothing stands before a tunnel's open side)
       const y = B.ground(p[0], p[2]);
       tower(p[0], y, p[2], w, d, h, B.hAt(i), col(city.tints[Math.floor(rand() * city.tints.length)]), col(city.roof), city.neon, row === 0 ? toTrack(i, sd) : null);
       B.keepOut.push([p[0], p[2], Math.hypot(w, d) / 2 - 1]);
@@ -216,8 +222,9 @@ export function buildScenery(B) {
   landmarks(B, { solid, build, metal, glow, crowd });
 
   // ---- trackside cameras: outside each corner and along the long straights
-  for (const c of B.corners) { const sd = -c.dir, i = T.idx(c.i + Math.round(30 / T.ds)), p = B.P(i, sd * (lim(B, i, sd) + 1.7)); B.tv.push({ x: p[0], y: p[1] + 4.4, z: p[2], i: c.i, reach: 260 }); }
-  for (let i = 0; i < n; i += Math.round(380 / T.ds)) if (T.straight[i]) { const sd = -pit.side, p = B.P(i, sd * (lim(B, i, sd) + 4)); B.tv.push({ x: p[0], y: p[1] + 7, z: p[2], i, reach: 330 }); }
+  for (const c of B.corners) { const sd = -c.dir, i = T.idx(c.i + Math.round(30 / T.ds)), inside = T.tun[i] === 1, p = B.P(i, sd * (lim(B, i, sd) + (inside ? -0.4 : 1.7))); B.tv.push({ x: p[0], y: p[1] + (inside ? 3.2 : 4.4), z: p[2], i: c.i, reach: 260 }); }
+  for (const [f0, f1] of B.c.tunnels ?? []) for (const f of [f0 + (f1 - f0) * 0.3, f0 + (f1 - f0) * 0.8]) { const i = T.idx(Math.round(f * n)), p = B.P(i, -(T.limL[i] - 0.4)); B.tv.push({ x: p[0], y: p[1] + 3.2, z: p[2], i, reach: 200 }); }
+  for (let i = 0; i < n; i += Math.round(380 / T.ds)) if (T.straight[i] && !special(i, 20)) { const sd = -pit.side, p = B.P(i, sd * (lim(B, i, sd) + 4)); B.tv.push({ x: p[0], y: p[1] + 7, z: p[2], i, reach: 330 }); }
 
   for (const [g, m, cast] of [[solid, M.solid, !B.night], [crowd, M.crowd, false], [metal, M.metal, !B.night], [build, M.build, !B.night], [glow, M.glow, false], [fence, M.fence, false]]) { const mesh = g.mesh(m, { cast }); if (mesh) B.group.add(mesh); }
   const bm = boards.mesh(mBoard); if (bm) B.group.add(bm);
@@ -280,48 +287,79 @@ function trees(B) {
 function landmarks(B, G) {
   const T = B.T, n = T.n, rand = B.rand, { solid, build, metal, glow, crowd } = G;
   const glass = [0.72, 0.8, 0.9], steel = col("#9aa0a8"), white = col("#eceef0"), dark = col("#2a2c30");
-  const spot = (lm, extra = 0) => {
-    if (lm.inside) return { x: B.bb.cx, z: B.bb.cz, y: B.ground(B.bb.cx, B.bb.cz), h: 0, i: -1 };
-    const i = T.idx(Math.round((lm.f ?? 0) * n)), sd = lm.side ?? 1, L = sd > 0 ? T.limR[i] : T.limL[i], p = B.P(i, sd * (L + (lm.d ?? 60) + extra));
+  // side: 1 right of the track, -1 left; or out: true (outside the lap) / in: true (inside it)
+  const sideOf = (lm) => (lm.out ? -T.dir : lm.in ? T.dir : lm.side ?? 1);
+  const spot = (lm, extra = 0, turn = 0) => {
+    if (lm.inside) { const x = B.bb.cx + Math.cos(turn) * extra, z = B.bb.cz + Math.sin(turn) * extra; return { x, z, y: B.ground(x, z), h: 0, i: -1, sd: 1 }; }
+    const i = T.idx(Math.round((lm.f ?? 0) * n)), sd = sideOf(lm), L = sd > 0 ? T.limR[i] : T.limL[i], p = B.P(i, sd * (L + (lm.d ?? 60) + extra));
     return { x: p[0], z: p[2], y: B.ground(p[0], p[2]), h: B.hAt(i), i, sd };
   };
+  /**
+   * Where a landmark with a w × d footprint can stand: the place asked for, or the nearest one further out that is
+   * clear of every part of the track and of what is already built. null: there is no room, and it is left out.
+   * water: true lets it stand in the water (on its own base, at the water's level).
+   */
+  const place = (lm, w, d, o = {}) => {
+    for (let k = 0; k <= 30; k++) {
+      const s = spot(lm, k * 14, k * 2.4);
+      const wet = B.underwater(s.x, s.z);
+      if (wet && !o.water) continue;
+      if (!B.free(s.x, s.z, w, d, s.h + (o.yaw ?? 0), 3)) continue;
+      const r = Math.hypot(w, d) / 2 * 0.8;
+      if (B.keepOut.some((q) => (q[0] - s.x) ** 2 + (q[1] - s.z) ** 2 < (q[2] + r) ** 2)) continue;
+      if (wet) s.y = B.waterY + 0.4;
+      B.keepOut.push([s.x, s.z, r]);
+      return s;
+    }
+    return null;
+  };
+  const cone = (g, x, y, z, r, h, c, seg = 12) => g.cyl(x, y, z, r, 0, h, seg, c);
+  const stone = col("#b59f7a"), cream = col("#e8dcc0"), copper = col("#5f9a86"), red = col("#b3121d"), wood = col("#7a5a3c");
   for (const lm of B.c.landmarks) {
-    const s = spot(lm);
+    let s = spot(lm);
     switch (lm.t) {
       case "skyline": {
         const base = B.hAt(s.i < 0 ? 0 : s.i);
         for (let k = 0; k < lm.n; k++) {
           const a = base + (k / lm.n - 0.5) * 1.6 * (lm.d > 800 ? 0.5 : 1.2), r = rand() * (lm.n * 14), x = s.x + Math.cos(a) * (k - lm.n / 2) * 34 + (rand() - 0.5) * 60 - Math.sin(base) * r * (s.sd ?? 1), z = s.z + Math.sin(a) * (k - lm.n / 2) * 34 + (rand() - 0.5) * 60 + Math.cos(base) * r * (s.sd ?? 1);
           const w = 18 + rand() * 22, h = lm.h * (0.3 + 0.7 * Math.pow(rand(), 1.6));
-          if (!B.clear(x, z, w * 0.75, -1, 4)) continue;
+          const dep = w * (0.7 + rand() * 0.5), yaw = base + rand() * 0.5;
+          if (!B.clearBox(x, z, w, dep, yaw, 4)) continue;
           const y = B.ground(x, z);
           const tint = lm.neon ? col(["#3a3f52", "#56506a", "#2c3444"][k % 3]) : mix(glass, [0.9, 0.86, 0.78], rand() * 0.6);
-          build.box(x, y - 4, z, w, h + 4, w * (0.7 + rand() * 0.5), base + rand() * 0.5, tint, { uv: 19.2, uvy: 25.6, top: col("#70777f") });
+          build.box(x, y - 4, z, w, h + 4, dep, yaw, tint, { uv: 19.2, uvy: 25.6, top: col("#70777f") });
           if (lm.neon && h > 50) glow.box(x, y + h * 0.7, z, w + 0.6, 2, w + 0.6, base, [[4, 0.3, 2.2], [0.3, 3, 4], [4, 2.4, 0.2]][k % 3]);
           B.keepOut.push([x, z, w * 0.7]);
         }
         break;
       }
       case "bridge": { // a building that spans the track
-        const i = T.idx(Math.round((lm.f ?? 0) * n)), wl = T.limL[i] + 9, wr = T.limR[i] + 9, h = B.hAt(i), a = B.P(i, -wl), b = B.P(i, wr), y = Math.max(a[1], b[1]);
-        for (const p of [a, b]) { build.box(p[0], y - 2, p[2], lm.w, lm.h + 12, 14, h, glass, { uv: 19.2, uvy: 25.6, top: steel }); B.keepOut.push([p[0], p[2], lm.w * 0.6]); }
+        const i = T.idx(Math.round((lm.f ?? 0) * n)), reach = Math.ceil((lm.w / 2 + 4) / T.ds);
+        let wl = 0, wr = 0; for (let k = -reach; k <= reach; k++) { const j = T.idx(i + k); wl = Math.max(wl, T.limL[j]); wr = Math.max(wr, T.limR[j]); } // (its legs stand clear of the widest part they pass)
+        wl += 9.5; wr += 9.5;
+        // each leg moves out, and is shortened, until it stands clear of every part of the track
+        const h = B.hAt(i), fit = (sd, d0) => { for (const w of [lm.w, lm.w * 0.7, lm.w * 0.5, 22]) for (let t = 0; t < 8; t++) { const d = d0 + t * 6, p = B.P(i, sd * d); if (B.free(p[0], p[2], w, 14, h, 2.5)) return { d, w, p }; } return { d: d0, w: 22, p: B.P(i, sd * d0) }; };
+        const L = fit(-1, wl), R = fit(1, wr); wl = L.d; wr = R.d;
+        const a = L.p, b = R.p, y = Math.max(a[1], b[1]);
+        for (const q of [L, R]) { const p = q.p; build.box(p[0], y - 2, p[2], q.w, lm.h + 12, 14, h, glass, { uv: 19.2, uvy: 25.6, top: steel }); B.keepOut.push([p[0], p[2], q.w * 0.6]); }
         const mid = B.P(i, (wr - wl) / 2);
         build.box(mid[0], y + lm.h - 9, mid[2], lm.w * 0.8, 9, wl + wr, h, glass, { uv: 19.2, uvy: 25.6, top: steel, bottom: true });
         if (lm.glow) glow.box(mid[0], y + lm.h - 9.6, mid[2], lm.w * 0.8 + 1, 0.6, wl + wr + 1, h, [0.6, 1.4, 4]);
         break;
       }
       case "tower": {
+        s = place(lm, lm.flat ? 120 : 18, lm.flat ? 60 : 18); if (!s) break;
         if (lm.lattice) { // an observation tower: a lattice with a deck at the top
-          const c = col("#b3121d");
+          const c = col(lm.color ?? "#b3121d");
           for (const [ex, ez] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { metal.beam([s.x + ex * 7, s.y, s.z + ez * 7], [s.x + ex * 2.5, s.y + lm.h, s.z + ez * 2.5], 0.6, c); for (let k = 1; k < 7; k++) { const t0 = k / 7, t1 = (k + 1) / 7, r0 = 7 - 4.5 * t0, r1 = 7 - 4.5 * t1; metal.beam([s.x + ex * r0, s.y + lm.h * t0, s.z + ez * r0], [s.x - ez * r1, s.y + lm.h * t1, s.z + ex * r1], 0.22, c); } }
           solid.box(s.x, s.y + lm.h, s.z, 12, 1, 12, s.h, white); solid.box(s.x, s.y + lm.h + 4, s.z, 13, 0.5, 13, s.h, c);
         } else if (lm.round) { solid.cyl(s.x, s.y, s.z, 5, 4, lm.h * 0.8, 16, white); build.box(s.x, s.y + lm.h * 0.8, s.z, 16, lm.h * 0.2, 16, s.h, glass, { uv: 19.2, uvy: 12.8, top: white, bottom: true }); }
         else if (lm.flat) build.box(s.x, s.y, s.z, 120, lm.h * 0.3, 60, s.h, glass, { uv: 19.2, uvy: 12.8, top: white });
         else build.box(s.x, s.y, s.z, 14, lm.h, 14, s.h, glass, { uv: 19.2, uvy: 25.6, top: white });
-        B.keepOut.push([s.x, s.z, 14]);
         break;
       }
       case "wheel": {
+        s = place(lm, lm.h * 0.9, 8); if (!s) break;
         const R = lm.h / 2, grp = new THREE.Group(), mat = B.sky.lit(new THREE.MeshStandardMaterial({ color: 0xe8eaee, emissive: 0x9fd0ff, roughness: 0.5, metalness: 0.3 }), 1.2, 0);
         B.mat["wheel" + s.i] = mat;
         const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.5, 6, 48), mat); grp.add(rim);
@@ -331,7 +369,6 @@ function landmarks(B, G) {
         B.group.add(grp);
         for (const e of [-1, 1]) metal.beam([s.x + Math.cos(s.h) * e * R * 0.45, s.y, s.z + Math.sin(s.h) * e * R * 0.45], [s.x, s.y + R + 6, s.z], 1, white);
         B.dynamic.push({ update(dt) { grp.children[0].parent.rotation.z += dt * 0.02; for (const c of grp.children) if (c.userData.cab) c.rotation.z = -grp.rotation.z; } });
-        B.keepOut.push([s.x, s.z, R * 0.6]);
         break;
       }
       case "stadium": { // a bowl of stands (the track runs past it, or through it)
@@ -350,11 +387,11 @@ function landmarks(B, G) {
         break;
       }
       case "sphere": {
+        s = place(lm, lm.r * 2, lm.r * 2); if (!s) break;
         const mat = lm.frame ? new THREE.MeshStandardMaterial({ color: 0xc9ced6, wireframe: true, roughness: 0.4, metalness: 0.6 }) : new THREE.MeshStandardMaterial({ color: 0x111318, emissive: 0x3366ff, emissiveIntensity: 1.2, roughness: 0.35 });
         B.mat["sphere" + s.i] = mat;
         const m = new THREE.Mesh(new THREE.IcosahedronGeometry(lm.r, lm.frame ? 2 : 4), mat); m.position.set(s.x, s.y + lm.r * (lm.frame ? 0.9 : 0.72), s.z); B.group.add(m);
         if (lm.glow) B.dynamic.push({ update(dt, S, t) { mat.emissive.setHSL((t * 0.03) % 1, 0.85, 0.5); mat.emissiveIntensity = 1.1 + 0.5 * Math.sin(t * 0.7); } });
-        B.keepOut.push([s.x, s.z, lm.r * 0.9]);
         break;
       }
       case "yachts": {
@@ -369,7 +406,7 @@ function landmarks(B, G) {
         }
         break;
       }
-      case "arch": { const c = col("#8a8f96"); for (let k = 0; k < 12; k++) { const a0 = (k / 12) * Math.PI, a1 = ((k + 1) / 12) * Math.PI, R = lm.h; for (const e of [-3, 3]) metal.beam([s.x + Math.cos(a0) * R, s.y + Math.sin(a0) * R, s.z + e], [s.x + Math.cos(a1) * R, s.y + Math.sin(a1) * R, s.z + e * (1 - Math.sin(a1) * 0.6)], 0.8, c); } break; }
+      case "arch": { s = place(lm, lm.h * 2 + 4, 10); if (!s) break; const c = col("#8a8f96"); for (let k = 0; k < 12; k++) { const a0 = (k / 12) * Math.PI, a1 = ((k + 1) / 12) * Math.PI, R = lm.h; for (const e of [-3, 3]) metal.beam([s.x + Math.cos(a0) * R, s.y + Math.sin(a0) * R, s.z + e], [s.x + Math.cos(a1) * R, s.y + Math.sin(a1) * R, s.z + e * (1 - Math.sin(a1) * 0.6)], 0.8, c); } break; }
       case "wing": { // a long roof sweeping over the pit building
         const pit = T.pit, a = B.si(pit.boxes[0] - 30), bq = B.si(pit.boxes[10] + 26), len = T.gap(pit.boxes[0] - 30, pit.boxes[10] + 26), steps = 20;
         for (let k = 0; k < steps; k++) { const i0 = a + (k / steps) * (len / T.ds), i1 = a + ((k + 1) / steps) * (len / T.ds), u0 = k / steps, u1 = (k + 1) / steps, hgt = (u) => 12 + 9 * Math.sin(u * Math.PI) * (0.4 + 0.6 * u);
@@ -386,7 +423,7 @@ function landmarks(B, G) {
           solid.quad(P(a0, R, 0.2), P(a1, R, 0.2), P(a1, R + 12, 6.5), P(a0, R + 12, 6.5), c); solid.quad(P(a1, R + 12, 0), P(a0, R + 12, 0), P(a0, R + 12, 6.5), P(a1, R + 12, 6.5), c); }
         break;
       }
-      case "hall": for (let k = 0; k < 4; k++) { const x = s.x + Math.cos(s.h) * k * 95, z = s.z + Math.sin(s.h) * k * 95; if (!B.clear(x, z, 46, -1, 2)) continue; solid.box(x, B.ground(x, z) - 1, z, 82, 17, 62, s.h, white, { top: steel }); B.keepOut.push([x, z, 50]); } break;
+      case "hall": for (let k = 0; k < (lm.n ?? 4); k++) { const x = s.x + Math.cos(s.h) * k * 95 - Math.sin(s.h) * s.sd * 34, z = s.z + Math.sin(s.h) * k * 95 + Math.cos(s.h) * s.sd * 34; if (!B.clearBox(x, z, 82, 62, s.h, 3)) continue; solid.box(x, B.ground(x, z) - 1, z, 82, 17, 62, s.h, white, { top: steel }); if (lm.curved) for (let m = 0; m < 6; m++) solid.box(x, B.ground(x, z) + 16 + Math.sin(((m + 0.5) / 6) * Math.PI) * 7, z + (Math.cos(s.h) * (m - 2.5) * 10.3), 82, 1, 10.6, s.h, steel); B.keepOut.push([x, z, 50]); } break;
       case "castle": { // an old town wall with towers, right beside the road
         const stone = col("#b59f7a"), len = 150;
         for (let k = 0; k < 10; k++) { const i = s.i + Math.round(((k - 5) * (len / 10)) / T.ds), L = (s.sd > 0 ? T.limR : T.limL)[T.idx(i)], p = B.P(i, s.sd * (L + lm.d));
@@ -399,14 +436,151 @@ function landmarks(B, G) {
         break;
       }
       case "flames": // three tall towers that taper and lean like flames
+        s = place(lm, 130, 130); if (!s) break;
         for (let k = 0; k < 3; k++) { const a = (k / 3) * 6.283, bx = s.x + Math.cos(a) * 46, bz = s.z + Math.sin(a) * 46, y = B.ground(bx, bz);
           for (let m = 0; m < 12; m++) { const t = m / 12, w = 34 * (1 - t * t * 0.85) * (0.75 + 0.25 * Math.sin(t * 3)), lean = Math.sin(t * 2.2) * 14; build.box(bx - Math.cos(a) * lean, y + t * lm.h, bz - Math.sin(a) * lean, w, lm.h / 12 + 0.2, w * 0.8, a, [0.55, 0.7, 0.95], { uv: 19.2, uvy: 25.6, noTop: m < 11 }); }
           glow.box(bx, y + lm.h * 0.5, bz, 2, lm.h * 0.9, 2, a, [3, 0.9, 0.2]); B.keepOut.push([bx, bz, 24]); }
         break;
       case "trihotel": { // three towers carrying one long deck
-        const y = B.ground(s.x, s.z), H = 190;
+        s = place(lm, 240, 40, { water: true }); if (!s) break;
+        const y = s.y, H = 190;
         for (let k = -1; k <= 1; k++) { const x = s.x + Math.cos(s.h) * k * 75, z = s.z + Math.sin(s.h) * k * 75; build.box(x, y - 3, z, 46, H, 26, s.h, glass, { uv: 19.2, uvy: 25.6 }); B.keepOut.push([x, z, 30]); }
         solid.box(s.x + Math.cos(s.h) * 12, y + H, s.z + Math.sin(s.h) * 12, 250, 7, 36, s.h, white, { bottom: true });
+        break;
+      }
+      case "casino": { // a grand building: two towers with pointed roofs and a dome between them (plain: a long palace)
+        s = place(lm, 52, 26); if (!s) break;
+        const c = Math.cos(s.h), q = Math.sin(s.h);
+        build.box(s.x, s.y - 2, s.z, 50, 18, 24, s.h, cream, { uv: 19.2, uvy: 12.8, top: copper });
+        if (lm.plain) { for (const e of [-22, 22]) solid.cyl(s.x + c * e, s.y - 2, s.z + q * e, 5, 4.6, 24, 10, cream, { cap: true }); break; }
+        for (const e of [-17, 17]) { solid.box(s.x + c * e, s.y + 16, s.z + q * e, 8, 12, 8, s.h, cream); cone(solid, s.x + c * e, s.y + 28, s.z + q * e, 5.4, 8, copper, 4); }
+        solid.cyl(s.x, s.y + 16, s.z, 8, 8, 4, 16, cream); cone(solid, s.x, s.y + 20, s.z, 8.4, 9, copper, 16);
+        break;
+      }
+      case "pool": { // an open-air swimming pool beside the road
+        s = place(lm, 46, 22); if (!s) break;
+        solid.box(s.x, s.y - 0.6, s.z, 46, 1.0, 22, s.h, white); solid.box(s.x, s.y + 0.42, s.z, 40, 0.06, 16, s.h, [0.12, 0.55, 0.8]);
+        solid.box(s.x - Math.sin(s.h) * s.sd * 14, s.y, s.z + Math.cos(s.h) * s.sd * 14, 30, 4, 5, s.h, white, { top: steel });
+        break;
+      }
+      case "coaster": { // a roller coaster: a rail that climbs and dives on a lattice of supports
+        s = place(lm, 170, 40); if (!s) break;
+        const c = Math.cos(s.h), q = Math.sin(s.h), pt = (k) => { const u = k / 40, x = (u - 0.5) * 160, hgt = 9 + 14 * Math.abs(Math.sin(u * 9.4)) * (0.5 + 0.5 * Math.sin(u * 3.1)), off = Math.sin(u * 6.283) * 14; return [s.x + c * x - q * off, s.y + hgt, s.z + q * x + c * off]; };
+        for (let k = 0; k < 40; k++) { const a = pt(k), b = pt(k + 1); metal.beam(a, b, 0.5, red); if (k % 2 === 0) metal.beam([a[0], s.y - 1, a[2]], a, 0.3, white); }
+        break;
+      }
+      case "flyover": { // a road on pillars that crosses over the track
+        const i = T.idx(Math.round((lm.f ?? 0) * n)), h = B.hAt(i) + (lm.skew ?? 0.25), across = T.limL[i] + T.limR[i] + 90, mid = B.P(i, (T.limR[i] - T.limL[i]) / 2), y = mid[1] + (lm.h ?? 9);
+        const conc = col("#a7a9ac"), cx = Math.cos(h + Math.PI / 2), cz = Math.sin(h + Math.PI / 2);
+        solid.box(mid[0], y, mid[2], across, 1.5, 15, h + Math.PI / 2, conc, { bottom: true });
+        for (const e of [-1, 1]) solid.box(mid[0] - Math.sin(h + Math.PI / 2) * e * 7.2, y + 1.5, mid[2] + Math.cos(h + Math.PI / 2) * e * 7.2, across, 1.0, 0.4, h + Math.PI / 2, conc);
+        for (const e of [-1, 1]) for (const m of [0, 1]) { const dd = (e > 0 ? T.limR[i] : T.limL[i]) + 5 + m * 26, px = mid[0] + cx * e * dd, pz = mid[2] + cz * e * dd; if (B.free(px, pz, 1.6, undefined, 0, 0.6)) solid.cyl(px, B.ground(px, pz) - 1, pz, 1.4, 1.4, y - B.ground(px, pz) + 1, 10, conc); }
+        break;
+      }
+      case "leafroofs": { // a row of round canopies on single stalks
+        for (let k = 0; k < (lm.n ?? 8); k++) { const q = place({ ...lm, f: (lm.f ?? 0) + (k * 30) / T.L }, 26, 26); if (!q) continue; solid.cyl(q.x, q.y - 1, q.z, 1.3, 0.9, 24, 8, white); solid.cyl(q.x, q.y + 23, q.z, 2, 13.5, 2.2, 18, white, { cap: true }); }
+        break;
+      }
+      case "chalets": case "huts": { // a cluster of houses with pitched roofs (huts: a row of small bright ones)
+        const huts = lm.t === "huts", tints = huts ? ["#d9483b", "#3f7fbf", "#f0c23c", "#3fa36b", "#eceef0"] : ["#e8dcc0", "#d9c7a0", "#f0ebe0"];
+        for (let k = 0; k < (lm.n ?? 8); k++) {
+          const w = huts ? 3.2 : 9 + rand() * 4, d = huts ? 3 : 7 + rand() * 3, h = huts ? 2.6 : 4.5 + rand() * 2;
+          const q = place({ ...lm, f: (lm.f ?? 0) + ((huts ? k * 4.4 : (k % 4) * 22) + rand() * (huts ? 0 : 8)) / T.L, d: (lm.d ?? 80) + (huts ? 0 : Math.floor(k / 4) * 24 + rand() * 10) }, w + 2, d + 2); if (!q) continue;
+          const c = Math.cos(q.h), z = Math.sin(q.h), t = col(tints[k % tints.length]);
+          solid.box(q.x, q.y - 1, q.z, w, h + 1, d, q.h, t);
+          const P = (lx, y, lz) => [q.x + lx * c - lz * z, q.y + y, q.z + lx * z + lz * c], rc = huts ? white : wood;
+          solid.quad(P(-w / 2 - 0.3, h, -d / 2 - 0.3), P(w / 2 + 0.3, h, -d / 2 - 0.3), P(w / 2 + 0.3, h + d * 0.4, 0), P(-w / 2 - 0.3, h + d * 0.4, 0), rc); solid.quad(P(w / 2 + 0.3, h, d / 2 + 0.3), P(-w / 2 - 0.3, h, d / 2 + 0.3), P(-w / 2 - 0.3, h + d * 0.4, 0), P(w / 2 + 0.3, h + d * 0.4, 0), rc);
+        }
+        break;
+      }
+      case "watertower": { s = place(lm, 18, 18); if (!s) break; solid.cyl(s.x, s.y - 1, s.z, 2.6, 2.2, 27, 10, white); solid.cyl(s.x, s.y + 26, s.z, 3, 8.5, 6, 14, white); solid.cyl(s.x, s.y + 32, s.z, 8.5, 7, 3, 14, white, { cap: true }); break; }
+      case "deck": { // a podium that reaches out over the pit lane, above the garages
+        const pit = T.pit, i = Math.round(B.si(pit.boxes[5])), a = B.P(i, pit.side * (pit.wallD + 0.5)), b = B.P(i, pit.side * (pit.garageD + 1)), y = a[1] + 6.2;
+        solid.box((a[0] + b[0]) / 2, y, (a[2] + b[2]) / 2, 15, 0.5, pit.garageD - pit.wallD + 1, B.hAt(i), white, { bottom: true });
+        for (const e of [-7.4, 7.4]) solid.box((a[0] + b[0]) / 2 + Math.cos(B.hAt(i)) * e, y + 0.5, (a[2] + b[2]) / 2 + Math.sin(B.hAt(i)) * e, 0.15, 1.1, pit.garageD - pit.wallD + 1, B.hAt(i), steel);
+        solid.box(a[0], y + 0.5, a[2], 15, 1.1, 0.15, B.hAt(i), steel);
+        break;
+      }
+      case "keep": { // one great round stone tower
+        s = place(lm, 22, 22); if (!s) break;
+        solid.cyl(s.x, s.y - 1, s.z, 9.5, 8.6, lm.h ?? 29, 16, stone, { cap: true });
+        for (let m = 0; m < 12; m++) { const a = (m / 12) * 6.283; solid.box(s.x + Math.cos(a) * 8.2, s.y + (lm.h ?? 29) - 1, s.z + Math.sin(a) * 8.2, 2.2, 1.6, 1.3, a + Math.PI / 2, stone); }
+        break;
+      }
+      case "mast": { // a tall broadcasting tower with a pod part of the way up
+        s = place(lm, 24, 24); if (!s) break;
+        solid.cyl(s.x, s.y - 2, s.z, 4, 1.4, lm.h * 0.7, 12, white); solid.cyl(s.x, s.y + lm.h * 0.56, s.z, 3, 8, 3, 16, steel); solid.cyl(s.x, s.y + lm.h * 0.56 + 3, s.z, 8, 6, 5, 16, glass, { cap: true });
+        metal.beam([s.x, s.y + lm.h * 0.68, s.z], [s.x, s.y + lm.h, s.z], 0.7, red); glow.box(s.x, s.y + lm.h, s.z, 0.9, 1.6, 0.9, 0, [5, 0.4, 0.3]);
+        break;
+      }
+      case "supertrees": { // tall towers shaped like trees, lit from within after dark
+        for (let k = 0; k < (lm.n ?? 6); k++) { const q = place({ ...lm, f: (lm.f ?? 0) + (k * 34) / T.L, d: (lm.d ?? 200) + (k % 2) * 30 }, 20, 20, { water: true }); if (!q) continue; const h = 28 + (k % 3) * 9;
+          solid.cyl(q.x, q.y - 1, q.z, 2.6, 1.7, h, 8, col("#5a4a66")); solid.cyl(q.x, q.y + h - 1, q.z, 1.8, 9.5, 5.5, 14, col("#7a4f8a")); glow.box(q.x, q.y + h + 4.6, q.z, 13, 0.3, 13, k, [1.6, 0.5, 2.6]); }
+        break;
+      }
+      case "domes": { // great glass shells
+        for (let k = 0; k < 2; k++) { const q = place({ ...lm, f: (lm.f ?? 0) + (k * 130) / T.L }, 90, 60, { water: true }); if (!q) continue;
+          const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, 0, Math.PI / 2), (B.mat.domes ??= new THREE.MeshStandardMaterial({ color: 0xbfd8e6, roughness: 0.18, metalness: 0.55 })));
+          m.scale.set(46 - k * 8, 24 + k * 10, 30); m.position.set(q.x, q.y - 0.5, q.z); m.rotation.y = -q.h; B.group.add(m); }
+        break;
+      }
+      case "truss": { // an old steel arch bridge: the road runs through it
+        const i = T.idx(Math.round((lm.f ?? 0) * n)), len = lm.len ?? 60, steps = 10, c = col("#c9ccd0");
+        for (const sd of [-1, 1]) for (let k = 0; k < steps; k++) {
+          const u0 = k / steps, u1 = (k + 1) / steps, i0 = i + (u0 * len) / T.ds, i1 = i + (u1 * len) / T.ds, L = (sd > 0 ? T.limR : T.limL)[T.idx(Math.round(i0))] + 1.2;
+          const a = B.P(i0, sd * L, 1 + 9 * Math.sin(u0 * Math.PI)), b = B.P(i1, sd * L, 1 + 9 * Math.sin(u1 * Math.PI)), f0 = B.P(i0, sd * L, 0.6), f1 = B.P(i1, sd * L, 0.6);
+          metal.beam(a, b, 0.7, c); metal.beam(f0, f1, 0.6, c); metal.beam(f0, a, 0.35, c); metal.beam(a, f1, 0.3, c);
+          if (sd > 0 && k > 1 && k < steps - 1) { const o = B.P(i0, -(T.limL[T.idx(Math.round(i0))] + 1.2), 1 + 9 * Math.sin(u0 * Math.PI)); if (a[1] - f0[1] > 6.4) metal.beam(a, o, 0.35, c); }
+        }
+        break;
+      }
+      case "stage": { // an open-air stage under a great tilted roof, with a lawn before it
+        s = place(lm, 70, 46); if (!s) break;
+        const c = Math.cos(s.h), q = Math.sin(s.h), P = (lx, y, lz) => [s.x + lx * c - lz * q, s.y + y, s.z + lx * q + lz * c];
+        solid.box(s.x, s.y - 1, s.z, 44, 2.6, 22, s.h, dark); solid.quad(P(-30, 13, -14), P(30, 13, -14), P(34, 24, 16), P(-34, 24, 16), white); solid.quad(P(30, 12.6, -14), P(-30, 12.6, -14), P(-34, 23.6, 16), P(34, 23.6, 16), steel);
+        for (const [lx, lz, hh] of [[-30, -14, 13], [30, -14, 13], [-34, 16, 24], [34, 16, 24]]) metal.beam(P(lx, -1, lz), P(lx, hh, lz), 0.9, steel);
+        break;
+      }
+      case "dome": { // an arena: a drum with a low, ribbed dome
+        const R = lm.r ?? 50; s = place(lm, R * 2, R * 2); if (!s) break;
+        const c = col(lm.color ?? "#b87333");
+        solid.cyl(s.x, s.y - 2, s.z, R, R, 12, 28, cream); solid.cyl(s.x, s.y + 10, s.z, R + 1, R * 0.35, R * 0.34, 28, c); cone(solid, s.x, s.y + 10 + R * 0.34, s.z, R * 0.35, R * 0.12, c, 28);
+        break;
+      }
+      case "pyramid": { // a dark glass pyramid with a light at its tip
+        const R = lm.r ?? 60; s = place(lm, R * 1.5, R * 1.5); if (!s) break;
+        build.cyl ? build.cyl(s.x, s.y - 1, s.z, R, 0, lm.h ?? 80, 4, [0.1, 0.11, 0.14]) : solid.cyl(s.x, s.y - 1, s.z, R, 0, lm.h ?? 80, 4, [0.1, 0.11, 0.14]);
+        glow.box(s.x, s.y + (lm.h ?? 80) + 60, s.z, 1.2, 120, 1.2, 0, [2.4, 2.4, 3]);
+        break;
+      }
+      case "fountain": { // a wide basin with rows of jets (jet: one very tall jet, out in the water)
+        s = place(lm, lm.jet ? 12 : 90, lm.jet ? 12 : 40, { water: true }); if (!s) break;
+        if (lm.jet) { solid.cyl(s.x, s.y, s.z, 1.6, 0.2, lm.jet, 8, [0.95, 0.97, 1]); glow.box(s.x, s.y + lm.jet * 0.5, s.z, 0.8, lm.jet, 0.8, 0, [1.2, 1.3, 1.5]); break; }
+        solid.box(s.x, s.y - 0.6, s.z, 90, 0.9, 40, s.h, white); solid.box(s.x, s.y + 0.32, s.z, 86, 0.06, 36, s.h, [0.12, 0.45, 0.7]);
+        for (let k = 0; k < 14; k++) { const x = s.x + Math.cos(s.h) * (k - 6.5) * 5.6, z = s.z + Math.sin(s.h) * (k - 6.5) * 5.6, hh = 6 + 12 * Math.abs(Math.sin(k * 0.9)); solid.cyl(x, s.y, z, 0.5, 0.1, hh, 6, [0.92, 0.96, 1]); glow.box(x, s.y + hh * 0.5, z, 0.3, hh, 0.3, 0, [0.9, 1.1, 1.6]); }
+        break;
+      }
+      case "crescent": { // two tall curved towers that lean towards each other
+        s = place(lm, 150, 60, { water: true }); if (!s) break;
+        const H = lm.h ?? 200, c = Math.cos(s.h), q = Math.sin(s.h);
+        for (const e of [-1, 1]) for (let m = 0; m < 14; m++) { const t = m / 14, off = e * (58 - 40 * Math.sin(t * 1.5)), w = 30 * (1 - t * 0.55); build.box(s.x + c * off, s.y - 2 + t * H, s.z + q * off, w, H / 14 + 0.3, 22, s.h, glass, { uv: 19.2, uvy: 25.6, noTop: m < 13 }); }
+        break;
+      }
+      case "canopy": { // a vast red roof of three lobes over a low building
+        s = place(lm, 230, 230, { water: true }); if (!s) break;
+        const c = [0.72, 0.07, 0.07];
+        for (let k = 0; k < 3; k++) { const a = s.h + (k / 3) * 6.283, x = s.x + Math.cos(a) * 62, z = s.z + Math.sin(a) * 62; solid.cyl(x, s.y + 6, z, 70, 16, 12, 22, c); solid.cyl(x, s.y - 1, z, 56, 56, 7, 18, white); }
+        cone(solid, s.x, s.y + 12, s.z, 46, 22, c, 22);
+        break;
+      }
+      case "tents": { // white tents with pointed tops
+        for (let k = 0; k < (lm.n ?? 8); k++) { const q = place({ ...lm, f: (lm.f ?? 0) + ((k % 4) * 19) / T.L, d: (lm.d ?? 90) + Math.floor(k / 4) * 20 }, 15, 15); if (!q) continue; solid.cyl(q.x, q.y - 0.5, q.z, 7, 7, 3, 8, white); cone(solid, q.x, q.y + 2.5, q.z, 8, 6.5, white, 8); }
+        break;
+      }
+      case "mosque": { // a white prayer hall with a dome and a minaret, at the water's edge
+        s = place(lm, 44, 34, { water: true }); if (!s) break;
+        solid.box(s.x, s.y - 1, s.z, 40, 11, 30, s.h, white); solid.cyl(s.x, s.y + 10, s.z, 10, 10, 3, 18, white); cone(solid, s.x, s.y + 13, s.z, 10.5, 9, white, 18);
+        const mx = s.x + Math.cos(s.h) * 26, mz = s.z + Math.sin(s.h) * 26; solid.cyl(mx, s.y - 1, mz, 2.3, 1.7, 46, 10, white); solid.cyl(mx, s.y + 36, mz, 3.2, 3.2, 1.2, 10, white); cone(solid, mx, s.y + 45, mz, 2.2, 7, copper, 10);
         break;
       }
     }

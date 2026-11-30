@@ -57,6 +57,22 @@ test("a race with pit stops: everyone who finishes has stopped and used two comp
   assert.ok(S.events.filter((e) => e.type === "pitstop" && e.phase === "out").every((e) => e.time > 1.5 && e.time < 40));
 });
 
+test("a pit stop: the car is brought onto its marks, square to the lane, where its crew stands", () => {
+  const T = track("monza"), S = new Session({ T, type: "race", teams: TEAMS, entries: list(), grid: DRIVERS.map((d) => d.id), laps: 11, seed: 4, wetChance: 0, stops: true });
+  let seen = 0, worst = 0, turn = 0;
+  while (S.state !== "done" && S.t < 3000) {
+    S.step(1 / 60, null);
+    for (const car of S.cars) if (car.pitState === "stopped" && car.svc && car.svc.total - car.svc.left > 1) {
+      const p = T.pos(car.boxS, T.pit.side * T.pit.boxD);
+      seen++; worst = Math.max(worst, Math.hypot(car.x - p.x, car.z - p.z));
+      let dh = car.h - p.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI; turn = Math.max(turn, Math.abs(dh));
+    }
+  }
+  assert.ok(seen > 500, `${seen} moments of cars being served`);
+  assert.ok(worst < 0.08, `a car stood ${worst.toFixed(2)} m off its marks`);
+  assert.ok(turn < 0.02, `a car stood ${turn.toFixed(3)} rad askew`);
+});
+
 test("qualifying: three parts, sixteen then ten go through, pole is the quickest lap", () => {
   const S = new Session({ T: track("monza"), type: "quali", teams: TEAMS, entries: list(), seed: 3, wetChance: 0 }).run(3000);
   assert.equal(S.state, "done");

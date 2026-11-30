@@ -116,7 +116,7 @@ async function loadCircuit(id, cover = 0) {
   const q = g.three.quality ?? 2;
   const B = (app.B = new TrackBuilder(T, app.sky, q));
   plan(B);
-  B.buildRibbon(); await later(0);
+  B.buildRibbon(); B.buildCrossing(); B.buildTunnels(); await later(0);
   B.buildPaint(); B.buildStartLights(); B.buildPits(); await later(0);
   B.buildTerrain(); await later(0);
   buildScenery(B);

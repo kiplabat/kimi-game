@@ -173,6 +173,7 @@ export class Session {
     car.svc = { left: 1.9 + this.rand() * 1.1 + slow + wing + (car.tm.serve ?? 0), total: 0, wing: !!wing, tyre: car.nextTyre, t0: this.t };
     car.svc.total = car.svc.left;
     car.tm.serve = 0;
+    car.docked = false;
     this.emit("pitstop", { car, phase: "in", time: car.svc.left });
   }
   parkAfterRace(car) { car.pitState = "garage"; car.parked = true; const T = this.T; car.place(T, car.boxS - (car.mate ? 6.5 : 0), T.pit.side * (T.pit.garageD + 4.2)); }
@@ -308,6 +309,14 @@ export class Session {
     // pit stops
     for (const car of this.cars) {
       if (car.pitState === "stopped" && car.svc) {
+        // onto the marks: the last half metre or so is taken up as the car stops, so that it stands exactly where
+        // its crew is waiting, square to the lane
+        if (!car.docked) {
+          const p = T.pit, to = T.pos(car.boxS, p.side * p.boxD), ex = to.x - car.x, ez = to.z - car.z, k = Math.min(1, dt * 9);
+          let dh = to.h - car.h; while (dh > Math.PI) dh -= 2 * Math.PI; while (dh < -Math.PI) dh += 2 * Math.PI;
+          if (Math.hypot(ex, ez) < 0.02 && Math.abs(dh) < 0.01) { car.place(T, car.boxS, p.side * p.boxD, 0); car.docked = true; }
+          else { car.x += ex * k; car.z += ez * k; car.h += dh * k; car.vx = car.vz = 0; car.speed = 0; car.yaw = 0; }
+        }
         car.svc.left -= dt;
         if (car.svc.left <= 0 && !car.svc.done) {
           car.svc.done = true;
