@@ -93,7 +93,8 @@ class Voice {
   async load(o: { base?: string } = {}): Promise<boolean> {
     if (this.state === "ready" || this.state === "loading") return this.state === "ready";
     const desk = typeof window !== "undefined" ? window.kimiDesktop?.voice : null;
-    const web = !desk && o.base && typeof location !== "undefined" && /^https?:$/.test(location.protocol);
+    // (inside KimiLM an app is sealed and has no pack: nothing is asked for)
+    const web = !desk && o.base && typeof location !== "undefined" && /^https?:$/.test(location.protocol) && !(typeof window !== "undefined" && window.kimi);
     if (!desk && !web) return false;
     this.state = "loading";
     try {

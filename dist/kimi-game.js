@@ -8534,7 +8534,7 @@ var Voice = class {
   async load(o = {}) {
     if (this.state === "ready" || this.state === "loading") return this.state === "ready";
     const desk2 = typeof window !== "undefined" ? window.kimiDesktop?.voice : null;
-    const web = !desk2 && o.base && typeof location !== "undefined" && /^https?:$/.test(location.protocol);
+    const web = !desk2 && o.base && typeof location !== "undefined" && /^https?:$/.test(location.protocol) && !(typeof window !== "undefined" && window.kimi);
     if (!desk2 && !web) return false;
     this.state = "loading";
     try {
