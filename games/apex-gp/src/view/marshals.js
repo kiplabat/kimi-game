@@ -12,7 +12,7 @@ function truck() {
   // the crane: a mast, an arm that swings up, and a hook line
   M(0.3, 2.6, 0.3, -1.2, 2.3, 0, "#444a52");
   const arm = new THREE.Group(); arm.position.set(-1.2, 3.5, 0); g.add(arm); M(4.2, 0.24, 0.24, -2.0, 0, 0, "#444a52", arm);
-  const line = M(0.05, 1, 0.05, -4.0, -0.5, 0, "#101010", arm);
+  const line = M(0.05, 1.5, 0.05, -4.05, -0.75, 0, "#101010", arm);
   const lamp = M(0.3, 0.2, 0.3, 1.5, 2.36, 0, "#ff9a00"); lamp.material = new THREE.MeshBasicMaterial({ color: 0xffa000 });
   return { root: g, arm, line, lamp };
 }
@@ -31,13 +31,14 @@ export class Marshals {
       const wall = (side > 0 ? T.limR[i] : T.limL[i]) - 0.2, off = wall - Math.abs(car.d), out = Math.max(2.5, off);
       // the truck drives in along the wall, stops beside the car, lifts it, and backs away with it
       const arrive = Math.min(1, u / 0.3), lift = Math.max(0, Math.min(1, (u - 0.42) / 0.2)), away = Math.max(0, Math.min(1, (u - 0.68) / 0.32));
-      const along = (1 - arrive) * 26 - away * 14, tx = car.x + nx * (out - 1.4 + away * 3) + Math.cos(hh) * (along + 4.4), tz = car.z + nz * (out - 1.4 + away * 3) + Math.sin(hh) * (along + 4.4);
-      job.tr.root.position.set(tx, car.y, tz); job.tr.root.rotation.y = -hh; job.tr.arm.rotation.z = -lift * 0.32; job.tr.lamp.visible = Math.floor(this.t * 5) % 2 === 0;
+      // the truck backs up to the car from ahead until its crane arm is over it, lifts, and takes it to the barrier
+      const fx = Math.cos(hh), fz = Math.sin(hh), ahead = 5.3 + (1 - arrive) * 34 + away * 9, across = away * (out + 1.6);
+      const tx = car.x + fx * ahead + nx * across, tz = car.z + fz * ahead + nz * across;
+      job.tr.root.position.set(tx, car.y, tz); job.tr.root.rotation.y = -hh; job.tr.arm.rotation.z = -lift * 0.12; job.tr.lamp.visible = Math.floor(this.t * 5) % 2 === 0;
       job.tr.root.visible = !car.cleared || u < 1.2;
       const v = views[k];
-      if (v && !car.cleared && lift > 0) { // hooked up: off the ground, across to the truck's side, and away behind the barrier
-        const carry = away * (out + 1.5);
-        v.root.position.set(car.x + nx * carry + Math.cos(hh) * -away * 6, car.y + lift * 1.5, car.z + nz * carry + Math.sin(hh) * -away * 6);
+      if (v && !car.cleared && lift > 0) { // hooked up: off the ground under the arm, and away with the truck
+        v.root.position.set(tx - fx * 5.3, car.y + lift * 1.25, tz - fz * 5.3);
         v.root.rotation.x += Math.sin(this.t * 1.7) * 0.02 * lift;
       }
       job.tr.line.scale.y = 1 + lift * 0.4;
