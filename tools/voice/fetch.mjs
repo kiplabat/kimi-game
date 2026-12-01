@@ -34,7 +34,9 @@ try {
   console.log("fetching", PACK.url);
   // curl follows the release's redirect and honours a proxy; it is on the build machines and on every desktop this is run on
   execFileSync("curl", ["-fL", "--retry", "3", "-o", tar, PACK.url], { stdio: "inherit" });
-  execFileSync("tar", ["-xjf", tar, "-C", tmp, `${PACK.dir}/${PACK.model}`, `${PACK.dir}/${PACK.model}.json`, `${PACK.dir}/MODEL_CARD`], { stdio: "inherit" });
+  // tar is run inside the folder and given the archive by its bare name: the tar that Git brings to Windows reads a
+  // name with a colon in it ("C:\…") as a file on another computer, and stops
+  execFileSync("tar", ["-xjf", "voice.tar.bz2", `${PACK.dir}/${PACK.model}`, `${PACK.dir}/${PACK.model}.json`, `${PACK.dir}/MODEL_CARD`], { stdio: "inherit", cwd: tmp });
   const model = join(tmp, PACK.dir, PACK.model), got = sha(model);
   if (got !== PACK.sha256) { console.error(`the voice model is not the file expected (sha256 ${got})`); process.exit(1); }
   const cfg = JSON.parse(readFileSync(model + ".json", "utf8"));
