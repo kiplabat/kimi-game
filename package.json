@@ -1,6 +1,6 @@
 {
   "name": "kimi-game",
-  "version": "0.7.1",
+  "version": "0.8.0",
   "description": "kimi/game — a small game engine for models (and people), on three.js and canvas 2D. Built for KimiLM and KimiOS.",
   "main": "dist/kimi-game.js",
   "scripts": {
@@ -20,6 +20,7 @@
   "devDependencies": {
     "@types/three": "^0.187.0",
     "esbuild": "^0.28.2",
+    "onnxruntime-web": "^1.31.1",
     "three": "^0.187.0",
     "typescript": "^7.0.2"
   },

@@ -6,10 +6,10 @@
 import { Car } from "./car.js";
 import { Driver } from "./ai.js";
 
-export const STATE_VERSION = 1;
+export const STATE_VERSION = 2; // (2: the pit lanes and two start lines moved in 0.4.0, so a session kept by an earlier version is not gone on with)
 const KEEP_EVENTS = 120;
 const SKIP = {
-  session: new Set(["T", "K", "teams", "entries", "cars", "drivers", "rand", "assists", "events"]),
+  session: new Set(["T", "K", "teams", "entries", "cars", "drivers", "rand", "inc", "assists", "events"]),
   car: new Set(["id", "driver", "team", "ai", "sponsor"]),
   driver: new Set(["car", "info", "rand"]),
 };
@@ -94,7 +94,7 @@ const fields = (o, skip, enc, path) => { const out = {}; for (const key of Objec
 export function take(S, lost = []) {
   const enc = encoder(S, lost);
   return {
-    v: STATE_VERSION, type: S.type, circuit: S.T.id, seed: S.seed, ids: S.cars.map((c) => c.driver.id), rand: S.rand.state,
+    v: STATE_VERSION, type: S.type, circuit: S.T.id, seed: S.seed, ids: S.cars.map((c) => c.driver.id), rand: S.rand.state, inc: S.inc?.state,
     session: fields(S, SKIP.session, enc, "session"),
     events: { n: S.events.length, last: S.events.slice(-KEEP_EVENTS).map((e, i) => enc(e, "event" + i)) },
     cars: S.cars.map((c, i) => fields(c, SKIP.car, enc, "car" + i)),
@@ -115,7 +115,7 @@ export function give(S, st) {
   };
   S.cars.forEach((c, i) => { put(c, st.cars[i], SKIP.car); put(c.ai, st.drivers[i], SKIP.driver); });
   put(S, st.session, SKIP.session);
-  S.rand.state = st.rand;
+  S.rand.state = st.rand; if (S.inc && st.inc !== undefined) S.inc.state = st.inc;
   S.assists = assists; if (S.env) S.env.assists = assists; // the driving aids are the player's settings as they are now
   // the events keep their numbering (the radio and the screen remember how many they have read); the old ones are gone
   S.events = new Array(Math.max(0, st.events.n - st.events.last.length)).fill(null).concat(st.events.last.map((e) => dec(e)));

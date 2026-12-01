@@ -1,0 +1,6 @@
+# Words the game says that are put together in code (so the scan of the sources does not see them whole).
+classified
+retirement
+retirements
+soft
+tenths

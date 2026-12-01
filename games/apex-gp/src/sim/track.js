@@ -39,6 +39,8 @@ export function buildTrack(c) {
     const a = dense[j], b = dense[(j + 1) % dense.length], u = (s - cum[j]) / (cum[j + 1] - cum[j] || 1);
     x[i] = a[0] + (b[0] - a[0]) * u; z[i] = a[1] + (b[1] - a[1]) * u;
   }
+  // where the start line is, when the map data begins somewhere else on the lap (c.start: a fraction of its own line)
+  if (c.start) { const r = Math.round(c.start * n) % n, x2 = new Float32Array(n), z2 = new Float32Array(n); for (let i = 0; i < n; i++) { x2[i] = x[(i + r) % n]; z2[i] = z[(i + r) % n]; } x = x2; z = z2; }
   for (let pass = 0; pass < 14; pass++) { // a light smoothing: takes the map data's polygon corners out of the curvature
     const nx = new Float32Array(n), nz = new Float32Array(n);
     for (let i = 0; i < n; i++) { const a = (i + n - 1) % n, b = (i + 1) % n; nx[i] = (x[a] + 2 * x[i] + x[b]) / 4; nz[i] = (z[a] + 2 * z[i] + z[b]) / 4; }
@@ -141,14 +143,17 @@ export function buildTrack(c) {
   let back = 0, fwd = 0;
   while (back < 420 / ds && Math.abs(T.k[idx(-back - 1)]) < 1 / 110) back++;
   while (fwd < 380 / ds && Math.abs(T.k[idx(fwd + 1)]) < 1 / 110) fwd++;
-  let after = clamp(fwd * ds - 30, 70, 340), before = clamp(back * ds - 20, 120, 420);
+  // (the lane begins a good way into the straight: a car coming off the last corner needs the room to get across to it)
+  let after = clamp(fwd * ds - 30, 70, 340), before = clamp(back * ds - 110, 120, 420);
   if (before + after < 330) before = 330 - after;
   const wallD = T.hw + 1.6, laneD = T.hw + 5.2, boxD = T.hw + 9.6, garageD = T.hw + 13.2;
-  T.pit = { side, sIn: L - before, sOut: after, open: 55, wallD, laneD, boxD, garageD, limit: c.pitLimit / 3.6, boxes: [], length: before + after };
+  T.pit = { side, sIn: L - before, sOut: after, open: 55, taper: 70, wallD, laneD, boxD, garageD, limit: c.pitLimit / 3.6, boxes: [], length: before + after };
   const span = before + after - 2 * 75;
   for (let b = 0; b < 11; b++) T.pit.boxes.push(((L - before + 75 + (span * (b + 0.5)) / 11) % L + L) % L);
   // the lane needs room: push the wall on that side out to the garages for the whole lane
-  for (let i = 0; i < n; i++) if (T.inPitSpan(i * ds, 0)) { const A = side > 0 ? T.limR : T.limL; A[i] = Math.max(A[i], garageD); (side > 0 ? T.deepR : T.deepL)[i] = 0; }
+  // (and before the lane and after it, the wall opens out to it and closes back in over the taper, so that the way in
+  // and the way out are roads of their own and not a step in the barrier)
+  for (let i = 0; i < n; i++) { const w = T.pitTaper(i * ds); if (w > 0) { const A = side > 0 ? T.limR : T.limL; A[i] = Math.max(A[i], wallD + 0.9 + (garageD - wallD - 0.9) * w); (side > 0 ? T.deepR : T.deepL)[i] = 0; } }
 
   // another part of the track that passes behind the pits must not have its run-off reach into the pit building
   {
@@ -208,6 +213,12 @@ const proto = {
     s = ((s % L) + L) % L;
     return s >= p.sIn + inset || s <= p.sOut - inset;
   },
+  /** How much of the pit lane's width there is at s: 1 beside the lane, growing from 0 along the way in and shrinking to 0 along the way out. */
+  pitTaper(s) {
+    if (this.inPitSpan(s)) return 1;
+    const p = this.pit, a = this.gap(s, p.sIn), b = this.gap(p.sOut, s);
+    return a > 0 && a < p.taper ? 1 - a / p.taper : b > 0 && b < p.taper ? 1 - b / p.taper : 0;
+  },
   at(s) { return ((Math.floor(s / this.ds) % this.n) + this.n) % this.n; },
   /** The surface under (i, d): 0 track, 1 kerb, 2 grass, 3 gravel, 4 asphalt run-off, 5 pit lane. */
   surface(i, d, s) {
@@ -215,6 +226,7 @@ const proto = {
     if (a <= hw) return 0;
     const p = this.pit;
     if (d * p.side > p.wallD - 0.4 && this.inPitSpan(s ?? i * this.ds)) return 5;
+    if (d * p.side > hw) { const w = this.pitTaper(s ?? i * this.ds); if (w > 0 && w < 1 && d * p.side < p.wallD + 0.9 + (p.garageD - p.wallD - 0.9) * w) return 5; } // the way in and the way out
     if (a <= hw + 1.5 && this.kerb[i]) return 1;
     if (this.street) return 4;
     const deep = d > 0 ? this.deepR[i] : this.deepL[i];

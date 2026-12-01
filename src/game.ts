@@ -10,7 +10,7 @@ import { Render2D, type Renderer, type Bounds } from "./renderer";
 import { Render3D } from "./render3d";
 import { addHighScore, highScores } from "./storage";
 
-export const VERSION = "0.7.1";
+export const VERSION = "0.8.0";
 const STEP = 1 / 60;
 
 export interface GameOpts {

@@ -1,8 +1,8 @@
 // Sound, all synthesised: the engine of the car in view (firing order tone, a turbo and electric whine,
 // opening up with the throttle), the nearest other cars with distance and Doppler, wind, tyres, kerbs,
-// the crowd, wheel guns, the start beeps, a fanfare, and the radio: a chirp, then the message spoken by
-// the browser's speech voice when there is one (the subtitle is always shown).
-import { sound, stream } from "kimi/game";
+// the crowd, wheel guns, the start beeps, a fanfare, and the radio's chirp. The voices (kimi/game voice) join the
+// same mix here, so that a stream carries them, and the cars are turned down a little while somebody speaks.
+import { sound, stream, voice } from "kimi/game";
 
 export class Audio {
   constructor() { this.ctx = null; this.volume = 0.8; this.voice = true; this.others = []; this.speaking = 0; }
@@ -13,6 +13,10 @@ export class Audio {
     this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
     this.master = c.createGain(); this.master.gain.value = this.volume; this.master.connect(this.comp).connect(c.destination);
     stream.tap(this.comp); // recordings and live streams carry the game's sound
+    // the voices (commentary, radio, the announcer) join the same mix, after the cars' own volume: while somebody
+    // speaks the cars are turned down a little (update), the voices are not
+    this.voiceOut = c.createGain(); this.voiceOut.gain.value = this.volume * 1.2; this.voiceOut.connect(this.comp); this.duck = 1;
+    voice.connect(c, this.voiceOut);
     const n = c.sampleRate * 2;
     this.noise = c.createBuffer(1, n, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.brown = c.createBuffer(1, n, c.sampleRate); const b = this.brown.getChannelData(0); let last = 0; for (let i = 0; i < n; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; b[i] = last * 3.5; }
@@ -24,7 +28,15 @@ export class Audio {
     this.wind = loop(this.noise, "bandpass", 700, 0.5); this.squeal = loop(this.noise, "bandpass", 1900, 6); this.rumble = loop(this.brown, "lowpass", 160); this.crowd = loop(this.brown, "bandpass", 900, 0.4); this.rainS = loop(this.noise, "highpass", 3500);
   }
   get ready() { return !!this.ctx && this.ctx.state === "running"; }
-  setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = sound.muted ? 0 : v; }
+  setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = sound.muted ? 0 : v * (this.duck ?? 1); if (this.voiceOut) this.voiceOut.gain.value = sound.muted ? 0 : v * 1.2; }
+  /** Called every frame, on the track or in a menu: the voices keep the game's volume, and the cars make room for them. */
+  mix(silent = false) {
+    if (!this.ready) return;
+    const t = this.ctx.currentTime;
+    this.duck = voice.speaking && voice.ready && voice.enabled ? 0.5 : 1;
+    this.voiceOut.gain.setTargetAtTime(sound.muted ? 0 : this.volume * 1.2, t, 0.1);
+    this.master.gain.setTargetAtTime(sound.muted || silent ? 0 : this.volume * this.duck, t, this.duck < 1 ? 0.12 : 0.35);
+  }
 
   engine(level) {
     const c = this.ctx, o1 = c.createOscillator(), o2 = c.createOscillator(), o3 = c.createOscillator(), mix = c.createGain(), ws = c.createWaveShaper(), lp = c.createBiquadFilter(), g = c.createGain(), pan = c.createStereoPanner ? c.createStereoPanner() : c.createGain();
@@ -45,7 +57,7 @@ export class Audio {
   update(car, cars, cam, o = {}) {
     if (!this.ready) return;
     const t = this.ctx.currentTime;
-    this.master.gain.setTargetAtTime(sound.muted || o.silent ? 0 : this.volume, t, 0.1);
+    this.mix(o.silent);
     const lx = cam.position.x, lz = cam.position.z, on = o.onboard ? 1 : 0.75;
     if (car && !car.parked) {
       const d = Math.hypot(car.x - lx, car.z - lz), g = Math.min(1, 14 / Math.max(d, 6));
@@ -88,17 +100,7 @@ export class Audio {
   gun() { for (let k = 0; k < 3; k++) this.burst(0.09, 2600 + k * 400, 0.16, k * 0.11); }
   chirp() { this.tone(1400, 0.07, "sine", 0.12); this.tone(1900, 0.07, "sine", 0.12, 0.08); }
   /** Radio: the chirp, then the words. */
-  radio(m) {
-    this.chirp();
-    if (!this.voice || !window.speechSynthesis || sound.muted) return;
-    try {
-      const u = new SpeechSynthesisUtterance(m.text), voices = speechSynthesis.getVoices().filter((v) => v.lang.startsWith("en"));
-      if (voices.length) u.voice = voices[(m.from === "driver" ? 1 : 0) % voices.length];
-      u.rate = 1.2; u.pitch = m.from === "driver" ? 0.8 : 1.05; u.volume = Math.min(1, this.volume * 0.9);
-      if (speechSynthesis.speaking && !m.urgent) return;
-      speechSynthesis.cancel(); speechSynthesis.speak(u);
-    } catch { /* no voice: the subtitle is enough */ }
-  }
+  radio(m) { this.chirp(); } // (the words are spoken by the game's own voices: talk/talk.js)
   /** An original fanfare for the podium. */
   fanfare() {
     const N = { C: 261.6, D: 293.7, E: 329.6, F: 349.2, G: 392, A: 440, B: 493.9, c: 523.3, d: 587.3, e: 659.3, g: 784 };
@@ -106,5 +108,5 @@ export class Audio {
     let t = 0;
     for (const [n, d] of tune) { this.tone(N[n], d * 0.95, "sawtooth", 0.07, t); this.tone(N[n] / 2, d * 0.95, "square", 0.04, t); this.tone(N[n] * 1.5, d * 0.95, "triangle", 0.03, t); t += d; }
   }
-  stop() { if (window.speechSynthesis) speechSynthesis.cancel(); }
+  stop() {}
 }

@@ -1,11 +1,11 @@
 // Camera views: behind the car (near and far), on board (above the driver, in the cockpit, on the nose,
-// on the front wing), looking back, the trackside television cameras (the nearest one follows the car and
-// zooms), a helicopter, and a slow orbit. One key steps through them; another looks behind.
+// on the front wing), looking back, the trackside television cameras (the nearest one with a clear view follows
+// the car and zooms), the cameras set into the track that the cars pass over, a helicopter, and a slow orbit. One key steps through them; another looks behind.
 import * as THREE from "three";
 
 export const VIEWS = [
   { id: "chase", name: "Chase" }, { id: "far", name: "Chase (far)" }, { id: "tcam", name: "On board" }, { id: "cockpit", name: "Cockpit" },
-  { id: "nose", name: "Nose" }, { id: "wing", name: "Front wing" }, { id: "tv", name: "Trackside TV" }, { id: "heli", name: "Helicopter" }, { id: "orbit", name: "Orbit" },
+  { id: "nose", name: "Nose" }, { id: "wing", name: "Front wing" }, { id: "tv", name: "Trackside TV" }, { id: "kerb", name: "Track camera" }, { id: "heli", name: "Helicopter" }, { id: "orbit", name: "Orbit" },
 ];
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -16,6 +16,27 @@ export class Cameras {
     this.spot = null; this.spotT = 0; this.orbit = 0; this.fov = 60; this.car = null; this.snap = true; this.shake = 0;
     /** A second car to keep in the picture with the first (the television director sets it for fights and groups). */
     this.also = null;
+    this.ground = null; // the camera in the track the picture is on: { x, y, z, i }
+  }
+  /**
+   * Can a camera at sp see a car? Between the two there must be nothing but track: the line of sight is walked, and
+   * every step of it has to lie between the walls (fences, buildings and stands all stand behind them). The last
+   * few metres at the camera are its own mounting.
+   */
+  sees(sp, car, T) {
+    const n = T.n, a = car.i, steps = 9;
+    let span = sp.i - a; if (span > n / 2) span -= n; if (span < -n / 2) span += n;
+    const dir = Math.sign(span) || 1, len = Math.abs(span);
+    let j = 0;
+    for (let k = 1; k < steps; k++) {
+      const u = k / steps, x = car.x + (sp.x - car.x) * u, z = car.z + (sp.z - car.z) * u;
+      // the nearest place on the track between the car and the camera (it only moves on, as the line does)
+      let best = 1e18, bj = j;
+      for (let q = j; q <= len; q++) { const i = T.idx(a + dir * q), d = (T.x[i] - x) ** 2 + (T.z[i] - z) ** 2; if (d < best) { best = d; bj = q; } else if (d > best + 900) break; }
+      j = bj; const i = T.idx(a + dir * j), off = (x - T.x[i]) * -Math.sin(T.h[i]) + (z - T.z[i]) * Math.cos(T.h[i]);
+      if (u < 0.86 && (off > T.limR[i] - 0.3 || off < -(T.limL[i] - 0.3))) return false;
+    }
+    return true;
   }
   set(view) { this.view = view; this.snap = true; }
   next(dir = 1) { const i = VIEWS.findIndex((v) => v.id === this.view); this.set(VIEWS[(i + dir + VIEWS.length) % VIEWS.length].id); return VIEWS.find((v) => v.id === this.view).name; }
@@ -53,10 +74,11 @@ export class Cameras {
       // the nearest camera the car is coming towards; hold a shot for a moment before cutting
       this.spotT -= dt;
       const score = (sp) => { const g = T.gap(car.s, sp.i * T.ds); return g > -sp.reach * 0.45 && g < sp.reach ? Math.abs(g - sp.reach * 0.25) + ((T.tun?.[sp.i] === 1) !== inTunnel ? 1e6 : 0) : 1e9; }; // (a camera in a tunnel for a car in it, and only then)
-      if (!this.spot || this.spotT <= 0 || score(this.spot) > 1e8) {
-        let best = null, bs = 1e9; for (const sp of this.tv) { const sc = score(sp); if (sc < bs) { bs = sc; best = sp; } }
-        if (best && best !== this.spot) { this.spot = best; this.spotT = 2.5; this.snap = true; }
-        if (!best && !this.spot) this.spot = this.tv[0] ?? { x: car.x + 30, y: car.y + 8, z: car.z + 30, i: car.i, reach: 300 };
+      if (!this.spot || this.spotT <= 0 || score(this.spot) > 1e8 || (this.spot.crane && this.spotT < 1.2)) {
+        // the nearest camera the car is coming towards that can see it; none: a crane over the track behind the car
+        let best = null, bs = 1e9; for (const sp of this.tv) { const sc = score(sp); if (sc < bs && sc < 1e5 && this.sees(sp, car, T)) { bs = sc; best = sp; } }
+        if (!best && !(this.spot && !this.spot.crane && score(this.spot) < 1e5 && this.sees(this.spot, car, T))) { const b = T.idx(car.i - Math.round((inTunnel ? 26 : 60) / T.ds)); best = { x: T.x[b], y: T.y[b] + (inTunnel ? 2.7 : 8.5), z: T.z[b], i: b, reach: 200, crane: true }; }
+        if (best && best !== this.spot) { this.spot = best; this.spotT = best.crane ? 1.6 : 2.5; this.snap = true; }
       }
       const sp = this.spot; this.pos.set(sp.x, sp.y, sp.z);
       const lead = clamp(v * 0.12, 0, 9);
@@ -67,6 +89,21 @@ export class Cameras {
       if (this.snap) this.look.set(tx, car.y + 0.6, tz); else this.look.lerp(new THREE.Vector3(tx, car.y + 0.6, tz), Math.min(1, dt * 9));
       const d = Math.hypot(sp.x - tx, sp.z - tz, sp.y - car.y);
       fov = clamp((2 * Math.atan(half / Math.max(d, 8)) * 180) / Math.PI, 7, 58);
+    } else if (view === "kerb") {
+      // a camera set into the track, on the line the cars take: the car comes at it and goes over the top. It stays
+      // where it is and looks up the road; when the car has gone it is the next one ahead.
+      let gs = this.ground;
+      const gapTo = gs ? T.gap(car.s, gs.i * T.ds) : -99;
+      if (!gs || gapTo < -14 || gapTo > 190 || this.snap) {
+        const i = T.idx(car.i + Math.round(clamp(55 + v * 1.1, 60, 150) / T.ds)), d = T.line?.[i] ?? 0, hh = T.h[i];
+        gs = this.ground = { i, x: T.x[i] - Math.sin(hh) * d, z: T.z[i] + Math.cos(hh) * d, y: T.y[i] + 0.16, h: hh }; this.snap = true;
+      }
+      this.pos.set(gs.x, gs.y, gs.z);
+      const far = Math.hypot(car.x - gs.x, car.z - gs.z);
+      // it watches the car come, and holds its aim for the last metres so that the car passes over it
+      if (far > 9 && T.gap(car.s, gs.i * T.ds) > 0) this.look.set(car.x, car.y + 0.45, car.z);
+      else this.look.set(gs.x - Math.cos(gs.h) * 10, gs.y + 2.2, gs.z - Math.sin(gs.h) * 10);
+      fov = clamp(2 * Math.atan(3.4 / Math.max(far, 4)) * 180 / Math.PI * 2.2, 26, 82);
     } else if (view === "heli") {
       // with a second car (a group), the helicopter climbs until the whole group is below it
       const o = this.also, apart = o ? Math.min(260, Math.hypot(o.x - car.x, o.z - car.z)) : 0, up2 = apart * 0.45;

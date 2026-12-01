@@ -224,9 +224,11 @@ export function buildScenery(B) {
   landmarks(B, { solid, build, metal, glow, crowd });
 
   // ---- trackside cameras: outside each corner and along the long straights
-  for (const c of B.corners) { const sd = -c.dir, i = T.idx(c.i + Math.round(30 / T.ds)), inside = T.tun[i] === 1, p = B.P(i, sd * (lim(B, i, sd) + (inside ? -0.4 : 1.7))); B.tv.push({ x: p[0], y: p[1] + (inside ? 3.2 : 4.4), z: p[2], i: c.i, reach: 260 }); }
-  for (const [f0, f1] of B.c.tunnels ?? []) for (const f of [f0 + (f1 - f0) * 0.3, f0 + (f1 - f0) * 0.8]) { const i = T.idx(Math.round(f * n)), p = B.P(i, -(T.limL[i] - 0.4)); B.tv.push({ x: p[0], y: p[1] + 3.2, z: p[2], i, reach: 200 }); }
-  for (let i = 0; i < n; i += Math.round(380 / T.ds)) if (T.straight[i] && !special(i, 20)) { const sd = -pit.side, p = B.P(i, sd * (lim(B, i, sd) + 4)); B.tv.push({ x: p[0], y: p[1] + 7, z: p[2], i, reach: 330 }); }
+  // (every camera stands on the track's side of the wall and the fence, above the cars, so that nothing is ever
+  // between it and them; view/cameras.js also checks the line of sight before it cuts to one)
+  for (const c of B.corners) { const sd = -c.dir, i = T.idx(c.i + Math.round(30 / T.ds)), inside = T.tun[i] === 1, p = B.P(i, sd * (lim(B, i, sd) - 0.45)); B.tv.push({ x: p[0], y: p[1] + (inside ? 2.8 : 3.4), z: p[2], i: c.i, reach: 260 }); }
+  for (const [f0, f1] of B.c.tunnels ?? []) for (const f of [f0 + (f1 - f0) * 0.3, f0 + (f1 - f0) * 0.8]) { const i = T.idx(Math.round(f * n)), p = B.P(i, -(T.limL[i] - 0.45)); B.tv.push({ x: p[0], y: p[1] + 2.8, z: p[2], i, reach: 200 }); }
+  for (let i = 0; i < n; i += Math.round(380 / T.ds)) if (T.straight[i] && !special(i, 20)) { const sd = -pit.side, inside = T.tun[i] === 1, p = B.P(i, sd * (lim(B, i, sd) - 0.45)); B.tv.push({ x: p[0], y: p[1] + (inside ? 2.8 : 4.2), z: p[2], i, reach: 330 }); }
 
   for (const [g, m, cast] of [[solid, M.solid, !B.night], [crowd, M.crowd, false], [metal, M.metal, !B.night], [build, M.build, !B.night], [glow, M.glow, false], [fence, M.fence, false]]) { const mesh = g.mesh(m, { cast }); if (mesh) B.group.add(mesh); }
   const bm = boards.mesh(mBoard); if (bm) B.group.add(bm);

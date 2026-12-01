@@ -4,7 +4,7 @@
 // original; everything (circuits' scenery, cars, people, sound) is made in code and runs offline.
 
 import * as THREE from "three";
-import { game, load, save, ads, stream } from "kimi/game";
+import { game, load, save, ads, stream, voice } from "kimi/game";
 import { CIRCUITS, circuit } from "./data/circuits.js";
 import ADSPACE from "./data/adspace.json";
 import { TEAMS, DRIVERS, team } from "./data/teams.js";
@@ -12,6 +12,7 @@ import { buildTrack } from "./sim/track.js";
 import { speedProfile } from "./sim/ai.js";
 import { BASE, STEER_MAX, WHEELBASE, TYRES } from "./sim/car.js";
 import { Session, KIND } from "./sim/session.js";
+import { STATE_VERSION } from "./sim/state.js";
 import { Season, entries as entryList, formed, quickGrid, quickResult, raceLaps, LENGTHS, DIFFICULTY, weekend, calendar } from "./sim/season.js";
 import { Radio } from "./sim/radio.js";
 import { Sky } from "./view/sky.js";
@@ -26,12 +27,19 @@ import { Crews, Podium } from "./view/people.js";
 import { HUD, fmt } from "./view/hud.js";
 import { Audio } from "./view/audio.js";
 import { UI, KEYS } from "./view/ui.js";
+import { Overlay } from "./view/overlay.js";
+import { Replay } from "./view/replay.js";
+import { Marshals } from "./view/marshals.js";
+import { cornerNear } from "./sim/corners.js";
+import { Commentary } from "./talk/commentary.js";
+import { Talk, BOOTHS } from "./talk/talk.js";
+import LEXICON from "./data/lexicon.json";
 
 const SET_KEY = "apex-gp:settings", CAREER_KEY = "apex-gp:career", TOUR_KEY = "apex-gp:broadcast", WEEKEND_KEY = "apex-gp:weekend";
 // a session left in the middle, one for each way of playing: career | weekend | tour (a season broadcast) | single
 const RESUME_KEY = (ctx) => "apex-gp:resume:" + ctx, CONTEXTS = ["career", "weekend", "tour", "single"];
 const params = new URLSearchParams(location.search);
-let settings = { quality: "auto", volume: 0.8, voice: true, difficulty: "medium", length: "short", interval: false, camera: "chase", ads: true,
+let settings = { quality: "auto", volume: 0.8, voice: true, commentary: true, booth: "a", screens: true, captions: true, difficulty: "medium", length: "short", interval: false, camera: "chase", ads: true,
   assists: { steer: "light", brake: true, tc: true, abs: true, pit: true, line: true } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -59,6 +67,14 @@ g.scene("play", (s) => {
   app.hud = new HUD(g.root); app.hud.show(false);
   app.ui = new UI(g.root);
   app.audio = new Audio();
+  // everything spoken: the commentary box, the radio, the announcer who reads the screens. One voice at a time, with
+  // a caption; the cars are turned down a little while somebody speaks (view/audio.js)
+  app.over = new Overlay(g.root);
+  app.talk = new Talk({ caption: (c) => app.over.caption(c), chirp: () => app.audio.chirp() });
+  app.comm = new Commentary({ say: (role, text, o) => app.talk.say(role, text, o), busy: () => app.talk.waiting });
+  voice.lexicon(LEXICON);
+  voice.load({ base: "../voice/" }); // (the voice pack beside the game, when there is one: it is ready by the time the first race starts)
+  app.ui.onscreen = (o) => { if (app.ready) app.talk.screen(o); };
   const setProgress = app.ui.progress("APEX GRAND PRIX", "Building the first circuit…");
   s.after(0.05, async () => {
     app.sky = new Sky(t.scene, t.renderer);
@@ -66,12 +82,13 @@ g.scene("play", (s) => {
     app.fx = new FX(t.scene);
     app.cams = new Cameras(t.camera, []);
     app.crews = new Crews(t.scene);
+    app.marshals = new Marshals(t.scene); app.replay = new Replay();
     app.pipe.onQuality((q) => { g.three.shadowEvery(0); app.q = q; });
     app.pipe.beforeRender = frame;
     const [st, career, tour, wk, ...kept] = await Promise.all([load(SET_KEY, {}), load(CAREER_KEY, null), load(TOUR_KEY, null), load(WEEKEND_KEY, null), ...CONTEXTS.map((c) => load(RESUME_KEY(c), null))]);
     app.tour = tour ? new Season(tour) : null;
     app.weekend = wk && !wk.finished ? new Season(wk) : null;
-    CONTEXTS.forEach((c, k) => { if (kept[k]?.v === 1 && kept[k].state) app.saved[c] = kept[k]; });
+    CONTEXTS.forEach((c, k) => { if (kept[k]?.v === 1 && kept[k].state?.v === STATE_VERSION) app.saved[c] = kept[k]; /* (a session kept by a version whose circuits were laid out differently cannot be gone on with) */ });
     app.director = new Director();
     settings = { ...settings, ...(st ?? {}), assists: { ...settings.assists, ...(st?.assists ?? {}) } };
     app.career = career ? new Season(career) : null;
@@ -107,6 +124,7 @@ function applySettings() {
   if (settings.quality === "auto") { g.opts.adaptive = { lowerAbove: 30, raiseBelow: 19 }; }
   else { g.opts.adaptive = false; g.three.setQuality(+settings.quality); }
   app.audio.setVolume(settings.volume); app.audio.voice = settings.voice;
+  app.talk?.set({ booth: settings.booth, commentary: settings.commentary !== false, radio: settings.voice !== false, screens: settings.screens !== false }); if (app.over) app.over.captions = settings.captions !== false;
   if (app.lineMesh) app.lineMesh.visible = settings.assists.line && !!app.S?.player && !app.attract;
   save(SET_KEY, settings);
 }
@@ -154,7 +172,7 @@ async function loadCircuit(id, cover = 0) {
 function endSession() {
   for (const v of app.views) v.dispose(g.three.scene);
   app.views = []; app.S = null; app.radio = null; app.focus = null; app.crews?.dispose(); app.crews = app.crews ? new Crews(g.three.scene) : null;
-  app.fx?.clear(); app.audio?.stop(); app.hud?.show(false); app.hud?.setHint("");
+  app.fx?.clear(); app.audio?.stop(); app.hud?.show(false); app.hud?.setHint(""); app.talk?.hush("tv"); app.talk?.hush("radio"); app.over?.clear(); app.marshals?.dispose(); app.replay?.reset(0); app.replaying = false; app.manual = false; app.passSeen = 0;
   if (app.S && !app.attract) ads.report(); // keeps the counts of adverts seen
   if (app.podium) { app.podium.dispose(g.three.scene); app.podium = null; }
 }
@@ -186,7 +204,7 @@ async function run(o) {
   if (!app.player) for (const c of S.cars) c.auto = true;
   // nobody at the wheel: the director covers the session (V, or taking a camera yourself, switches it off)
   app.director.reset(); app.directing = !app.player; app.cams.also = null; app.hud.tv(""); app.hintT = 9;
-  app.radio = new Radio(S, () => (app.attract ? null : app.focus), (m) => { app.hud.say(m, app.focus.driver.name.toUpperCase(), app.focus.team.livery[0]); app.audio.radio(m); });
+  app.radio = new Radio(S, () => (app.attract ? null : app.focus), (m) => { app.hud.say(m, app.focus.driver.name.toUpperCase(), app.focus.team.livery[0]); if (settings.voice !== false) app.talk.radioMsg(m, app.focus); else app.audio.chirp(); });
   app.cams.set(app.player ? settings.camera : "tv");
   app.lineMesh.visible = settings.assists.line && !!app.player;
   app.hud.show(!o.attract); app.hudOn = true;
@@ -199,10 +217,18 @@ async function run(o) {
     if (v.tyre) app.tyreChoice = v.tyre;
     if (app.player) app.steer = app.player.steer ?? 0;
   }
-  if (!o.attract) { app.ui.close(); app.inMenu = false; app.hud.message(o.title ?? S.K.name, circuit(o.circuit).name + " · " + circuit(o.circuit).country, 3); }
+  if (!o.attract) { app.ui.close(); app.inMenu = false; app.talk.hush("screen"); app.hud.message(o.title ?? S.K.name, circuit(o.circuit).name + " · " + circuit(o.circuit).country, 3); app.comm.begin(S, { place: circuit(o.circuit).name, session: o.title ?? S.K.name, ...memory(o) }); }
   // somebody at the wheel is not dropped into a corner at speed: the session waits for them
   if (back && app.player && S.state !== "done") { app.inMenu = true; app.ui.screen({ mid: true, title: "Ready?", sub: `${o.title ?? S.K.name} · ${circuit(o.circuit).name} · ${rec.label}`, parts: [app.ui.html("The session is exactly where you left it.", "note")], buttons: [{ label: "Go on", pri: true, go: () => { app.ui.close(); app.inMenu = false; } }] }); }
   g.three.refreshShadows();
+}
+/** What the commentators know before a session starts: the championship, the last race, this weekend so far. */
+function seasonOf(o) { return o.career || o.ctx === "career" ? app.career : o.tour || o.ctx === "tour" ? app.tour : o.ctx === "weekend" ? app.weekend : null; }
+function memory(o) {
+  const s = seasonOf(o); if (!s) return { round: 0, rounds: 0, mem: {} };
+  const ds = s.drivers(), here = s.done.filter((d) => d.round === s.round && d.top), of = (type) => here.filter((d) => d.type === type).pop()?.top?.[0], last = s.history[s.history.length - 1];
+  return { round: s.round + 1, rounds: s.rounds.length, mem: { leader: ds[0] ? { id: ds[0].id, pts: ds[0].points } : null, second: ds[1] ? { id: ds[1].id, pts: ds[1].points } : null, played: s.history.length,
+    last: last ? { winner: last.winner, place: circuit(last.circuit).name } : null, wins: { ...s.wins }, points: { ...s.points }, pole: s.grids.race?.[0] ?? null, practice: of("practice") ?? null, sprint: of("sprint") ?? null } };
 }
 /**
  * Teams that advertisers have taken over race under the advertiser's name and colours (ads engine, placement
@@ -299,6 +325,12 @@ function tick(dt) {
   if (S.state !== "done") for (let k = 0; k < app.speedX; k++) { S.step(dt, car && !car.auto ? readPlayer(dt, car, T) : null); if (S.state === "done") break; }
   app.radio?.update(dt);
   events(S);
+  if (!app.attract) {
+    app.comm.tick(dt, app.focus);
+    const H = app.comm.history ?? []; // an overtake near the front is worth a second look too
+    for (; app.passSeen < H.length; app.passSeen++) { const h = H[app.passSeen]; if (h.kind === "pass" && h.pos <= 5 && !app.player) app.replay.ask({ kind: "pass", car: h.car, other: h.other, label: `${h.car.driver.name.split(" ").pop()} takes P${h.pos}`, ago: 1.2, before: 5, after: 2.4, wait: 4 }); }
+    if (app.passSeen > H.length) app.passSeen = H.length;
+  }
   if (app.attract) { if (S.state === "done") attract(); return; }
   if (performance.now() - (app.keptAt ?? 0) > 8000) keep(); // kept as it goes, so that even a power cut costs a few seconds at most
   // keys
@@ -359,6 +391,17 @@ function events(S) {
   for (; app.evSeen < S.events.length; app.evSeen++) {
     const e = S.events[app.evSeen];
     if (app.attract) continue;
+    app.comm.event(e, me);
+    // what is worth seeing again (the director shows it when there is a moment: view/replay.js)
+    if (e.car && !app.player) {
+      const nm = e.car.driver.name.split(" ").pop(), at = cornerNear(S.T, e.car.s, 200, 80)?.c.label.split(" · ")[0];
+      if (e.type === "crash" && (e.heavy || (e.car.pos ?? 99) <= 12)) app.replay.ask({ kind: "crash", car: e.car, label: `${nm}${at ? " · " + at : ""}`, after: 3.4, gap: e.heavy ? 5 : 16 });
+      else if (e.type === "contact" && e.hard) app.replay.ask({ kind: "contact", car: e.car, other: e.other, label: `${nm} and ${e.other.driver.name.split(" ").pop()}`, after: 3 });
+      else if (e.type === "puncture") app.replay.ask({ kind: "puncture", car: e.car, label: `${nm} · puncture`, before: 3, after: 3 });
+      else if (e.type === "retire" && e.why === "mechanical") app.replay.ask({ kind: "retire", car: e.car, label: `${nm} · ${e.kind ?? "failure"}`, before: 3, after: 3.5 });
+      else if (e.type === "finish" && e.pos === 1) app.replay.ask({ kind: "finish", car: e.car, label: `${nm} wins`, before: 5, after: 2.2, wait: 7, gap: 3 });
+    }
+    if (e.type === "go" && !app.player) app.replay.ask({ kind: "start", car: S.order[0], other: S.order[3], label: "The start", before: 0.6, after: 8.5, wait: 24, expire: 45, rate: 0.7 });
     const mine = e.car && e.car === me;
     switch (e.type) {
       case "light": if (e.n > 0) app.audio.light(); break;
@@ -366,9 +409,15 @@ function events(S) {
       case "lap": if (e.fastest && S.isRace && e.lap > 1) hud.message("FASTEST LAP", `${e.car.driver.name} · ${fmt(e.time)}`, 2.2); else if (mine && !S.isRace && !e.cut) hud.message(fmt(e.time), e.fastest ? "Fastest of the session" : e.pb ? "Personal best" : "", 2.2); break;
       case "flag": hud.message("CHEQUERED FLAG", "", 2.4); break;
       case "penalty": if (mine) hud.message(`${e.sec} SECOND PENALTY`, e.why, 3); break;
-      case "retire": if (mine) hud.message("OUT OF THE RACE", e.why === "mechanical" ? "Mechanical failure" : "Too much damage", 3); break;
+      case "retire": if (mine) hud.message("OUT OF THE RACE", e.why === "mechanical" ? `${(e.kind ?? "mechanical")[0].toUpperCase() + (e.kind ?? "mechanical").slice(1)} failure` : e.why === "stopped" ? "Stopped on track" : "Too much damage", 3); break;
+      case "puncture": if (mine) hud.message("PUNCTURE", "Back to the pits", 3); break;
+      case "wing": if (mine) hud.message("FRONT WING DAMAGE", "", 2.4); break;
+      case "debris": hud.message("YELLOW FLAG", `Debris · sector ${e.sector}`, 2); break;
+      case "serving": if (mine) hud.message(`SERVING ${e.sec} s`, "Penalty", 3); break;
+      case "sector": if (e.best && S.inPart.filter((c) => c.tm.best).length > 2) app.over.note(`PURPLE S${e.k + 1} · ${e.car.driver.code}`); else if (mine && e.pb) app.over.note(`GREEN S${e.k + 1} · ${e.car.driver.code}`, "#1ea653"); else if (mine && e.car.tm.bestSec[e.k]) app.over.note(`YELLOW S${e.k + 1} · +${(e.time - e.car.tm.bestSec[e.k]).toFixed(3)}`, "#b88a00"); break;
       case "rain": if (e.start) hud.message("RAIN", "", 2); break;
       case "yellow": hud.message("YELLOW FLAG", `Sector ${e.sector}`, 2); break;
+      case "green": if (!S.yellow.length) hud.message("GREEN FLAG", "Track clear", 1.8); break;
       case "pitstop": if (mine) { app.audio.gun(); if (e.phase === "out") { app.audio.gun(); hud.message(`${e.time.toFixed(1)} s`, "Pit stop", 2); } } break;
       case "partend": if (!e.final && S.K.parts) hud.message(`${e.name} is over`, me && app.player ? (e.through ? "You are through" : "You are out") : "", 3); break;
       case "finish": if (mine) hud.message(`P${e.pos}`, "Chequered flag", 3.5); break;
@@ -382,6 +431,7 @@ function frame(dt) {
   if (!app.ready || !app.B) return;
   const S = app.S, cam = g.three.camera, paused = g.state === "paused";
   cam.userData.height = g.root.clientHeight || innerHeight;
+  if (app.podium || !S) app.audio.mix(); // (on the track, the sound's own update does this)
   if (app.podium) {
     const t = app.podium.update(paused ? 0 : dt, cam);
     focusV.set(app.podium.where[0], app.podium.where[1], app.podium.where[2]);
@@ -391,7 +441,7 @@ function frame(dt) {
   }
   if (!S) { app.sky.update(dt, focusV); return; }
   let car = app.focus;
-  if (app.directing && !app.player && S.state !== "done") { // the broadcast (and the picture behind the menus)
+  if (app.directing && !app.player && S.state !== "done" && !app.replay.active) { // the broadcast (and the picture behind the menus)
     const shot = app.director.update(paused ? 0 : dt, S);
     if (shot) {
       car = app.focus = shot.car;
@@ -401,12 +451,28 @@ function frame(dt) {
     }
   }
   if (!car) return;
+  // replays: the last half minute is always kept; when one is on, the cars in the picture are stand-ins fed from it
+  if (!paused && !app.inMenu && S.state !== "done") app.replay.record(dt, S);
+  if (!app.attract && !app.replay.active && app.directing && !app.player && !app.inMenu) {
+    const calm = !(app.director.urgent?.[0]?.prio >= 95) && (!S.isRace || (S.state === "green" && S.t > 14 && !(S.flag && !S.order[0]?.tm.finish)));
+    const p = app.replay.due(S, calm);
+    if (p) { app.replaying = true; p.view = "tv"; app.over.replaying(p.label ?? ""); app.comm.replay(p.kind, p.car, p.other); app.hud.tv("REPLAY", p.label ?? "", "#e0261c"); }
+  }
+  const rp = app.replay.active ? app.replay.step(app.manual ? dt : paused ? 0 : dt) : null;
+  if (!rp && app.replaying) { // back to the live picture
+    app.replaying = false; app.over.replaying(""); app.cams.snap = true; if (app.director.shot) app.director.shot.until = 0;
+    if (app.manual) { app.manual = false; app.cams.set(app.manualView ?? "chase"); pauseMenu(); }
+  }
+  const cars = rp ? app.replay.proxies : S.cars;
+  for (let k = 0; k < app.views.length; k++) app.views[k].car = cars[k];
+  if (rp) { car = rp.focus; app.cams.also = rp.also ?? null; if (app.cams.view !== (rp.view ?? "tv")) app.cams.set(rp.view ?? "tv"); }
   const wet = S.wet, t = (app.clock = (app.clock ?? 0) + dt);
   // the crowd: lively at the start and the finish, and whenever cars go by close to the camera
   let near = 0; for (const c of S.cars) { if (c.parked || c.cleared) continue; const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2; if (d2 < 150 * 150 && Math.abs(c.speed) > 20) near++; }
   app.B.excite = clamp(0.18 + (S.isRace && (S.state === "grid" || S.t < 25) ? 0.6 : 0) + (S.flag ? 0.7 : 0) + Math.min(0.45, near * 0.09), 0, 1);
   if (!app.attract && !paused && !app.inMenu) ads.measure(dt, cam, app.B.adSlots);
   for (const v of app.views) v.update(dt, t, wet);
+  if (!rp) app.marshals.update(paused ? 0 : dt, S, app.views, app.T);
   app.B.update(dt, S, t);
   app.crews.update(paused ? 0 : dt, S, cam);
   const back = !!app.player && inp.down("back");
@@ -417,27 +483,46 @@ function frame(dt) {
   const cover = clamp(Math.max(S.rain * 1.3, S.wet * 0.9), 0, 1);
   if (Math.abs(cover - app.sky.cover) > 0.04) app.sky.set(app.sky.hour, Math.round(cover * 20) / 20);
   app.sky.update(dt, focusV);
-  if (!paused) app.fx.cars(S.cars, wet, dt, cam);
+  if (!paused || app.manual) app.fx.cars(cars, wet, dt, cam, S.t);
   app.fx.update(paused ? 0 : dt, cam, S.rain, Math.abs(car.speed), car.h);
   // the driver's own helmet and halo would fill the cockpit view
   for (const v of app.views) { const mine = v.car === car && app.cams.view === "cockpit" && !back; v.head.visible = !mine; }
   if (!app.attract) app.hud.update(dt, S, car, { watching: !app.player, speedX: app.speedX, interval: settings.interval, title: app.opts?.title, hideDash: car.parked });
+  app.over.update(dt, S, car, { watching: !app.player, hide: app.attract || !app.hudOn || app.inMenu });
   // crowd noise near the stands, engines, the rest
   let crowd = 0; for (const st of app.B.stands) { const p = app.B.P(st.i, st.sd * 30); const d = Math.hypot(p[0] - cam.position.x, p[2] - cam.position.z); crowd = Math.max(crowd, 1 - d / 160); }
-  app.audio.update(car, S.cars, cam, { onboard: app.cams.onboard || app.cams.view === "chase" || app.cams.view === "far", crowd: Math.max(0, crowd), rain: S.rain, silent: app.attract || paused });
+  app.audio.update(car, cars, cam, { onboard: app.cams.onboard || app.cams.view === "chase" || app.cams.view === "far", crowd: Math.max(0, crowd), rain: S.rain, silent: app.attract || (paused && !app.manual) });
 }
 
 // ------------------------------------------------------------------------------------------ results, podium
 function finish(results) {
   const S = app.S, o = app.opts;
   if (!S || !results) return;
-  app.inMenu = true; app.hud.show(false); app.hud.tv(""); app.audio.stop();
-  const names = app.names, me = results.order.find((r) => names(r.id).player);
-  const title = `${o.title ?? S.K.name} — ${app.T.c.name}`;
-  const go = () => { if ((S.type === "race") && !results.quick) podium(results, () => done(results)); else done(results); };
-  app.ui.screen({ wide: true, title, sub: me ? `You: P${me.pos}${me.points ? ` · ${me.points} points` : ""}${results.fastest === me.id ? " · fastest lap" : ""}` : S.isRace ? `Winner: ${names(results.order[0].id).name}` : `Fastest: ${names(results.order[0].id).name}`,
-    parts: [app.ui.results(results, names, { parts: S.K.parts })], buttons: [{ label: S.type === "race" && !results.quick ? "To the podium" : "Continue", pri: true, go }], back: go,
-    auto: o.tour ? { secs: 14, go } : null }); // a season broadcast moves on by itself
+  app.inMenu = true; app.hud.show(false); app.hud.tv(""); app.audio.stop(); app.talk.hush("tv"); app.talk.hush("radio"); app.over.clear();
+  const names = app.names, me = results.order.find((r) => names(r.id).player), ui = app.ui, race = S.type === "race" || S.type === "sprint";
+  const title = `${o.title ?? S.K.name} — ${app.T.c.name}`, nm = (id) => names(id).name, top = results.order;
+  // what this session added, and where that leaves the championship (a single race has only its own points)
+  const season = seasonOf(o), auto = (go) => (o.tour ? { secs: 14, go } : null);
+  const gained = {}, tGained = {}; if (race) for (const r of top) if (r.points) { gained[r.id] = r.points; tGained[r.team] = (tGained[r.team] ?? 0) + r.points; }
+  const drivers = (season ? season.drivers() : top.map((r) => ({ id: r.id, name: nm(r.id), team: r.team, points: 0, wins: 0, player: names(r.id).player }))).map((d) => ({ ...d, add: gained[d.id] ?? 0, points: d.points + (gained[d.id] ?? 0), wins: d.wins + (S.type === "race" && top[0].id === d.id ? 1 : 0) })).sort((a, b) => b.points - a.points || b.wins - a.wins);
+  const teams = (season ? season.teams() : TEAMS.map((t) => ({ id: t.id, name: t.name, points: 0 }))).map((t) => ({ ...t, name: team(t.id).name, add: tGained[t.id] ?? 0, points: t.points + (tGained[t.id] ?? 0) })).sort((a, b) => b.points - a.points);
+  const what = season ? "championship" : "points";
+  const toEnd = () => done(results);
+  const constructors = () => ui.screen({ wide: true, title: season ? `Constructors' championship · after ${o.title ?? S.K.name}, ${app.T.c.name}` : `Constructors' points — ${app.T.c.name}`, sub: `${teams[0].name} ${season ? "lead" : "scored most"} with ${teams[0].points} points`,
+    say: `The constructors' ${what}. ${teams.filter((t) => t.add).slice(0, 3).map((t) => `${t.name} scored ${t.add} here`).join(", ")}. ${season ? `In the standings: ${teams.slice(0, 3).map((t, k) => `${["first", "second", "third"][k]}, ${t.name}, ${t.points} points`).join("; ")}.` : ""}`,
+    parts: [ui.table("teams", teams)], buttons: [{ label: "Continue", pri: true, go: toEnd }], back: toEnd, auto: auto(toEnd) });
+  const standings = () => ui.screen({ wide: true, title: season ? `Drivers' championship · after ${o.title ?? S.K.name}, ${app.T.c.name}` : `Drivers' points — ${app.T.c.name}`, sub: `${drivers[0].name} ${season ? "leads" : "scored most"} with ${drivers[0].points} points`,
+    say: `The drivers' ${what}. ${top.filter((r) => r.points).slice(0, 3).map((r) => `${nm(r.id)} scored ${r.points}`).join(", ")}. ${season ? `In the standings: ${drivers.slice(0, 3).map((d, k) => `${["first", "second", "third"][k]}, ${d.name}, ${d.points} points`).join("; ")}.` : ""}`,
+    parts: [ui.table("drivers", drivers)], buttons: [{ label: "Constructors", pri: true, go: constructors }], back: constructors, auto: auto(constructors) });
+  const after = race ? standings : toEnd;
+  const go = () => { if ((S.type === "race") && !results.quick) podium(results, after); else after(); };
+  const dnf = top.filter((r) => r.status === "dnf");
+  const say = race
+    ? `${title}. ${nm(top[0].id)} wins for ${team(top[0].team).name}. Second, ${nm(top[1].id)}. Third, ${nm(top[2].id)}.${results.fastest ? ` Fastest lap: ${nm(results.fastest)}.` : ""}${dnf.length ? ` Not classified: ${dnf.slice(0, 4).map((r) => nm(r.id)).join(", ")}.` : ""}${me ? ` You finished ${me.status === "dnf" ? "outside the classification" : "P" + me.pos}${me.points ? `, with ${me.points} points` : ""}.` : ""}`
+    : `${title}. Fastest, ${nm(top[0].id)}, with a ${fmt(top[0].best)}. Second, ${nm(top[1].id)}. Third, ${nm(top[2].id)}.${me ? ` You were P${me.pos}.` : ""}`;
+  ui.screen({ wide: true, title, say, sub: me ? `You: P${me.pos}${me.points ? ` · ${me.points} points` : ""}${results.fastest === me.id ? " · fastest lap" : ""}` : S.isRace ? `Winner: ${nm(top[0].id)}` : `Fastest: ${nm(top[0].id)}`,
+    parts: [ui.results(results, names, { parts: S.K.parts })], buttons: [{ label: S.type === "race" && !results.quick ? "To the podium" : race ? "Drivers' standings" : "Continue", pri: true, go }], back: go,
+    auto: auto(go) }); // a season broadcast moves on by itself
 }
 function done(results) { const o = app.opts; forget(o.ctx); endSession(); app.ui.close(); (o.onDone ?? mainMenu)(results); }
 function podium(results, then) {
@@ -447,13 +532,18 @@ function podium(results, then) {
   app.fx.clear();
   app.podium = new Podium(g.three.scene, top, `${app.T.c.name} Grand Prix`, app.fx, [app.B.bb.cx, app.B.bb.y1 + 600, app.B.bb.cz]);
   app.podiumThen = then; app.audio.fanfare();
+  // the announcer calls them up: third, second, then the winner
+  setTimeout(() => { if (app.podium) app.talk.announce(`In third place, for ${top[2].team.name}: ${top[2].driver.name}!`); }, 1200);
+  setTimeout(() => { if (app.podium) app.talk.announce(`In second place, for ${top[1].team.name}: ${top[1].driver.name}!`); }, 5200);
+  setTimeout(() => { if (app.podium) app.talk.announce(`And the winner of the ${app.T.c.name} Grand Prix, driving for ${top[0].team.name}: ${top[0].driver.name}!`); }, 9200);
+  setTimeout(() => { if (app.podium) app.talk.announce(`The trophy for the winning constructor goes to ${top[0].team.name}.`); }, 15500);
   app.hud.show(true); app.hud.root.querySelectorAll(".p").forEach((e) => (e.style.visibility = "hidden")); app.hud.msg.style.opacity = 0;
   const names = top.map((e, k) => `${k + 1}. ${e.driver.name} — ${e.team.name}`).join("<br>");
   setTimeout(() => { if (app.podium) app.hud.message(top[0].driver.name, top[0].team.name + " · winner", 4); }, 3600);
   setTimeout(() => { if (app.podium) app.hud.message("", names, 8); }, 9500);
 }
 function endPodium() {
-  app.podium.dispose(g.three.scene); app.podium = null; app.fx.clear(); app.audio.stop();
+  app.podium.dispose(g.three.scene); app.podium = null; app.fx.clear(); app.audio.stop(); app.talk.hush("pa");
   app.hud.root.querySelectorAll(".p").forEach((e) => (e.style.visibility = "")); app.hud.show(false);
   g.three.camera.up.set(0, 1, 0);
   const f = app.podiumThen; app.podiumThen = null; f?.();
@@ -494,6 +584,10 @@ function mainMenu() {
 function pauseMenu() {
   app.ui.screen({ mid: true, title: "Paused", parts: [keysHtml()], buttons: [
     { label: "Resume", pri: true, go: () => { app.ui.close(); g.resume(); } },
+    ...(app.S && app.replay?.depth > 4 ? [{ label: "Replay", sub: "The last twenty seconds again, from the trackside cameras", go: () => {
+      const S = app.S, n = Math.min(20, app.replay.depth - 0.5), p = app.replay.start(S, { at: app.replay.clock - n / 2, before: n / 2, after: n / 2 - 0.1, rate: 1, car: app.focus, kind: "own", label: "The last twenty seconds" });
+      if (!p) return; app.ui.close(); p.view = "tv"; p.rate = 0.8; app.manualView = app.cams.view; app.manual = true; app.replaying = true; app.over.show(true); app.over.replaying(p.label);
+    } }] : []),
     { label: "Stream and record", go: () => streamPanel(pauseMenu) },
     { label: "Settings", go: () => settingsMenu(pauseMenu) },
     { label: "Leave the session", sub: "It is kept exactly as it is: come back to this instant whenever you like", go: () => { const o = app.opts; keep(); g.resume(); endSession(); app.inMenu = true; (o.onQuit ?? mainMenu)(); } },
@@ -515,7 +609,12 @@ function settingsMenu(ret) {
     ui.pick("Anti-lock brakes", yn, A.abs, (v) => { A.abs = v; applySettings(); }),
     ui.pick("Timing tower shows", [{ id: false, name: "Gap to the leader" }, { id: true, name: "Gap to the car ahead" }], settings.interval, (v) => { settings.interval = v; applySettings(); }),
     ui.pick("Volume", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: Math.round(v * 100) + "%" })), settings.volume, (v) => { settings.volume = v; applySettings(); }),
-    ui.pick("Radio voice", yn, settings.voice, (v) => { settings.voice = v; applySettings(); }),
+    ui.pick("Commentary", yn, settings.commentary !== false, (v) => { settings.commentary = v; applySettings(); }),
+    ui.pick("Commentary team", BOOTHS, settings.booth ?? "a", (v) => { settings.booth = v; applySettings(); app.talk.hush(); app.talk.say("lead", "Hello, and welcome to Apex Grand Prix.", { priority: 5 }); app.talk.say("expert", "Good to be with you. This should be a good one.", { priority: 4, ttl: 9 }); }),
+    ui.pick("Team radio voices", yn, settings.voice, (v) => { settings.voice = v; applySettings(); }),
+    ui.pick("Screens read aloud", yn, settings.screens !== false, (v) => { settings.screens = v; applySettings(); }),
+    ui.pick("Captions", yn, settings.captions !== false, (v) => { settings.captions = v; applySettings(); }),
+    ui.html(voice.ready ? "The voices are computer-generated (no person recorded these lines) and are part of the game's sound, so a stream or a recording carries them." : voice.state === "loading" ? "The voices are being loaded…" : "This copy of the game has no voice pack: every line is shown as a caption instead.", "note"),
     ui.pick("Online adverts", [{ id: true, name: "On" }, { id: false, name: "Off (house brands only)" }], settings.ads !== false, (v) => { settings.ads = v; ads.setOnline(v); applySettings(); }),
     ui.pick("Adverts for my region", [{ id: true, name: "On (worked out on this computer)" }, { id: false, name: "Off (the same for everybody)" }], settings.adsLocal !== false, (v) => { settings.adsLocal = v; ads.setLocal(v); applySettings(); }),
     ui.html(adsLine(), "note"),

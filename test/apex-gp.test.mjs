@@ -207,7 +207,7 @@ test("the director covers the whole field: every car on screen, many cameras, th
     S.step(1 / 60, null); S.step(1 / 60, null);
     const s = d.update(1 / 30, S);
     if (!s) { blank++; continue; }
-    assert.ok(S.cars.includes(s.car) && ["chase", "far", "tcam", "cockpit", "nose", "wing", "tv", "heli", "orbit"].includes(s.view));
+    assert.ok(S.cars.includes(s.car) && ["chase", "far", "tcam", "cockpit", "nose", "wing", "tv", "kerb", "heli", "orbit"].includes(s.view));
     air.set(s.car, (air.get(s.car) ?? 0) + 1 / 30); if (s.pair) air.set(s.pair, (air.get(s.pair) ?? 0) + 1 / 30);
     views.add(s.view); if (s.title) titles.add(s.title.replace(/P\d+/g, "Pn"));
     const key = s.at + s.view; if (key !== lastKey) { lastKey = key; lastCut = t; } longest = Math.max(longest, t - lastCut);
@@ -236,4 +236,121 @@ test("a season nobody drives in: every session of every weekend in order, then t
   while (!s.finished) { const o = s.next(); s.record(quickResult(o.type, o.entries, o.seed, o.laps ?? 0, 80)); }
   assert.equal(s.history.length, calendar().length);
   assert.equal(Object.values(s.wins).reduce((a, b) => a + b, 0), calendar().length);
+});
+
+// ---------------------------------------------------------------------------------------- 0.4.0
+import { Commentary } from "../games/apex-gp/src/talk/commentary.js";
+import { cornersOf, cornerNear, where } from "../games/apex-gp/src/sim/corners.js";
+import { CORNERS } from "../games/apex-gp/src/data/corners.js";
+import { Replay } from "../games/apex-gp/src/view/replay.js";
+import { rng } from "../games/apex-gp/src/sim/session.js";
+import { readFileSync } from "node:fs";
+const LEX = JSON.parse(readFileSync(new URL("../games/apex-gp/src/data/lexicon.json", import.meta.url), "utf8"));
+
+test("corners: every circuit has its turns, each on a bend of the track that turns the way it says", () => {
+  for (const c of CIRCUITS) {
+    const T = track(c.id), list = cornersOf(T);
+    assert.ok(list.length >= 9, `${c.id}: ${list.length} corners`);
+    for (const k of list) {
+      const i = T.at(k.s); let turn = 0; for (let j = -3; j <= 3; j++) turn += T.k[T.idx(i + j)];
+      assert.equal(turn > 0 ? "R" : "L", k.dir, `${c.id} turn ${k.nums} (${k.name})`);
+      assert.ok(Math.abs(turn / 7) > 1 / 900, `${c.id} turn ${k.nums} is on a straight`);
+    }
+    assert.deepEqual(list.map((k) => k.s), list.map((k) => k.s).sort((a, b) => a - b), c.id + ": in lap order");
+  }
+  // the ones everybody knows are where they should be, by name
+  const at = (id, name) => cornersOf(track(id)).find((k) => k.name === name).s / track(id).L;
+  assert.ok(at("monaco", "Sainte Devote") < 0.08 && at("monaco", "Grand Hotel Hairpin") > 0.3 && at("monaco", "Grand Hotel Hairpin") < 0.42 && at("monaco", "Tunnel") > 0.44 && at("monaco", "Tunnel") < 0.58);
+  assert.ok(at("silverstone", "Abbey") < 0.09 && at("silverstone", "Copse") > 0.45 && at("silverstone", "Stowe") > 0.78);
+  assert.ok(at("monza", "Parabolica") > 0.78 && at("spa", "Eau Rouge") < 0.16 && at("suzuka", "130R") > 0.75);
+  const T = track("monaco"), sd = cornersOf(T)[0];
+  assert.equal(cornerNear(T, sd.s - 60).c, sd); assert.equal(where(T, sd.s - 100), "into Sainte Devote"); assert.equal(where(T, sd.s), "at Sainte Devote");
+  assert.equal(Object.keys(CORNERS).length, CIRCUITS.length);
+});
+
+test("incidents: crashes, contact, punctures, failures, debris; the marshals clear the track before it is green", () => {
+  const seen = new Set(); let recovered = 0, served = 0;
+  for (const [id, seed] of [["baku", 105], ["monaco", 101], ["suzuka", 102]]) {
+    const e = formed(entries(null), circuit(id), { salt: seed });
+    const S = new Session({ T: track(id), teams: TEAMS, entries: e, type: "race", grid: e.map((x) => x.driver.id), laps: 12, seed, wetChance: 0 });
+    let yellowWhileWork = true;
+    while (S.state !== "done" && S.t < 3000) { S.step(1 / 60, null); for (const c of S.cars) if (c.rec && !c.rec.done && !S.yellow.length) yellowWhileWork = false; }
+    assert.equal(S.state, "done", id); assert.ok(yellowWhileWork, id + ": a car is being recovered under green");
+    for (const ev of S.events) seen.add(ev.type);
+    recovered += S.events.filter((x) => x.type === "cleared" && x.what === "car").length; served += S.events.filter((x) => x.type === "serving").length;
+    assert.equal(S.events.filter((x) => x.type === "recovery").length, S.events.filter((x) => x.type === "cleared" && x.what === "car").length, id + ": every car that is reached is cleared");
+    for (const r of S.results.order) if (r.status === "dnf") assert.ok(["accident", "stopped", "engine", "gearbox", "hydraulics", "power unit", "brakes", "suspension"].includes(r.out), `${id}: ${r.id} out with ${r.out}`);
+    assert.ok(S.results.order.filter((r) => r.status === "fin").length >= 14, id + ": most of the field finishes");
+    assert.equal(S.debris.length <= 6, true);
+  }
+  for (const t of ["crash", "contact", "wing", "puncture", "debris", "retire", "recovery", "cleared", "yellow", "green", "penalty"]) assert.ok(seen.has(t), t + " never happened");
+  assert.ok(recovered >= 3);
+});
+
+test("the pit lane has a way in and a way out, and nobody meets a wall on them", () => {
+  for (const id of ["monza", "montreal", "madrid", "spielberg"]) { // (the last three had their way in right after a corner: cars met the wall there, or never got in)
+    const T = track(id), p = T.pit;
+    assert.equal(T.pitTaper(p.sIn + 10), 1); assert.ok(T.pitTaper(p.sIn - p.taper / 2) > 0.4 && T.pitTaper(p.sIn - p.taper / 2) < 0.6); assert.equal(T.pitTaper(p.sIn - p.taper - 5), 0); assert.ok(T.pitTaper(p.sOut + p.taper / 2) > 0.4);
+    const e = entries(null), S = new Session({ T, teams: TEAMS, entries: e, type: "race", grid: quickGrid(e, rng(4)), laps: 8, seed: 4, wetChance: 0, stops: true });
+    let hits = 0, stops = 0;
+    while (S.state !== "done" && S.t < 2500) {
+      S.step(1 / 60, null);
+      for (const c of S.cars) { const a = T.gap(c.s, p.sIn), b = T.gap(p.sOut, c.s); if (c.pitState && c.hitWall > 2 && !(c.spun > 0) && !(c.touchT > S.t) && ((a < p.taper + 20 && a > -p.open) || (b < p.taper + 20 && b > -p.open))) hits++; }
+    }
+    for (const c of S.cars) stops += c.tm.pits;
+    assert.ok(stops >= 15, `${id}: ${stops} stops`); assert.equal(hits, 0, `${id}: ${hits} touches of the wall on the way in or out`);
+  }
+});
+
+test("commentary: it calls the race and qualifying, names the corners, remembers the season, and every word has its pronunciation", async () => {
+  const { phonemes, spokenWords } = await import("../dist/kimi-game.js");
+  const missing = new Set(), all = [];
+  const hear = (id, type, laps, secs, mem) => {
+    const e = formed(entries(null), circuit(id), { salt: 1 });
+    const S = new Session({ T: track(id), teams: TEAMS, entries: e, type, grid: e.map((x) => x.driver.id), laps, seed: 7, wetChance: 0 });
+    const lines = [], C = new Commentary({ say: (role, text, o) => { lines.push({ role, text, p: o.priority, t: S.t }); phonemes(text, [LEX], missing); }, busy: () => 0, rand: rng(5) });
+    C.begin(S, { place: circuit(id).name, round: 3, rounds: 22, mem });
+    let seen = 0;
+    while (S.state !== "done" && S.t < secs) { S.step(1 / 60, null); while (seen < S.events.length) C.event(S.events[seen++], S.order[2]); C.tick(1 / 60, S.order[2]); }
+    C.replay("crash", S.cars[0]); C.replay("pass", S.cars[0], S.cars[1]); C.replay("contact", S.cars[0], S.cars[1]); C.replay("start"); C.replay("finish", S.cars[0]);
+    all.push(...lines); return { lines, S, text: lines.map((l) => l.text).join("\n") };
+  };
+  const mem = { leader: { id: "vrana", pts: 61 }, second: { id: "bellandi", pts: 54 }, played: 2, last: { winner: "rivas", place: "Suzuka" }, wins: { vrana: 1 }, pole: null, points: { vrana: 61, bellandi: 54 } };
+  const race = hear("monaco", "race", 8, 4000, mem);
+  assert.equal(race.S.state, "done");
+  assert.match(race.text, /Welcome to Monaco|This is Monaco|Hello from Monaco/); assert.match(race.text, /leads the championship on 61 points, 7 clear of Bellandi/); assert.match(race.text, /Rivas won at Suzuka/);
+  assert.match(race.text, /Lights out|lights go out|they are away|Out go the lights/); assert.match(race.text, /leads into Sainte Devote/);
+  assert.match(race.text, /Sainte Devote|Massenet|Casino|Mirabeau|Portier|Tabac|Rascasse|Swimming Pool|Hairpin|Chicane/);
+  assert.match(race.text, / wins at Monaco| takes victory| wins the race/); assert.match(race.text, /comes home second/); assert.match(race.text, /As it stands, \w+ leaves here with \d+ points/);
+  assert.match(race.text, /Last lap!/); assert.match(race.text, /goes through on|makes the move|dives inside|could not hold him off|Round the outside|new leader|is through/);
+  for (const kind of ["yellow", "marshals|recovery", "Green flag|green again|All clear"]) assert.match(race.text, new RegExp(kind, "i"), kind);
+  assert.ok(race.lines.length > 60 && race.lines.length < 900, race.lines.length + " lines");
+  const quali = hear("spa", "quali", 0, 4000, mem);
+  assert.match(quali.text, /Q1 is under way/); assert.match(quali.text, /goes purple in sector|Fastest of anyone in sector|A purple sector/); assert.match(quali.text, /goes fastest|Top of the times|Provisional pole|P 1 for/);
+  assert.match(quali.text, /That is the end of Q1\. Out go /); assert.match(quali.text, /takes pole position at Spa with a 1:4\d\.\d\d\d/); assert.match(quali.text, /heads out of the garage|Out comes|send \w+ out/); assert.match(quali.text, /flying lap|is on a lap now|Here goes/);
+  hear("baku", "race", 10, 4000, {}); hear("suzuka", "sprint", 6, 4000, mem); hear("monza", "practice", 0, 700, {});
+  // the radio and the screens too
+  const e = entries(null), R = new Session({ T: track("monza"), teams: TEAMS, entries: e, type: "race", grid: quickGrid(e), laps: 5, seed: 3, wetChance: 0.5 });
+  const radio = new Radio(R, () => R.order[1], (m) => phonemes(m.text, [LEX], missing), rng(2)); while (R.state !== "done" && R.t < 2000) { R.step(1 / 60, null); radio.update(1 / 60); }
+  for (const t of TEAMS) phonemes(`In third place, for ${t.name}: the winner of the Grand Prix. The constructors' championship. The drivers' championship. Fastest lap. Not classified. You finished P4, with 12 points.`, [LEX], missing);
+  for (const d of DRIVERS) phonemes(d.name, [LEX], missing); for (const c of CIRCUITS) phonemes(`${c.name}, ${c.country}`, [LEX], missing);
+  assert.deepEqual([...missing].sort(), [], "words with no pronunciation (run tools/voice/lexicon.py)");
+  assert.equal(spokenWords("P3, 1:23.456, the 2nd lap, +2.5 seconds; #44 at 312 km/h."), "P three, one twenty three point four five six, the second lap, plus two point five seconds; number forty four at three hundred and twelve kilometres an hour.");
+  // nothing borrowed: the lines are this game's own
+  for (const l of all) assert.doesNotMatch(l.text, /away we go|go go go|lights out and away/i);
+});
+
+test("replays: the last half minute is kept, and played back the cars are where they were", () => {
+  const e = entries(null), S = new Session({ T: track("monza"), teams: TEAMS, entries: e, type: "race", grid: quickGrid(e), laps: 3, seed: 9, wetChance: 0 });
+  const R = new Replay(30, 30), was = [];
+  for (let k = 0; k < 60 * 45; k++) { S.step(1 / 60, null); R.record(1 / 60, S); if (k % 60 === 0) was.push({ t: R.clock, x: S.cars[3].x, z: S.cars[3].z, h: S.cars[3].h }); }
+  assert.ok(R.depth > 28 && R.depth < 31, "kept: " + R.depth.toFixed(1) + " s");
+  R.ask({ kind: "crash", car: S.cars[3], other: S.cars[4], ago: 10, wait: 0, gap: 0 });
+  assert.equal(R.due(S, false), null); const p = R.due(S, true);
+  assert.ok(p && R.active && p.focus !== S.cars[3] && Object.getPrototypeOf(p.focus) === S.cars[3]);
+  const live = { x: S.cars[3].x, z: S.cars[3].z };
+  let steps = 0, checked = 0;
+  while (R.step(1 / 60)) { steps++; const w = was.find((q) => Math.abs(q.t - p.t) < 0.02); if (w) { checked++; assert.ok(Math.hypot(p.focus.x - w.x, p.focus.z - w.z) < 2.5, "off by " + Math.hypot(p.focus.x - w.x, p.focus.z - w.z).toFixed(1) + " m"); } S.step(1 / 60, null); }
+  assert.ok(steps > 300 && checked >= 3, `${steps} steps, ${checked} checked`); assert.equal(R.active, false);
+  assert.ok(Math.hypot(S.cars[3].x - live.x, S.cars[3].z - live.z) > 50, "the race went on underneath");
 });

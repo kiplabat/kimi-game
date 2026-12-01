@@ -2,6 +2,8 @@
 import { fmt } from "./hud.js";
 import { TEAMS, DRIVERS, team } from "../data/teams.js";
 import { ads } from "kimi/game";
+import { logoUrl } from "./logos.js";
+const logoImg = (t) => `<img class="lg" alt="" src="${logoUrl(t)}">`;
 
 const CSS = `
 .am{position:absolute;inset:0;display:flex;align-items:stretch;font:500 14px/1.4 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:#eef1f6;z-index:20;user-select:none}
@@ -19,7 +21,7 @@ const CSS = `
 .am input{font:700 15px/1 inherit;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);border-radius:5px;padding:8px 10px;width:170px}
 .am table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}.am td,.am th{padding:4px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);white-space:nowrap}
 .am th{font-size:11px;letter-spacing:.8px;opacity:.6;text-transform:uppercase}.am tr.me td{background:rgba(255,255,255,.14);font-weight:700}
-.am td.r,.am th.r{text-align:right}.am .chip{display:inline-block;width:5px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:7px}
+.am td.r,.am th.r{text-align:right}.am img.lg{width:18px;height:18px;vertical-align:-4px;margin-right:7px;border-radius:3px}.am .tcard img.lg{width:30px;height:30px;float:right;margin:0 0 0 8px}.am .chip{display:inline-block;width:5px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:7px}
 .am .teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
 .am .tcard{border-left:6px solid #fff;padding:9px 12px}.am .tcard i{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.14);margin-top:6px}.am .tcard i b{display:block;height:100%;border-radius:2px;background:#3ad26a}
 .am .note{opacity:.65;font-size:12px}.am .keys{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:12.5px;opacity:.85}
@@ -55,6 +57,7 @@ export class UI {
     if (o.buttons?.length) { const c = el("div", o.row ? "rowb" : "col"); for (const b of o.buttons) c.appendChild(this.button(b)); p.appendChild(c); }
     m.appendChild(p); this.root.appendChild(m);
     this.back = o.back ?? null;
+    this.onscreen?.(o); // (the game reads every screen out)
     for (const ev of ["mousedown", "click", "pointerdown"]) m.addEventListener(ev, (e) => e.stopPropagation());
     (p.querySelector("button.pri") ?? p.querySelector("button:not([data-step])"))?.focus();
     if (o.auto) {
@@ -84,7 +87,7 @@ export class UI {
     const c = el("div", "teams");
     for (const t of TEAMS) {
       const ds = DRIVERS.filter((d) => d.team === t.id).map((d) => d.name).join(" · ");
-      const b = el("button", "tcard", `${t.name}<small>${t.base} · ${ds}</small><i><b style="width:${Math.round(Math.max(0.08, Math.min(1, pace ? pace(t) : (t.pace - 0.972) / 0.03)) * 100)}%"></b></i>`);
+      const b = el("button", "tcard", `${logoImg(t)}${t.name}<small>${t.base} · ${ds}</small><i><b style="width:${Math.round(Math.max(0.08, Math.min(1, pace ? pace(t) : (t.pace - 0.972) / 0.03)) * 100)}%"></b></i>`);
       b.style.borderLeftColor = t.livery[0];
       b.addEventListener("click", (ev) => { ev.stopPropagation(); onPick(t); });
       c.appendChild(b);
@@ -98,7 +101,7 @@ export class UI {
     const rows = res.order.map((r, k) => {
       const d = names(r.id), t = team(r.team);
       const time = race ? (r.status !== "fin" ? "DNF" : k === 0 ? fmt(r.time) : r.lapsDown > 0 ? `+${r.lapsDown} lap${r.lapsDown > 1 ? "s" : ""}` : "+" + r.gap.toFixed(3)) + (r.pen ? ` <span class="note">(+${r.pen}s)</span>` : "") : fmt(r.best);
-      return `<tr class="${d.player ? "me" : ""}"><td>${r.pos}</td><td><span class="chip" style="background:${t.livery[0]}"></span>${d.name}${res.fastest === r.id ? " ⏱" : ""}</td><td>${t.short}</td><td class="r">${time}</td>` +
+      return `<tr class="${d.player ? "me" : ""}"><td>${r.pos}</td><td>${logoImg(t)}${d.name}${res.fastest === r.id ? " ⏱" : ""}</td><td>${t.short}</td><td class="r">${time}</td>` +
         (race ? `<td class="r">${fmt(r.best)}</td><td class="r">${r.pits}</td><td class="r">${r.points || ""}</td>` : `<td class="r">${k && r.best ? "+" + r.gap.toFixed(3) : ""}${r.part !== undefined ? ` <span class="note">out in ${o.parts?.[r.part] ?? ""}</span>` : ""}</td>`) + `</tr>`;
     }).join("");
     const box = el("div", "", `<table>${head}${rows}</table>`); box.appendChild(this.sponsor());
@@ -113,9 +116,17 @@ export class UI {
     return im;
   }
   standings(list, teamsList) {
-    const a = `<table><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="r">Wins</th><th class="r">Pts</th></tr>` + list.map((d, k) => `<tr class="${d.player ? "me" : ""}"><td>${k + 1}</td><td><span class="chip" style="background:${team(d.team).livery[0]}"></span>${d.name}</td><td>${team(d.team).short}</td><td class="r">${d.wins || ""}</td><td class="r">${d.points}</td></tr>`).join("") + `</table>`;
-    const b = `<table><tr><th>Pos</th><th>Team</th><th class="r">Pts</th></tr>` + teamsList.map((t, k) => `<tr><td>${k + 1}</td><td><span class="chip" style="background:${team(t.id).livery[0]}"></span>${t.name}</td><td class="r">${t.points}</td></tr>`).join("") + `</table>`;
+    const a = `<table><tr><th>Pos</th><th>Driver</th><th>Team</th><th class="r">Wins</th><th class="r">Pts</th></tr>` + list.map((d, k) => `<tr class="${d.player ? "me" : ""}"><td>${k + 1}</td><td>${logoImg(team(d.team))}${d.name}</td><td>${team(d.team).short}</td><td class="r">${d.wins || ""}</td><td class="r">${d.points}</td></tr>`).join("") + `</table>`;
+    const b = `<table><tr><th>Pos</th><th>Team</th><th class="r">Pts</th></tr>` + teamsList.map((t, k) => `<tr><td>${k + 1}</td><td>${logoImg(team(t.id))}${t.name}</td><td class="r">${t.points}</td></tr>`).join("") + `</table>`;
     const box = el("div", "", `<div style="display:grid;grid-template-columns:1.3fr 1fr;gap:18px;align-items:start">${a}${b}</div>`); box.appendChild(this.sponsor());
+    return box;
+  }
+  /** One championship table: "drivers" or "teams". rows: { name, team | id, add (scored in this session), points, wins, player }. */
+  table(kind, rows) {
+    const drivers = kind === "drivers", any = rows.some((r) => r.add);
+    const head = `<tr><th>Pos</th>${drivers ? "<th>Driver</th><th>Team</th>" : "<th>Constructor</th>"}${any ? '<th class="r">This race</th>' : ""}${drivers ? '<th class="r">Wins</th>' : ""}<th class="r">Points</th></tr>`;
+    const body = rows.map((r, k) => { const t = team(drivers ? r.team : r.id); return `<tr class="${r.player ? "me" : ""}"><td>${k + 1}</td><td>${logoImg(t)}${drivers ? r.name : t.name}</td>${drivers ? `<td>${t.short}</td>` : ""}${any ? `<td class="r">${r.add ? "+" + r.add : ""}</td>` : ""}${drivers ? `<td class="r">${r.wins || ""}</td>` : ""}<td class="r"><b>${r.points}</b></td></tr>`; }).join("");
+    const box = el("div", "", `<table>${head}${body}</table>`); box.appendChild(this.sponsor());
     return box;
   }
   progress(title, sub = "") { const p = this.screen({ mid: true, title, sub, parts: [`<div class="bar"><b></b></div>`] }); return (f) => { const b = p.querySelector(".bar b"); if (b) b.style.width = Math.round(f * 100) + "%"; }; }

@@ -50,8 +50,12 @@ export type Target = {
   /** "web", "desktop" (the installed game) or "kimilm" (inside KimiLM). */
   platforms?: string[];
 };
-/** A team taken over by an advertiser: its name and its three colours [base, accent, detail]. id: which team (the game chooses when left out). */
-export type TeamBuy = { id?: string; name: string; short?: string; livery: [string, string, string] };
+/**
+ * A team taken over by an advertiser: its name, its three colours [base, accent, detail] and, when it has one, its
+ * logo (a square picture beside the manifest; without it the campaign's mark is the logo). id: which team (the game
+ * chooses when left out).
+ */
+export type TeamBuy = { id?: string; name: string; short?: string; livery: [string, string, string]; logo?: string };
 export type Campaign = {
   id: string; advertiser?: string;
   /** The percentage of the space it takes, on every placement it runs on… */
@@ -211,7 +215,8 @@ export function validate(m: any): { ok: boolean; errors: string[]; manifest: Man
         if (!t || !str(t.name, 28) || !Array.isArray(t.livery) || t.livery.length !== 3 || !t.livery.every((x: any) => HEX.test(x))) say(`${where}: team needs a name (at most 28 characters) and livery: three colours like #1a2b3c`);
         else if (t.id !== undefined && !(typeof t.id === "string" && WORD.test(t.id))) say(`${where}: team.id is the game's name for a team, in lower case`);
         else if (t.short !== undefined && !str(t.short, 12)) say(`${where}: team.short is at most 12 characters`);
-        else more.team = { id: t.id, name: t.name, short: t.short, livery: [t.livery[0], t.livery[1], t.livery[2]] };
+        else if (t.logo !== undefined && !(typeof t.logo === "string" && REL.test(t.logo) && !t.logo.includes(".."))) say(`${where}: team.logo must be a picture path beside the manifest (png, jpg or webp)`);
+        else more.team = { id: t.id, name: t.name, short: t.short, livery: [t.livery[0], t.livery[1], t.livery[2]], ...(t.logo ? { logo: t.logo } : {}) };
       }
       if (list.length) campaigns.push({ id: c.id, advertiser: str(c.advertiser, 60) ? c.advertiser : undefined, share: c.share, from: c.from, until: c.until, games: c.games, ...more, creatives: list.map((x) => ({ ...x, campaign: c.id })) });
     });
@@ -430,6 +435,7 @@ async function loadImage(path: string): Promise<void> {
 async function prune(m: Manifest) {
   const want = new Set<string>();
   for (const c of [...m.campaigns.flatMap((x) => x.creatives), ...(m.house?.creatives ?? [])]) for (const k of ["mark", "board", "billboard", "square", "image"] as const) if (c[k] && !/^data:|^blob:/.test(c[k] as string)) want.add(src(c[k] as string));
+  for (const c of m.campaigns) if (c.team?.logo && !/^data:|^blob:/.test(c.team.logo)) want.add(src(c.team.logo));
   for (const k of (await store.keys()) ?? []) if (!want.has(k)) store.del(k);
 }
 async function preload(list: Creative[]) {
@@ -468,6 +474,7 @@ async function accept(text: string, sig: string | undefined, via: string, images
   // every campaign that could be shown on this device, whatever the hour or the circuit: all of it is there when the connection is not
   const mine = eligible(v.manifest, { ...audience(), hour: undefined, scene: undefined }).concat(v.manifest.campaigns.filter((c) => c.target?.hours || c.target?.scenes));
   await preload([...new Set(mine)].flatMap((c) => c.creatives).concat(houseNow()));
+  await Promise.all([...new Set(mine)].map((c) => c.team?.logo).filter(Boolean).map((p) => loadImage(p as string)));
   if (via !== "cache") prune(v.manifest);
   return true;
 }
@@ -575,8 +582,13 @@ export const ads = {
    * placement: the kind of ad space (see PLACEMENTS); the campaigns that run there share it.
    */
   plan(n: number, group = "", placement = ALIAS[group] ?? "board"): Creative[] { return allocate(n, lineup(state.manifest, audience(), placement), houseNow(), group ? hash(group) % Math.max(1, n) : 0); },
-  /** Teams taken over by advertisers: { [team id]: { name, short, livery, creative, campaign } }. ids: the teams that can be taken, the first to go first. */
+  /** Teams taken over by advertisers: { [team id]: { name, short, livery, logo, creative, campaign } }. ids: the teams that can be taken, the first to go first. */
   teams(ids: string[]) { return teamsFor(state.manifest, audience(), ids); },
+  /**
+   * A picture of the manifest, once it is loaded (an image to draw), or null: a bought team's logo, a creative's mark.
+   * Pictures arrive after the manifest; onChange tells when.
+   */
+  picture(path?: string | null): any { return (path && state.images.get(path)) || null; },
   /**
    * A canvas holding `rows` adverts stacked top to bottom, kept up to date. Make a texture of `canvas`;
    * row(i) gives the v range of row i (for a flipped canvas texture); set onRedraw to mark the texture dirty.
@@ -667,5 +679,5 @@ export const ads = {
       houseShare: Math.max(0, Math.round((100 - board.reduce((s, c) => s + c.share, 0)) * 10) / 10), inventory: ads.inventory() };
   },
   /** For tests and tools: use this manifest now. */
-  async use(manifest: any, base = "", where?: { zone?: string; languages?: string[] }) { const v = validate(manifest); if (!v.ok || !v.manifest) return v; if (where) state.where = audienceFrom(where.zone ?? "", where.languages ?? []); state.manifest = v.manifest; if (base) state.base = base; state.source = "given"; await preload(eligible(v.manifest, audience()).flatMap((c) => c.creatives)); changed(); return v; },
+  async use(manifest: any, base = "", where?: { zone?: string; languages?: string[] }) { const v = validate(manifest); if (!v.ok || !v.manifest) return v; if (where) state.where = audienceFrom(where.zone ?? "", where.languages ?? []); state.manifest = v.manifest; if (base) state.base = base; state.source = "given"; await preload(eligible(v.manifest, audience()).flatMap((c) => c.creatives)); await Promise.all(v.manifest.campaigns.map((c) => c.team?.logo).filter(Boolean).map((p) => loadImage(p as string))); changed(); return v; },
 };
