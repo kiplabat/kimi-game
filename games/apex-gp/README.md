@@ -91,6 +91,22 @@ anti-lock brakes. Four levels of opponent.
 - **The podium:** the top three on the steps in their team's overalls, trophies, the spray, confetti,
   the winning team below, an original fanfare.
 
+## Voices, replays and incidents (0.4.0)
+
+- **Commentary**: a lead commentator and an expert call the session as it happens: the start, duels and overtakes (with the corner by name), crashes, contact, punctures, broken wings, engine and other failures, yellow flags, the marshals at work, pit stops, penalties given and served, the last lap and the finish. In practice and qualifying they follow the laps: who goes out, who starts a flying lap, purple, green and yellow sectors, who goes fastest, who is in the drop zone, pole. They know the championship, the last race and what has happened so far this weekend. Every line is written for this game.
+- **The race engineer and the driver** speak on the radio of the car the camera is on, and an **announcer** reads every menu, result and table and calls the podium. Settings: commentary on or off, one of three commentary teams, radio voices, screens read aloud, captions. Whatever is spoken is also shown as a caption, and the cars are turned down a little while somebody speaks.
+- **The voices are computer-generated** and are made inside the game (a speech model run in the page), so they are part of the game's own sound: a stream or a recording carries them. They come with the desktop app as a voice pack (about 90 MB). A copy without the pack, and the game inside KimiLM, shows every line as a caption instead. Credits: `voice/NOTICE.txt` beside the app.
+- **Corners have their names**: every turn of every circuit has its number, and its name where it has one (Sainte Devote, Eau Rouge, Parabolica, Copse, 130R…), placed on the lap from the track itself. The name shows as the car arrives and the commentators use it. (`tools/corners.mjs` is where they are written down and checked.) Monaco and Silverstone now start where they really do; Monaco's tunnel, harbour and casino are in their places.
+- **Sector timing**: a panel shows the lap of the car on screen, sector by sector: purple for the best of anyone, green for a personal best, yellow for slower.
+- **Things go wrong**: a hard hit with the wall spins the car or ends its race, cars that collide can spin, lose a wing or pick up a puncture, a tyre can let go, engines, gearboxes, hydraulics, brakes and suspension fail (with smoke), and pieces are left on the track. The stewards give five seconds for causing a collision; a penalty is served at the next stop.
+- **Marshals**: a stranded car is reached by marshals and a recovery vehicle, lifted and taken behind the barrier; debris is swept up. The sector is under yellow until they are done.
+- **Replays**: when the game is being watched, crashes, contact, punctures, failures, overtakes at the front, the start and the finish are shown again in slow motion while the race goes on, with the commentators talking over them. When you drive, the pause menu has "Replay" for the last twenty seconds.
+- **Cameras**: cameras set into the track that the cars pass over; trackside cameras now stand on the track's side of the fence and are only used when they can see the car, so the picture is never of a wall.
+- **Pit lane**: a proper way in and a way out, which the drivers follow; no more turning at the barrier.
+- **Team logos** on the cars and beside every name in the tables. An advertiser who takes a team can rename it and supply its logo (`team.logo` in the manifest).
+- **After a race or a sprint**: the classification with the points scored, then the drivers' championship (what each scored here, and the total), then the constructors' the same way.
+- Not in this version: a safety car and red flags. Incidents are handled under yellow flags.
+
 ## Streaming and adverts (0.2.0, 0.3.0)
 
 - **Stream and record** (main menu and pause menu): go live on Twitch, YouTube, Kick, Facebook, TikTok, Restream or any RTMP or WHIP address, on several at once if you like, or record a clip. Sending straight to a service needs the desktop app and [ffmpeg](https://ffmpeg.org) on the computer (Windows: `winget install ffmpeg` · Fedora: `sudo dnf install ffmpeg-free` · Ubuntu: `sudo apt install ffmpeg`); recording and WHIP also work in a browser. With OBS, add the game as a Window Capture. All music and sound is original, so nothing needs muting.
@@ -162,7 +178,7 @@ npm install && npm run dist       # dist/: an installer and a zip (Windows), an 
 The workflow **Apex Grand Prix desktop** builds both and publishes them as the release `apex-gp-v<version>`
 (run it from Actions, or push that tag). On KimiOS, Fedora Silverblue or anywhere without FUSE:
 
-    sh install-linux.sh apex-gp-0.3.1-linux-x64.tar.gz
+    sh install-linux.sh apex-gp-0.4.0-linux-x64.tar.gz
 
 ## Credits
 

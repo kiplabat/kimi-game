@@ -22,6 +22,17 @@ const common = { define, entryPoints: [join(root, "src/index.ts")], bundle: true
 await esbuild.build({ ...common, outfile: join(root, "dist/kimi-game.js") });
 await esbuild.build({ ...common, outfile: join(root, "dist/kimi-game.min.js"), minify: true });
 
+// the voices' worker (src/voice-worker.js with onnxruntime-web inside) and its WebAssembly: dist/voice/. The speech
+// model itself is fetched by tools/voice/fetch.mjs (it is 77 MB and is not kept in this repository).
+{
+  const ortDir = join(root, "node_modules/onnxruntime-web/dist");
+  if (existsSync(ortDir)) {
+    mkdirSync(join(root, "dist/voice"), { recursive: true });
+    await esbuild.build({ entryPoints: [join(root, "src/voice-worker.js")], bundle: true, format: "iife", target: "es2022", minify: true, outfile: join(root, "dist/voice/voice-worker.js"), logLevel: "warning" });
+    writeFileSync(join(root, "dist/voice/ort.wasm"), readFileSync(join(ortDir, "ort-wasm-simd-threaded.wasm")));
+  } else console.log("no onnxruntime-web: the voices' worker is not built (npm ci)");
+}
+
 // examples → single files
 const kimiAlias = { name: "kimi-alias", setup(b) { b.onResolve({ filter: /^kimi\/game$/ }, () => ({ path: join(root, "src/index.ts") })); } };
 mkdirSync(join(root, "dist/play"), { recursive: true });

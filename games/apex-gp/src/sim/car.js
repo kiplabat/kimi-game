@@ -38,20 +38,29 @@ export class Car {
     Object.assign(this, { id: nextId++, driver: null, team: null, player: false, perf: 1, x: 0, z: 0, y: 0, h: 0, vx: 0, vz: 0, yaw: 0, speed: 0,
       i: 0, s: 0, d: 0, dist: 0, inPit: false, pitState: "", surf: 0, steer: 0, throttle: 0, brake: 0, gear: 1, rpm: 4000,
       tyre: "M", wear: 0, warm: 1, fuel: 10, battery: BASE.battery * 0.8, overtake: 0, straightMode: 0, tow: 0, damage: 0, wing: 0,
-      along: 0, lat: 0, slide: 0, lock: 0, off: 0, pitch: 0, roll: 0, bank: 0, retired: false, stopped: 0, used: new Set(), wearScale: 1, fuelPerM: 0, hitWall: 0 }, o);
+      along: 0, lat: 0, slide: 0, lock: 0, off: 0, pitch: 0, roll: 0, bank: 0, retired: false, stopped: 0, used: new Set(), wearScale: 1, fuelPerM: 0, hitWall: 0, flat: 0, spun: 0, spinRate: 0, spinLeft: 0, bump: 0, bumpWith: null }, o);
   }
   place(T, s, d, speed = 0) {
     const p = T.pos(s, d);
     this.x = p.x; this.z = p.z; this.y = p.y; this.h = p.h; this.i = p.i; this.s = ((s % T.L) + T.L) % T.L; this.d = d;
     this.vx = Math.cos(p.h) * speed; this.vz = Math.sin(p.h) * speed; this.speed = speed; this.yaw = 0; this.steer = 0;
   }
-  fit(tyre) { this.tyre = tyre; this.wear = 0; this.warm = 0.55; this.used.add(tyre); }
+  fit(tyre) { this.tyre = tyre; this.wear = 0; this.warm = 0.55; this.flat = 0; this.used.add(tyre); }
   /** Grip multiplier from the tyres now. */
   tyreFactor(wet) {
     const w = this.wear, worn = w < 0.7 ? 1 - 0.03 * (w / 0.7) : 0.97 - (w - 0.7) * 0.4;
-    return tyreGrip(this.tyre, wet) * Math.max(0.6, worn) * (0.93 + 0.07 * this.warm);
+    return tyreGrip(this.tyre, wet) * Math.max(0.6, worn) * (0.93 + 0.07 * this.warm) * (this.flat ? 0.56 : 1); // flat: a punctured tyre (1-4: which)
   }
   get mass() { return BASE.mass + this.fuel; }
+
+  /**
+   * Send the car round: turns (whole ones, so that it ends pointing the way it was), over about `time` seconds.
+   * The tyres let go while it lasts. A wreck (turns 0) is thrown round by `rate` and lies where it stops.
+   */
+  spin(turns, time, rate = 0) {
+    if (this.spun > 0) return;
+    this.spun = time; this.spinLeft = turns * 2 * Math.PI; this.spinRate = turns ? 0 : rate;
+  }
 
   /** One step. ctl: { throttle, brake, steer (-1..1), boost }. env: { wet, air, assists } */
   step(dt, ctl, T, env) {
@@ -83,6 +92,7 @@ export class Car {
     // longitudinal
     let throttle = clamp(ctl.throttle, 0, 1), brake = clamp(ctl.brake, 0, 1);
     if (this.retired) { throttle = 0; brake = Math.max(brake, 0.3); }
+    if (this.spun > 0) { throttle = 0; brake = Math.max(brake, 0.5); }
     const boost = !!ctl.boost && this.battery > 0 && throttle > 0.5;
     const P = powerAt(v, boost, this.overtake > 0) * (0.9 + 0.1 * this.perf) * (0.8 + 0.2 * air) * (1 - this.damage * 0.3);
     let drive = throttle * Math.min(P / Math.max(v, 12), 0.62 * amax * m);
@@ -92,7 +102,7 @@ export class Car {
     let brk = brake * amax * 0.97 * m;
     this.lock = 0;
     if (brake > 0.92 && this.player && !(env.assists?.abs ?? true) && v > 15 && v < 60) { brk *= 0.8; this.lock = 1; }
-    const drag = 0.5 * RHO * air * CdA * v * v + 0.013 * m * G + SURF_DRAG[surf] * m * Math.min(1, v / 8);
+    const drag = 0.5 * RHO * air * CdA * v * v + (this.flat ? 0.13 : 0.013) * m * G + SURF_DRAG[surf] * m * Math.min(1, v / 8);
     let along = (drive - (vl > 0 ? brk + drag : -(brk + drag))) / m - G * T.slope[i] * Math.sign(vl || 1);
     if (vl < 0.5 && throttle < 0.01 && brake > 0) along = Math.min(0, -vl / dt); // held on the brakes
     if (ctl.reverse && vl < 2) along = -3.5;
@@ -106,11 +116,17 @@ export class Car {
     const yawLim = ((alat + Math.max(-2, inside)) * 1.04) / Math.max(Math.abs(vl), 4);
     yawWant = clamp(yawWant, -yawLim, yawLim);
     this.yaw += (yawWant - this.yaw) * Math.min(1, dt * 14);
+    if (this.spun > 0) { // going round: the heading is no longer the tyres' doing
+      if (this.spinLeft) { const step = (this.spinLeft / this.spun) * dt * (this.spun > dt ? 1.35 : 1), go = Math.abs(step) > Math.abs(this.spinLeft) || this.spun <= dt ? this.spinLeft : step; this.yaw = go / dt; this.spinLeft -= go; }
+      else { this.yaw = this.spinRate; this.spinRate *= Math.max(0, 1 - dt * 1.6); }
+      this.spun = Math.max(0, this.spun - dt); if (this.spun === 0 && this.spinLeft) { this.h += this.spinLeft; this.spinLeft = 0; }
+      if (this.spun === 0) this.yaw = 0;
+    }
     this.h += this.yaw * dt;
     // the tyres bring the velocity in line with the car, within the rear grip
     const c2 = Math.cos(this.h), s2 = Math.sin(this.h);
     vl = this.vx * c2 + this.vz * s2; vt = -this.vx * s2 + this.vz * c2;
-    const rear = alat * (1 - 0.6 * spin) * (this.lock ? 0.7 : 1) + Math.max(0, inside);
+    const rear = (alat * (1 - 0.6 * spin) * (this.lock ? 0.7 : 1) + Math.max(0, inside)) * (this.spun > 0 ? 0.3 : 1);
     const fix = clamp(-vt / dt, -rear, rear);
     vt += fix * dt;
     vl += along * dt;
@@ -166,7 +182,8 @@ export class Car {
       if (hit > 9 && !(this.touch > 0)) { this.wing = Math.min(1, this.wing + (hit - 9) * 0.06); if (hit > 12) this.damage = Math.min(1, this.damage + (hit - 12) * 0.04); this.touch = 0.4; }
       // straighten along the wall
       const along = Math.atan2(Math.sin(h), Math.cos(h)), dh = Math.atan2(Math.sin(along - this.h), Math.cos(along - this.h));
-      if (Math.abs(dh) < 1.2) this.h += dh * Math.min(1, hit * 0.04 + 0.03);
+      if (Math.abs(dh) < 1.2 && !(this.spun > 0)) this.h += dh * Math.min(1, hit * 0.04 + 0.03);
+      this.wallSide = push > 0 ? -1 : 1; // which side the wall was on (-1: the left)
     }
   }
 }
@@ -204,6 +221,7 @@ export function collide(cars) {
         else if (-rv > 5 && !(A.touch > 0)) { const behind = (B.x - A.x) * Math.cos(A.h) + (B.z - A.z) * Math.sin(A.h) > 0 ? A : B; behind.wing = Math.min(1, behind.wing + 0.04); }
         A.touch = B.touch = 0.5;
         A.contact = B.contact = Math.max(-rv, 0.5);
+        if (-rv > Math.max(A.bump, B.bump)) { A.bump = B.bump = -rv; A.bumpWith = B; B.bumpWith = A; } // for the session: who met whom, and how hard
       }
     }
   }

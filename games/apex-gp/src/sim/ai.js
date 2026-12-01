@@ -114,9 +114,19 @@ export class Driver {
 
     // the pit lane
     const toIn = T.gap(car.s, pit.sIn);
-    if (car.wantPit && car.pitState === "" && !car.inPit && toIn > 5 && toIn < 280) car.pitState = "entry";
+    // coming in: on the racing line through whatever corners are left (a car that leaves it for the pit side in the
+    // middle of a chicane meets the wall), across to the pit side once the road is straight, and onto the way in
+    if (car.wantPit && car.pitState === "" && !car.inPit && toIn > 5 && toIn < 280) {
+      const bends = Math.abs(T.k[car.i]) > 1 / 160 || Math.abs(T.k[T.idx(car.i + Math.round(25 / T.ds))]) > 1 / 160;
+      const across = T.hw - pit.side * car.d; // how far it still is from the pit side's edge
+      if (toIn < pit.taper - 10 ? across < 4 + toIn * 0.12 || v < 40 : toIn < pit.taper + 90 && !bends) car.pitState = "entry"; // (too far across and too late: round again, rather than dive at the wall)
+      else if (!bends && !this.yield) want = pit.side * room;
+    }
     if (car.pitState === "entry") {
-      want = pit.side * (toIn > 70 ? room : toIn > 5 ? T.hw + 0.5 : pit.laneD);
+      // along the way in: off the track's edge and across to the lane, a little at a time, so as to arrive in it straight
+      const u = clamp(1 - toIn / pit.taper, 0, 1), ease = u * u * (3 - 2 * u);
+      const wallAt = (pit.side > 0 ? T.limR[car.i] : T.limL[car.i]) - 1.3; // never asked to be where the wall is
+      want = pit.side * (toIn > pit.taper + 40 ? room : Math.min(T.hw + 0.5 + (pit.laneD - T.hw - 0.5) * ease, wallAt));
       vt = Math.min(vt, Math.sqrt(pit.limit ** 2 + 2 * 7.5 * Math.max(0, toIn + pit.open - 6)));
       if (car.inPit && toIn + pit.open <= 0) car.pitState = "lane";
       if (!car.inPit && toIn < -pit.open) car.pitState = ""; // missed it
@@ -137,9 +147,11 @@ export class Driver {
     }
     if (car.pitState === "exit") {
       const toOut = T.gap(car.s, pit.sOut); // metres to the end of the lane
-      want = pit.side * (toOut > pit.open ? pit.laneD : toOut > -40 ? T.hw + 0.4 : room);
+      // along the way out: in the lane to the end of the wall, then across to the track's edge by the end of the taper
+      const u = clamp((pit.open * 0.5 - toOut) / (pit.open * 0.5 + pit.taper - 12), 0, 1), ease = u * u * (3 - 2 * u);
+      want = pit.side * Math.min(pit.laneD - (pit.laneD - T.hw - 0.4) * ease, (pit.side > 0 ? T.limR[car.i] : T.limL[car.i]) - 1.3);
       vt = toOut > pit.open ? pit.limit - 0.4 : vt;
-      if (toOut < -90 || (!car.inPit && toOut < -20)) car.pitState = "";
+      if (toOut < -(pit.taper + 20) || (!car.inPit && toOut < -(pit.taper - 8))) car.pitState = "";
     }
 
     // steer: the path's own curvature a little ahead, plus corrections for heading and for the offset.

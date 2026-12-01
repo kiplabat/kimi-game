@@ -262,6 +262,14 @@ exports.run = function run({ title, id, file = path.join(__dirname, "app", "inde
   ipcMain.handle("stream:logs", () => ({ path: logFile(), tail: tailOf("stream.log", 80) }));
   ipcMain.handle("stream:openlog", () => { try { shell.openPath(logDir()); return true; } catch { return false; } });
   // what was left by a session that did not close properly: given once, to be shown now that the game is well
+  // ---- the voice pack (speech model, its runtime and its worker): files beside the app, handed to the page as bytes,
+  // because a page opened from a file cannot fetch its neighbours. None: the game shows captions instead.
+  const voiceDir = () => [path.join(process.resourcesPath ?? "", "voice"), path.join(__dirname, "voice")].find((d) => { try { return fs.existsSync(path.join(d, "voice.json")); } catch { return false; } });
+  ipcMain.handle("voice:read", (_e, name) => {
+    if (!["voice.json", "voice.onnx", "ort.wasm", "voice-worker.js", "NOTICE.txt"].includes(name)) return null;
+    const dir = voiceDir(); if (!dir) return null;
+    try { return fs.readFileSync(path.join(dir, name)); } catch { return null; }
+  });
   ipcMain.handle("crash:last", () => { const text = crash; crash = ""; return text ? { text, dir: logDir() } : null; });
   // stream keys: encrypted by the system's keychain on Windows and macOS; on Linux in a file only the player can
   // read (see PLAIN_KEYS above). Where neither is possible they are not kept at all.

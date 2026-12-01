@@ -5,6 +5,7 @@
 // captures each place's character (theme, landmarks, time of day), not a survey of every building.
 import { GEOMETRY } from "./circuits.gen.js";
 
+// start: where the start line is on the map data's own line, as a fraction (the data of some circuits begins elsewhere on the lap).
 // f: fraction of the lap (0..1). elev: [f, metres]. bank: [f0, f1, degrees]. hw: half the track width (m).
 // ref: a representative dry qualifying lap for this layout in seconds (used only to check the simulation).
 // landmarks: { t: type, f: lap fraction, side: 1 right / -1 left (or out: true / in: true for outside / inside the lap),
@@ -34,9 +35,9 @@ const C = [
   { id: "montreal", name: "Montreal", country: "Canada", cc: "CAN", laps: 70, hour: 14, sprint: true, theme: "park", hw: 6, ref: 70.9,
     elev: [[0, 0], [0.4, 2], [0.8, -1]], water: { side: -1, d: 60, both: true },
     landmarks: [{ t: "skyline", f: 0.25, side: 1, d: 1500, n: 16, h: 150 }, { t: "sphere", f: 0.45, side: 1, d: 260, r: 34, frame: true }, { t: "hall", f: 0.6, in: true, d: 70, n: 1 }, { t: "truss", f: 0.8, len: 46 }] },
-  { id: "monaco", name: "Monaco", country: "Monaco", cc: "MON", laps: 78, hour: 15, theme: "street", hw: 4.8, pitLimit: 60, ref: 69.9,
+  { id: "monaco", name: "Monaco", country: "Monaco", cc: "MON", laps: 78, hour: 15, theme: "street", hw: 4.8, pitLimit: 60, ref: 69.9, start: 0.749,
     elev: [[0, 0], [0.04, 2], [0.25, 40], [0.32, 30], [0.37, 20], [0.43, 5], [0.55, 0], [0.9, 0]], water: { side: 1, d: 26, from: 0.42, to: 0.86 },
-    tunnels: [[0.445, 0.525, { open: 1, over: 24 }]],
+    tunnels: [[0.458, 0.558, { open: 1, over: 24 }]],
     landmarks: [{ t: "yachts", from: 0.5, to: 0.84, side: 1 }, { t: "skyline", f: 0.3, side: -1, d: 240, n: 26, h: 70, hill: 90 }, { t: "casino", f: 0.235, side: -1, d: 16 }, { t: "pool", f: 0.7, side: 1, d: 5 },
       { t: "casino", f: 0.9, side: -1, d: 170, plain: true }] },
   { id: "barcelona", name: "Barcelona", country: "Spain", cc: "ESP", laps: 66, hour: 15, theme: "hills", ref: 71.5,
@@ -45,7 +46,7 @@ const C = [
   { id: "spielberg", name: "Spielberg", country: "Austria", cc: "AUT", laps: 71, hour: 15, theme: "alpine", ref: 64.0,
     elev: [[0, 0], [0.08, 12], [0.28, 60], [0.4, 52], [0.55, 35], [0.75, 12], [0.9, 3]],
     landmarks: [{ t: "arch", f: 0.5, inside: true, h: 18 }, { t: "wing", f: 0.0 }, { t: "chalets", f: 0.3, out: true, d: 110, n: 10 }, { t: "chalets", f: 0.75, out: true, d: 140, n: 6 }] },
-  { id: "silverstone", name: "Silverstone", country: "Great Britain", cc: "GBR", laps: 52, hour: 15, sprint: true, theme: "field", ref: 84.9,
+  { id: "silverstone", name: "Silverstone", country: "Great Britain", cc: "GBR", laps: 52, hour: 15, sprint: true, theme: "field", ref: 84.9, start: 0.535,
     elev: [[0, 0], [0.3, 4], [0.6, -3], [0.85, 2]], landmarks: [{ t: "wing", f: 0.0 }, { t: "hall", f: 0.48, out: true, d: 90, n: 1 }, { t: "tents", f: 0.25, in: true, d: 80, n: 8 }, { t: "flyover", f: 0.62, h: 8 }] },
   { id: "spa", name: "Spa", country: "Belgium", cc: "BEL", laps: 44, hour: 15, theme: "forest", ref: 100.5, wet: 0.3,
     elev: [[0, 0], [0.03, 3], [0.1, -35], [0.15, -5], [0.3, 45], [0.4, 30], [0.5, 0], [0.58, -15], [0.65, -40], [0.85, -15], [0.96, 0]],
@@ -54,7 +55,7 @@ const C = [
     elev: [[0, 0], [0.05, -6], [0.15, -20], [0.3, -10], [0.45, 8], [0.7, 10], [0.85, 0], [0.93, -4]],
     landmarks: [{ t: "tower", f: 0.01, side: 1, d: 80, h: 36 }, { t: "pool", f: 0.8, out: true, d: 180 }, { t: "chalets", f: 0.35, out: true, d: 140, n: 8 }] },
   { id: "zandvoort", name: "Zandvoort", country: "Netherlands", cc: "NED", laps: 72, hour: 15, sprint: true, theme: "dunes", hw: 5.8, pitLimit: 60, ref: 68.7,
-    elev: [[0, 0], [0.08, 2], [0.15, 6], [0.3, 2], [0.45, 8], [0.6, 3], [0.8, 5], [0.95, 3]], bank: [[0.115, 0.165, 18], [0.93, 0.985, 17]],
+    elev: [[0, 0], [0.08, 2], [0.15, 6], [0.3, 2], [0.45, 8], [0.6, 3], [0.8, 5], [0.95, 3]], bank: [[0.193, 0.238, 18], [0.866, 0.94, 17]],
     water: { side: -1, d: 700, sea: true },
     landmarks: [{ t: "huts", f: 0.3, side: -1, d: 420, n: 16 }, { t: "watertower", f: 0.6, side: 1, d: 420 }, { t: "tower", f: 0.0, side: 1, d: 70, h: 30, round: true }, { t: "chalets", f: 0.85, side: 1, d: 260, n: 10 }] },
   { id: "monza", name: "Monza", country: "Italy", cc: "ITA", laps: 53, hour: 15, theme: "forest", ref: 78.8,

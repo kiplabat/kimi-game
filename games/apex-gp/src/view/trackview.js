@@ -263,6 +263,8 @@ export class TrackBuilder {
             band(pit.laneD + 1.95, pit.laneD + 2.1, pit.laneD + 1.95, pit.laneD + 2.1, [0.85, 0.7, 0.1], paint, 0.012);
             continue;
           }
+          // the way into the pit lane and the way out of it: asphalt that widens from the track's edge to the lane's width
+          if (sd === pit.side) { const w0 = T.pitTaper(i * T.ds), w1 = T.pitTaper(j * T.ds); if (w0 > 0 || w1 > 0) { const edge = (w) => (w > 0 ? pit.wallD + 0.6 + (pit.garageD - pit.wallD - 0.6) * w : hw); band(hw - 0.1, edge(w0), hw - 0.1, edge(w1), cPit, road, 0.008); band(edge(w0) - 0.16, edge(w0), edge(w1) - 0.16, edge(w1), white, paint, 0.014); } }
           const k0 = T.kerb[i] ? 1 : 0;
           const e1 = Math.min(hw + 1.5, lim0), f1 = Math.min(hw + 1.5, lim1);
           if (k0) {

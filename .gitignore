@@ -2,3 +2,9 @@ node_modules
 *.log
 .DS_Store
 games/*/build/
+dist/voice/ort.wasm
+dist/voice/voice.onnx
+dist/voice/voice.json
+dist/voice/NOTICE.txt
+games/*/desktop/voice/
+__pycache__/

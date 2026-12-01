@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { canvas, tex, col } from "./geo.js";
 import { ads } from "kimi/game";
+import { teamLogo } from "./logos.js";
 import { TYRES } from "../sim/car.js";
 
 const U = (x) => (x + 2.7) / 5.4, V = (z) => 0.25 + 0.75 * ((z + 1.0) / 2.0);
@@ -160,6 +161,8 @@ export function liveryCanvas(team, driver, sponsor) {
     text(label(part.nose), 2.33, 0, 24, "front", ink);
     text(String(driver.no), 1.55, 0, 54, "front", ink2);
     for (const s of [-1, 1]) text(label(part.sidepod), -0.55, s * 0.62, 30, s > 0 ? "right" : "left", ink2); // on the sidepods
+    // the team's logo on the engine cover, read from ahead (as the number is), and on the nose behind the number
+    for (const [x, r] of [[-1.3, 0.34], [0.95, 0.2]]) { const L = teamLogo(team, 128), px = (X(r) - X(0)); g.save(); g.translate(X(x), Z(0)); g.rotate(Math.PI / 2); g.scale(1, -1); g.drawImage(L, -px, -px, px * 2, px * 2); g.restore(); }
     // the fin panel: number and code, once (the fin maps it for each side)
     g.fillStyle = base; g.fillRect(0, top, W, H - top);
     g.fillStyle = accent; g.fillRect(0, H - 14, W, 14);

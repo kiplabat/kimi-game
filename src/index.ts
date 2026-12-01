@@ -23,6 +23,8 @@ export { media } from "./media";
 export { ads, HOUSE, ADS_URL, type Creative, type Campaign, type Manifest, type AdSlot } from "./ads";
 export { stream, PLATFORMS, type Platform, type Destination, type Output } from "./stream";
 export { crowd } from "./crowd";
+export { voice, type SayOptions, type Caption } from "./voice";
+export { phonemes, cardinal, ordinal, words as spokenWords } from "./phonemes";
 export { SHAPES_2D } from "./renderer";
 
 const SHAPES = [
@@ -40,4 +42,5 @@ export const sprite = Object.fromEntries(
 import { stream as _stream } from "./stream";
 import { ads as _ads } from "./ads";
 import { VERSION as _version } from "./game";
-try { (globalThis as any).kimiGame = { stream: _stream, ads: _ads, version: _version }; } catch {}
+import { voice as _voice } from "./voice";
+try { (globalThis as any).kimiGame = { stream: _stream, ads: _ads, voice: _voice, version: _version }; } catch {}

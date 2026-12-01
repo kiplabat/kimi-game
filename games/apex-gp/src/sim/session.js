@@ -33,6 +33,8 @@ export class Session {
     Object.assign(this, { type: "race", seed: 1, assists: {}, events: [], t: 0, wet: 0, rain: 0, state: "pre", lights: 0, part: 0, flag: false, yellow: [], finishedAt: 0 }, o);
     const T = this.T, K = (this.K = KIND[this.type]);
     this.rand = rng(this.seed * 7919 + 13);
+    this.inc = rng(this.seed * 104729 + 71); // incidents draw from their own numbers, so that everything else runs as it did
+    this.debris = []; this.incidents = [];
     if (!T.refLap) speedProfile(T);
     this.isRace = !!K.race;
     this.racing = true;
@@ -48,7 +50,7 @@ export class Session {
     for (const e of this.entries) {
       const teamIdx = this.teams.findIndex((t) => t.id === e.team.id), mate = this.cars.some((c) => c.team === e.team);
       const car = new Car({ driver: e.driver, team: e.team, player: !!e.player, perf: e.pace ?? e.team.pace, wearScale: scale, boxS: T.pit.boxes[teamIdx], mate });
-      car.tm = { laps: 0, lapStart: 0, last: 0, best: 0, sec: 0, secStart: 0, cur: [0, 0, 0], bestSec: [0, 0, 0], valid: false, finish: 0, pen: 0, pits: 0, status: "run", strikes: 0, pitTime: 0, bestLapNo: 0, lastSec: [0, 0, 0], grid: 0, timeLaps: 0 };
+      car.tm = { laps: 0, lapStart: 0, last: 0, best: 0, sec: 0, secStart: 0, cur: [0, 0, 0], bestSec: [0, 0, 0], valid: false, finish: 0, pen: 0, pits: 0, status: "run", strikes: 0, pitTime: 0, bestLapNo: 0, lastSec: [0, 0, 0], grid: 0, timeLaps: 0, col: [-1, -1, -1], lastCol: [-1, -1, -1] }; // col: this lap's sectors (2 the best of anyone, 1 a personal best, 0 slower, -1 not set)
       car.marks = new Float32Array(this.isRace ? Math.ceil(((this.laps + 2) * T.L) / 50) + 8 : 4);
       car.mk = -1;
       this.cars.push(car);
@@ -103,8 +105,10 @@ export class Session {
       car.nextTyre = car.plan[0]?.tyre ?? (plan.start === "M" ? "H" : "M");
       car.ai.react = 0;
       car.fail = r() < 0.035 ? (0.15 + r() * 0.8) * this.laps * T.L : 0; // a rare mechanical failure, at this distance
+      car.failKind = car.fail ? FAILURES[Math.floor(car.fail) % FAILURES.length] : "";
+      car.punct = this.inc() < 0.03 ? (0.1 + this.inc() * 0.85) * this.laps * T.L : 0; // rarer still: a tyre lets go
     });
-    if (this.player) { this.player.fail = 0; this.suggest = this.player.plan.map((p) => ({ ...p })); }
+    if (this.player) { this.player.fail = 0; this.player.punct = 0; this.suggest = this.player.plan.map((p) => ({ ...p })); }
     this.state = "grid"; this.gridT = 0; this.hold = 0.7 + this.rand() * 2;
     this.sortOrder();
   }
@@ -120,7 +124,7 @@ export class Session {
   startPart(p) {
     const T = this.T;
     this.part = p; this.partStart = this.t; this.partEnd = this.t + this.partMin[p] * 60; this.flag = false;
-    for (const car of this.cars) { car.tm.best = 0; car.tm.bestSec = [0, 0, 0]; car.tm.last = 0; car.tm.valid = false; this.park(car); car.q = null; }
+    for (const car of this.cars) { car.tm.best = 0; car.tm.bestSec = [0, 0, 0]; car.tm.last = 0; car.tm.valid = false; car.tm.col = [-1, -1, -1]; car.tm.lastCol = [-1, -1, -1]; this.park(car); car.q = null; }
     this.bestLap = { t: 0, car: null }; this.bestSec = [0, 0, 0];
     // the quicker cars go out first, a few seconds apart, so that nobody's lap is spent in traffic
     const lap = T.refLap * 1.12, len = this.partEnd - this.t, n = this.inPart.length;
@@ -181,6 +185,7 @@ export class Session {
     if (car.tm.finish) { this.parkAfterRace(car); return; }
     const slow = this.rand() < 0.06 ? 2 + this.rand() * 4 : 0;
     const wing = car.wing > 0.25 ? 6 : 0;
+    if (car.tm.serve > 0) this.emit("serving", { car, sec: car.tm.serve });
     car.svc = { left: 1.9 + this.rand() * 1.1 + slow + wing + (car.tm.serve ?? 0), total: 0, wing: !!wing, tyre: car.nextTyre, t0: this.t };
     car.svc.total = car.svc.left;
     car.tm.serve = 0;
@@ -210,6 +215,7 @@ export class Session {
       this.timing(car, before);
     }
     collide(cars.filter((c) => !c.parked && !c.cleared));
+    this.trouble(dt);
     if (this.isRace) this.raceStep(dt); else this.timedStep(dt);
     this.weatherStep(dt);
     this.flags(dt);
@@ -266,6 +272,7 @@ export class Session {
         }
       }
       if (!(this.isRace && lapNo === 0)) { tm.lapStart = t; tm.secStart = t; }
+      tm.lastCol = tm.col; tm.col = [-1, -1, -1];
       tm.laps = lapNo; tm.sec = 0; tm.valid = !car.inPit; tm.cut = false; tm.timeLaps = t;
       car.ai.newLap();
       if (this.isRace) this.lineRace(car, lapNo); else if (car.ai.mode === "out" && !car.inPit) { car.ai.mode = "push"; }
@@ -277,16 +284,85 @@ export class Session {
       else if (this.state === "green") { tm.strikes++; if (tm.strikes >= 4) { tm.strikes = 1; this.penalty(car, 5, "track limits"); } else this.emit("limits", { car, strikes: tm.strikes }); }
     } else if (car.off === 0) tm.offNow = false;
     // retirements
-    if (!car.retired && (car.damage >= 0.9 || (car.fail && car.dist > car.fail))) { car.retired = true; tm.status = "dnf"; this.emit("retire", { car, why: car.damage >= 0.9 ? "damage" : "mechanical" }); }
+    if (!car.retired && (car.damage >= 0.9 || (car.fail && car.dist > car.fail))) {
+      const broke = !(car.damage >= 0.9);
+      car.retired = true; tm.status = "dnf"; tm.out = broke ? car.failKind || "engine" : "accident"; if (broke) car.blown = this.t; // blown: when the smoke began
+      this.emit("retire", { car, why: broke ? "mechanical" : "damage", kind: tm.out, lap: tm.laps + 1 });
+    }
   }
   sectorDone(car, k) {
     const tm = car.tm, v = tm.cur[k];
     if (!tm.valid && !this.isRace) return;
     const pb = !tm.bestSec[k] || v < tm.bestSec[k], best = !this.bestSec[k] || v < this.bestSec[k];
-    tm.secMark = { k, v, pb, best, t: this.t };
+    tm.secMark = { k, v, pb, best, t: this.t }; tm.col[k] = best ? 2 : pb ? 1 : 0;
     if (pb) tm.bestSec[k] = v;
     if (best) this.bestSec[k] = v;
+    if (!this.isRace) this.emit("sector", { car, k, time: v, pb, best });
   }
+  /** What goes wrong: crashes and spins, cars that touch, broken wings, punctures, the pieces left on the track. */
+  trouble(dt) {
+    const T = this.T, live = this.isRace ? this.state === "green" : true, inc = this.inc;
+    for (const car of this.cars) {
+      if (car.parked || car.cleared) { car.bump = 0; continue; }
+      const sector = car.s < T.sectors[0] ? 1 : car.s < T.sectors[1] ? 2 : 3, mine = car.player && !car.auto;
+      // into the wall
+      const hit = car.hitWall;
+      if (hit > 11 && !(car.crashT > this.t) && !car.inPit) {
+        car.crashT = this.t + 4;
+        const heavy = hit > 17 && !car.retired && live;
+        if (heavy) { car.damage = 1; car.wing = 1; car.spin(0, 2.6, (car.wallSide || 1) * -(3 + hit * 0.12)); }
+        else if (hit > 11) car.spin(car.wallSide || 1, 1.5 + hit * 0.03);
+        this.emit("crash", { car, hit, heavy, sector, s: car.s, lap: car.tm.laps + 1 });
+        if (hit > 11) this.litter(car, heavy ? 3 : 1);
+        if (!heavy && !mine && hit > 13 && !car.flat && live && inc() < 0.2) this.puncture(car, "the wall");
+      }
+      // into each other
+      if (car.bump > 0) {
+        const o = car.bumpWith, v = car.bump; car.bump = 0;
+        if (o && v > 6.5 && !(car.touchT > this.t) && !car.inPit && live && this.t > 2) {
+          car.touchT = o.touchT = this.t + 6; o.bump = 0;
+          const behind = T.gap(car.s, o.s) > 0 ? car : o, ahead = behind === car ? o : car, hard = v > 14, early = this.isRace && this.t < 45; // the first corners of a race: the stewards let most of it go
+          const spun = hard && !(ahead.player && !ahead.auto) && !early && !(ahead.spun > 0);
+          this.emit("contact", { car: behind, other: ahead, hard, spun, v, sector, s: car.s, lap: car.tm.laps + 1 });
+          if (hard) {
+            // the car that is hit goes round; the one that did the hitting may have to answer for it
+            if (spun) ahead.spin(inc() < 0.5 ? 1 : -1, 1.6); else inc();
+            this.litter(behind, 1);
+            if (!(behind.player && !behind.auto) && !behind.flat && !early && inc() < 0.15) this.puncture(inc() < 0.5 ? behind : ahead, "contact");
+            if (this.isRace && !early && !behind.retired && !behind.tm.finish && !behind.tm.hitPen && inc() < 0.4) { behind.tm.hitPen = true; this.penalty(behind, 5, "causing a collision"); }
+          }
+        }
+      }
+      // the front wing gives up
+      if (car.wing > 0.3 && !car.wingOut) { car.wingOut = true; if (live) { this.emit("wing", { car, sector, lap: car.tm.laps + 1 }); this.litter(car, 1); } }
+      else if (car.wingOut && car.wing < 0.05) car.wingOut = false;
+      // a tyre lets go: its own bad luck, or the pieces somebody left
+      if (car.punct && car.dist > car.punct && !car.flat && !car.retired && !car.tm.finish && !car.inPit) { car.punct = 0; this.puncture(car, "a failure"); }
+      if (this.debris.length && !car.flat && !car.retired && !mine && !car.inPit && live) for (const d of this.debris) if (d.from !== car && this.t - d.t > 1.5 && Math.abs(T.gap(car.s, d.s)) < 3 && Math.abs(car.d - d.d) < 1.3 && !(car.debT > this.t)) { car.debT = this.t + 5; if (inc() < 0.04) this.puncture(car, "debris"); }
+    }
+    // the marshals sweep the pieces up when they have been lying for a while
+    for (const d of this.debris.slice()) if (this.t > d.until) {
+      this.debris.splice(this.debris.indexOf(d), 1);
+      if (d.yel) { this.yellow = this.yellow.filter((y) => y.id !== d.yel.id); this.emit("cleared", { what: "debris", sector: d.sector }); if (!this.yellow.length) this.emit("green", {}); }
+    }
+  }
+  puncture(car, why) {
+    if (car.flat || car.retired) return;
+    car.flat = 1 + Math.floor(this.inc() * 4);
+    if (this.isRace && !car.tm.finish && !(car.player && !car.auto)) { car.wantPit = true; if (!car.nextTyre) car.nextTyre = "M"; }
+    this.emit("puncture", { car, why, wheel: car.flat, lap: car.tm.laps + 1 });
+  }
+  /** Pieces of a car left on the track where it is now: a yellow flag there until the marshals have swept them up. */
+  litter(car, n) {
+    const T = this.T, sector = car.s < T.sectors[0] ? 1 : car.s < T.sectors[1] ? 2 : 3;
+    if (car.inPit || this.debris.length > 5) return;
+    const near = this.debris.find((d) => Math.abs(T.gap(d.s, car.s)) < 40);
+    if (near) { near.until = Math.max(near.until, this.t + 9); near.n += n; return; }
+    const d = { s: car.s, d: clamp(car.d, -T.hw + 1, T.hw - 1), x: car.x, z: car.z, t: this.t, until: this.t + 11 + this.inc() * 6, n, from: car, sector, yel: null };
+    if (this.isRace ? this.state === "green" : true) { d.yel = { id: (this.yid = (this.yid ?? 0) + 1), s: car.s, t: this.t, debris: true }; this.yellow.push(d.yel); this.emit("debris", { car, sector, s: car.s }); }
+    this.debris.push(d);
+  }
+
   penalty(car, sec, why) { car.tm.pen += sec; car.tm.serve = (car.tm.serve ?? 0) + sec; this.emit("penalty", { car, sec, why }); }
 
   /** The player's own pit lane work when the pit assistant is off. */
@@ -362,7 +438,7 @@ export class Session {
     if (lapNo === 0) return;
     if (this.flag || lapNo >= this.laps) {
       if (!this.flag) { this.flag = true; this.flagT = this.t; this.emit("flag", { car }); }
-      if (!tm.finish) { tm.finish = this.t; car.ai.mode = "cool"; car.wantPit = true; car.pitState = car.pitState === "" ? "" : car.pitState; this.emit("finish", { car, pos: this.order.indexOf(car) + 1 }); }
+      if (!tm.finish) { tm.finish = this.t; car.ai.mode = "cool"; car.wantPit = true; car.pitState = car.pitState === "" ? "" : car.pitState; this.emit("finish", { car, pos: 1 + this.cars.filter((o) => o !== car && !o.retired && (o.tm.finish ? o.tm.laps >= tm.laps : o.dist > car.dist)).length }); } // (its place among those classified: the running order is a step old here)
       return;
     }
     // overtake mode: within a second of the car ahead at the line
@@ -448,14 +524,19 @@ export class Session {
   flags(dt) {
     const T = this.T;
     for (const car of this.cars) {
-      if (car.parked || car.cleared || car.inPit || car.tm.finish) continue;
+      if (car.parked || car.cleared || car.inPit || (car.tm.finish && !car.retired)) continue;
       if (this.isRace && (this.state !== "green" || this.t < 6)) { car.stopped = 0; continue; }
-      if ((car.stopped > 4 || (car.retired && Math.abs(car.speed) < 2)) && !car.yel) { car.yel = { s: car.s, car, t: this.t }; this.yellow.push(car.yel); this.emit("yellow", { car, sector: (car.s < T.sectors[0] ? 1 : car.s < T.sectors[1] ? 2 : 3) }); }
-      if (car.yel && Math.abs(car.speed) > 8 && !car.retired) { this.yellow = this.yellow.filter((y) => y !== car.yel); car.yel = null; this.emit("green", {}); }
-      if (car.yel && ((car.retired && car.stopped > 5) || (this.t - car.yel.t > 14 && car.stopped > 14 && !(car.player && !car.auto)))) { // recovered by the marshals
-        if (!car.retired) { car.retired = true; car.tm.status = "dnf"; this.emit("retire", { car, why: "stopped" }); }
-        car.cleared = true; const y = car.yel; car.yel = null;
-        this.yellow = this.yellow.filter((q) => q !== y); this.emit("green", {});
+      if ((car.stopped > 4 || (car.retired && Math.abs(car.speed) < 2)) && !car.yel) { car.yel = { id: (this.yid = (this.yid ?? 0) + 1), s: car.s, car, t: this.t }; this.yellow.push(car.yel); this.emit("yellow", { car, sector: (car.s < T.sectors[0] ? 1 : car.s < T.sectors[1] ? 2 : 3) }); }
+      if (car.yel && Math.abs(car.speed) > 8 && !car.retired) { this.yellow = this.yellow.filter((y) => y.id !== car.yel.id); car.yel = null; if (!this.yellow.length) this.emit("green", {}); }
+      // the marshals: a car that cannot go on is reached, hooked up and lifted away, and only then is the track green again
+      if (car.yel && !car.rec && ((car.retired && car.stopped > 2) || (this.t - car.yel.t > 14 && car.stopped > 14 && !(car.player && !car.auto)))) {
+        if (!car.retired) { car.retired = true; car.tm.status = "dnf"; car.tm.out = "stopped"; this.emit("retire", { car, why: "stopped", kind: "stopped", lap: car.tm.laps + 1 }); }
+        car.rec = { t0: this.t, len: 13 + this.inc() * 5, side: car.d >= 0 ? 1 : -1 };
+        this.emit("recovery", { car, sector: car.s < T.sectors[0] ? 1 : car.s < T.sectors[1] ? 2 : 3 });
+      }
+      if (car.rec && this.t - car.rec.t0 >= car.rec.len) {
+        car.cleared = true; const y = car.yel; car.yel = null; car.rec.done = true;
+        this.yellow = this.yellow.filter((q) => q.id !== y.id); this.emit("cleared", { what: "car", car }); if (!this.yellow.length) this.emit("green", {});
       }
     }
   }
@@ -476,7 +557,8 @@ export class Session {
     return { type: this.type, laps: this.laps, fastest: this.bestLap.car?.driver.id ?? null, fastestTime: this.bestLap.t,
       order: [...fin, ...dnf].map((c, i) => ({ id: c.driver.id, team: c.team.id, pos: i + 1, grid: c.tm.grid, laps: c.tm.laps, status: c.tm.finish && !c.retired ? "fin" : "dnf",
         time: c.tm.finish ? c.tm.finish + c.tm.pen : 0, gap: win && c.tm.finish && c.tm.laps === win.tm.laps ? c.tm.finish + c.tm.pen - (win.tm.finish + win.tm.pen) : 0, lapsDown: win ? win.tm.laps - c.tm.laps : 0,
-        best: c.tm.best, pits: c.tm.pits, pen: c.tm.pen, note: c.tm.note, points: c.tm.finish && !c.retired ? (pts[i] ?? 0) : 0 })) };
+        best: c.tm.best, pits: c.tm.pits, pen: c.tm.pen, note: c.tm.note, out: c.tm.out, points: c.tm.finish && !c.retired ? (pts[i] ?? 0) : 0 })) };
   }
 }
 const CTL = {};
+export const FAILURES = ["engine", "gearbox", "hydraulics", "power unit", "brakes", "suspension"];

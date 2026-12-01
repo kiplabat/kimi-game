@@ -14,12 +14,12 @@ const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
 // which cameras suit which story, and how often (weights)
 const CAMS = {
-  battle: [["tv", 5], ["tcam", 1.8], ["chase", 1.2], ["heli", 1.3], ["far", 0.8], ["wing", 0.5]],
-  group: [["tv", 4], ["heli", 2.6], ["far", 1], ["tcam", 1]],
+  battle: [["tv", 5], ["kerb", 0.9], ["tcam", 1.8], ["chase", 1.2], ["heli", 1.3], ["far", 0.8], ["wing", 0.5]],
+  group: [["tv", 4], ["kerb", 0.8], ["heli", 2.6], ["far", 1], ["tcam", 1]],
   pass: [["tv", 4], ["heli", 1.2], ["far", 1]],
   pit: [["orbit", 3], ["tv", 2], ["far", 1]],
-  solo: [["tv", 4], ["tcam", 1.6], ["orbit", 1.1], ["heli", 1.2], ["cockpit", 0.8], ["nose", 0.6], ["chase", 0.8]],
-  lap: [["tcam", 3], ["tv", 3], ["cockpit", 1.2], ["nose", 1], ["chase", 1]],
+  solo: [["tv", 4], ["kerb", 1.3], ["tcam", 1.6], ["orbit", 1.1], ["heli", 1.2], ["cockpit", 0.8], ["nose", 0.6], ["chase", 0.8]],
+  lap: [["tcam", 3], ["tv", 3], ["kerb", 1.2], ["cockpit", 1.2], ["nose", 1], ["chase", 1]],
   incident: [["tv", 4], ["heli", 2], ["orbit", 1]],
   wide: [["heli", 3], ["tv", 3]],
 };
@@ -72,8 +72,15 @@ export class Director {
           if (e.phase === "in") this.push({ type: "pit", car: c, prio: (c.pos ?? 22) <= 3 ? 72 : (c.pos ?? 22) <= 8 ? 46 : 22, len: clamp((e.time ?? 2.5) + 2.6, 4, 8), title: "PIT STOP", sub: `${name(c)} · P${c.pos ?? "-"}`, view: "orbit", keep: 3 });
           else if (this.shot?.type === "pit" && this.shot.car === c) { this.shot.sub = `${name(c)} · ${e.time.toFixed(1)} s${e.tyre ? ` · ${e.tyre} tyres` : ""}`; this.shot.until = Math.max(this.shot.until, this.t + 2.2); }
           break;
-        case "retire": if (c) this.push({ type: "retire", car: c, prio: 90, len: 5, title: "OUT OF THE RACE", sub: `${name(c)} · ${e.why === "mechanical" ? "mechanical failure" : e.why === "damage" ? "too much damage" : "stopped"}`, keep: 5 }); break;
+        case "retire": if (c) this.push({ type: "retire", car: c, prio: 90, len: 5, title: "OUT OF THE RACE", sub: `${name(c)} · ${e.why === "mechanical" ? (e.kind ?? "mechanical") + " failure" : e.why === "damage" ? "accident damage" : "stopped"}`, keep: 5 }); break;
         case "yellow": if (c) this.push({ type: "incident", car: c, prio: 82, len: 5, title: "YELLOW FLAG", sub: `Sector ${e.sector} · ${name(c)}`, keep: 5 }); break;
+        case "crash": if (c) this.push({ type: "incident", car: c, prio: e.heavy ? 96 : (c.pos ?? 22) <= 10 ? 80 : 60, len: e.heavy ? 7 : 5, title: e.heavy ? "ACCIDENT" : "INTO THE BARRIER", sub: name(c), keep: e.heavy ? 6 : 3 }); break;
+        case "contact": if (c && e.hard) this.push({ type: "incident", car: e.other ?? c, also: c, prio: 84, len: 5, title: "CONTACT", sub: `${name(c)} · ${name(e.other ?? c)}`, keep: 3 }); break;
+        case "puncture": if (c) this.push({ type: "incident", car: c, prio: 78, len: 5, title: "PUNCTURE", sub: name(c), keep: 6 }); break;
+        case "wing": if (c && (c.pos ?? 22) <= 12) this.push({ type: "solo", car: c, prio: 52, len: 4, title: "FRONT WING DAMAGE", sub: name(c), keep: 5 }); break;
+        case "recovery": if (c) this.push({ type: "incident", car: c, prio: 62, len: 6, title: "RECOVERY", sub: `The marshals at ${name(c)}'s car`, view: "orbit", keep: 9 }); break;
+        case "serving": if (c) this.push({ type: "pit", car: c, prio: 60, len: 6, title: `SERVING ${e.sec} s`, sub: `${name(c)} · penalty`, view: "orbit", keep: 3 }); break;
+        case "sector": if (c && e.best && !S.isRace && S.inPart.filter((x) => x.tm.best).length > 2 && this.shot?.car !== c) this.push({ type: "lap", car: c, prio: 44, len: 5, title: `PURPLE SECTOR ${e.k + 1}`, sub: name(c), keep: 3 }); break;
         case "penalty": if (c) this.push({ type: "solo", car: c, prio: 58, len: 4, title: `${e.sec} SECOND PENALTY`, sub: `${name(c)} · ${e.why}`, keep: 6 }); break;
         case "lap":
           if (!c || e.cut) break;

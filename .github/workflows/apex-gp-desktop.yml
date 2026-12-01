@@ -33,6 +33,10 @@ jobs:
           npm run build
           npm test
 
+      - name: Fetch the voices (the speech model, 77 MB, is not kept in the repository)
+        shell: bash
+        run: node tools/voice/fetch.mjs
+
       - name: Package the desktop app
         working-directory: games/apex-gp/desktop
         run: |

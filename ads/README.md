@@ -96,11 +96,11 @@ What this cannot do: age, sex, income or interests. The games do not know them a
 ```json
 { "id": "northbank-team", "advertiser": "Northbank", "share": 100,
   "placements": ["team", "podium"], "shares": { "podium": 25 },
-  "team": { "name": "Northbank Racing", "short": "Northbank", "livery": ["#0b3d91", "#ffffff", "#f2b705"] },
+  "team": { "name": "Northbank Racing", "short": "Northbank", "livery": ["#0b3d91", "#ffffff", "#f2b705"], "logo": "northbank/logo.png" },
   "creatives": [ { "brand": "Northbank", "bg": "#0b3d91", "fg": "#ffffff" } ] }
 ```
 
-One of the eleven teams races as "Northbank Racing" in those three colours (body, second colour, wings): on both cars, over its garage, in the timing tower, the results and the championship. Its cars carry the advertiser on the wing, the sidepods, the nose and the helmets. The team keeps its drivers, its pace and its points; only the name and the paint change, and they change back when the campaign ends. `"team": { "id": "kestrel", … }` asks for a particular team (`meridian`, `halcyon`, `northwind`, `kestrel`, `solstice`, `tidewater`, `volta`, `aurora`, `ironbark`, `cinder`, `zenith`); without it the game gives the next free one, from the end of that list.
+One of the eleven teams races as "Northbank Racing" in those three colours (body, second colour, wings): on both cars, over its garage, in the timing tower, the results and the championship. `logo` (a square picture beside the manifest, optional) is the team's logo on its cars and beside its name in every table; without it the campaign's `mark` is used, and without that an emblem is drawn from the team's colours and initial. Its cars carry the advertiser on the wing, the sidepods, the nose and the helmets. The team keeps its drivers, its pace and its points; only the name and the paint change, and they change back when the campaign ends. `"team": { "id": "kestrel", … }` asks for a particular team (`meridian`, `halcyon`, `northwind`, `kestrel`, `solstice`, `tidewater`, `volta`, `aurora`, `ironbark`, `cinder`, `zenith`); without it the game gives the next free one, from the end of that list.
 
 ## Check before publishing
 

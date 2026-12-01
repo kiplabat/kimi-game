@@ -69,10 +69,20 @@ export class FX {
     }
   }
   /** What the cars throw up: smoke when sliding or locked, spray in the wet, dust and stones off the track. */
-  cars(cars, wet, dt, cam) {
+  cars(cars, wet, dt, cam, clock) {
+    this.clockS = clock ?? this.clockS;
     for (const c of cars) {
       if (c.parked || c.cleared) continue;
       const v = Math.abs(c.speed);
+      // what a broken car gives off, moving or not: smoke from an engine that has let go (thick at first, then a wisp),
+      // carbon and dust where it met the wall, sparks from a rim with no tyre on it or a wing dragging on the road
+      if (c.blown !== undefined && c.blown !== null && c.retired) {
+        const R = Math.random, age = (this.clockS ?? 0) - c.blown, thick = age < 6 ? 1 : age < 16 ? 0.4 : 0.12, ch0 = Math.cos(c.h), sh0 = Math.sin(c.h);
+        if (R() < thick) this.emit(c.x - ch0 * 1.9 + (R() - 0.5) * 0.5, c.y + 0.7, c.z - sh0 * 1.9 + (R() - 0.5) * 0.5, { v: [c.vx * 0.3 + (R() - 0.5) * 1.2, 1.6 + R() * 1.6, c.vz * 0.3 + (R() - 0.5) * 1.2], life: 2.4 + R() * 1.6, size: 1.1, grow: 3.2, color: age < 2.5 ? [0.95, 0.95, 1] : [0.42, 0.44, 0.5], alpha: age < 6 ? 0.5 : 0.3, drag: 0.5 });
+        if (age < 1.2 && R() < 0.5) this.emit(c.x - ch0 * 2.2, c.y + 0.35, c.z - sh0 * 2.2, { v: [c.vx * 0.5 + (R() - 0.5) * 4, 1 + R() * 2, c.vz * 0.5 + (R() - 0.5) * 4], life: 0.5, size: 0.3, color: [3.5, 1.6, 0.3], alpha: 1, gravity: 8 });
+      }
+      if (c.hitWall > 11) { const R = Math.random; for (let k = 0; k < 16; k++) this.emit(c.x + (R() - 0.5) * 2, c.y + 0.4 + R() * 0.5, c.z + (R() - 0.5) * 2, { v: [c.vx * 0.45 + (R() - 0.5) * 12, 2.5 + R() * 6, c.vz * 0.45 + (R() - 0.5) * 12], life: 1.1 + R() * 0.9, size: 0.2 + R() * 0.22, color: k % 3 ? [0.05, 0.05, 0.06] : (c.team?.livery ? hexRgb(c.team.livery[0]) : [0.4, 0.4, 0.4]), alpha: 1, gravity: 13, drag: 0.6 }); for (let k = 0; k < 5; k++) this.emit(c.x + (R() - 0.5) * 2.5, c.y + 0.5, c.z + (R() - 0.5) * 2.5, { v: [(R() - 0.5) * 3, 1 + R(), (R() - 0.5) * 3], life: 1.6, size: 1.6, grow: 4, color: [0.7, 0.7, 0.72], alpha: 0.35 }); }
+      if (v > 12 && (c.flat || c.wing > 0.55) && c.surf <= 1 && Math.random() < 0.7) { const R = Math.random, ch0 = Math.cos(c.h), sh0 = Math.sin(c.h), f = c.flat ? (c.flat <= 2 ? 1.6 : -1.7) : 2.3, sd = c.flat ? (c.flat % 2 ? -0.8 : 0.8) : 0; this.emit(c.x + ch0 * f - sh0 * sd, c.y + 0.06, c.z + sh0 * f + ch0 * sd, { v: [c.vx * 0.55 + (R() - 0.5) * 3, 0.8 + R() * 2.2, c.vz * 0.55 + (R() - 0.5) * 3], life: 0.4, size: 0.15, color: [3, 2, 0.6], alpha: 1, gravity: 9 }); }
       if (v < 6) continue;
       const dx = c.x - cam.position.x, dz = c.z - cam.position.z;
       if (dx * dx + dz * dz > 400 * 400) continue;
@@ -96,3 +106,4 @@ export class FX {
   }
   clear() { this.n = 0; this.geo.setDrawRange(0, 0); }
 }
+const hexRgb = (h) => { const n = parseInt(h.slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
