@@ -5,7 +5,8 @@
 //
 // Every line here is written for this game. Phrases that belong to real commentators are not used.
 import { TYRES } from "../sim/car.js";
-import { where, cornerNear, firstCorner } from "../sim/corners.js";
+import { where, cornerNear, firstCorner, cornersOf } from "../sim/corners.js";
+import { PLACES } from "../data/places.js";
 
 const fmt = (t) => (!t ? "no time" : `${Math.floor(t / 60)}:${(t % 60).toFixed(3).padStart(6, "0")}`);
 const ORD = ["", "1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th", "11th", "12th", "13th", "14th", "15th", "16th", "17th", "18th", "19th", "20th", "21st", "22nd"];
@@ -41,7 +42,8 @@ export class Commentary {
 
   /** A session begins (or is gone on with). ctx: { place, session, laps, round, rounds, mem: { … } } */
   begin(S, ctx = {}) {
-    Object.assign(this, { S, ctx, quiet: 0, seen: new Map(), pairT: new Map(), duel: new Map(), duelT: 0, scan: 0, topic: 0, started: S.isRace ? S.state !== "grid" : true, firstCalled: S.t > 6, lapCalled: 0, purple: [0, 0, 0], history: [], prevOrder: null, lastLap: false, limpT: -99, clockSaid: -1, modes: new Map(), outT: -99 });
+    Object.assign(this, { S, ctx, quiet: 0, seen: new Map(), pairT: new Map(), duel: new Map(), duelT: 0, scan: 0, topic: 0, started: S.isRace ? S.state !== "grid" : true, firstCalled: S.t > 6, lapCalled: 0, purple: [0, 0, 0], history: [], prevOrder: null, lastLap: false, limpT: -99, clockSaid: -1, modes: new Map(), outT: -99,
+      gaps: new Map(), gapT: 0, offT: new Map(), lapped: new Set(), worn: new Set(), vmax: new Map(), placeSaid: 0, watchT: 0 });
     if (S.t > 1 || (S.isRace && S.state !== "grid")) return; // gone on with: no welcome twice
     const m = ctx.mem ?? {}, K = S.K, place = ctx.place ?? S.T.c.name;
     if (S.isRace) {
@@ -69,7 +71,7 @@ export class Commentary {
     const S = this.S; if (!S || !e) return;
     const c = e.car, n = c ? this.nm(c) : "", top = c ? (c.pos ?? 99) <= 10 || c === focus || c.player : false;
     switch (e.type) {
-      case "light": if (e.n === 1) this.lead(this.one("lights", ["The red lights are coming on.", "Here come the lights.", "Engines up, eyes on the lights."]), 6, { ttl: 3 }); break;
+      case "light": if (e.n === 1) this.lead(this.one("lights", ["The red lights are coming on.", "Here come the lights.", "Engines up, eyes on the lights.", "Five red lights, one at a time.", "Twenty-two drivers watch the gantry."]), 6, { ttl: 3 }); break;
       case "go": this.started = true; this.lead(this.one("go", [`Lights out! We are racing at ${this.ctx.place ?? S.T.c.name}!`, `The lights go out, and ${S.laps} laps begin!`, "And they are away! All of them off the line cleanly.", "Out go the lights, and the field charges for the first corner!"]), 9, { cut: true, ttl: 4 }); break;
       case "crash": {
         if (e.heavy) { this.lead(this.one("heavy", [`Big accident! ${n} has hit the barrier hard ${this.at(c)}, and that car is going nowhere.`, `${n} is in the wall ${this.at(c)}! A heavy one, and the ${c.team.short} is wrecked.`, `Oh, that is a big hit for ${n} ${this.at(c)}! His race ends in the barrier.`]), 9, { cut: true }); this.expert(this.one("heavy2", ["The good news: he is out of the car and walking away.", "He is climbing out unaided, and that is all that matters.", "The car did its job there. He is out and he is fine."]), 6, { ttl: 12 }); }
@@ -93,8 +95,11 @@ export class Commentary {
       case "penalty": this.lead(this.one("pen", [`A ${e.sec} second penalty for ${n}, for ${e.why}.`, `The stewards have decided: ${e.sec} seconds for ${n} for ${e.why}.`, `${n} is given ${e.sec} seconds for ${e.why}.`]), 6, { must: true, ttl: 10 }); this.expert(S.isRace ? this.one("pen2", ["He can serve that at his next stop, or have it added at the end.", `That could cost ${n} a place or two when it is all added up.`]) : "Hard to argue with that.", 2); break;
       case "serving": this.lead(this.one("serve", [`${n} is in the pits and serving his ${e.sec} second penalty. The crew may not touch the car until it is done.`, `${n} sits in his pit box for ${e.sec} seconds before the stop can begin: that is the penalty being served.`]), 5); break;
       case "pitstop":
-        if (e.phase === "in" && (top || this.idle())) this.lead(this.one("pitin", [`${n} comes in from ${ORD[c.pos] ?? "the back"}.`, `Into the pits goes ${n}.`, `${c.team.short} call ${n} in.`]), top ? 4 : 2);
-        else if (e.phase === "out" && (top || this.idle())) { const slow = e.time > 5; this.lead(`${slow ? "A slow one: " : ""}${e.time.toFixed(1)} seconds for ${n}, and he leaves on the ${TYRES[e.tyre]?.name.toLowerCase() ?? ""} tyre.`, top ? 4 : 2); if (slow && top) this.expert("That has cost him track position, no question.", 2); }
+        if (e.phase === "in" && (top || this.idle())) this.lead(this.one("pitin", [`${n} comes in from ${ORD[c.pos] ?? "the back"}.`, `Into the pits goes ${n}.`, `${c.team.short} call ${n} in.`, `${n} peels off into the pit lane.`, `Here comes ${n} for his stop.`, `${n} is in. The crew is out and waiting.`]), top ? 4 : 2);
+        else if (e.phase === "out" && (top || this.idle())) { const slow = e.time > 5, quick = e.time < 2.4, tyre = TYRES[e.tyre]?.name.toLowerCase() ?? "", pos = S.order.indexOf(c) + 1, ahead = pos > 1 ? S.order[pos - 2] : null;
+          this.lead(this.one("pitout", [`${slow ? "A slow one: " : quick ? "A quick one: " : ""}${e.time.toFixed(1)} seconds for ${n}, and he leaves on the ${tyre} tyre.`, `${n} is away again after ${e.time.toFixed(1)} seconds${slow ? ", and that was slow" : quick ? ", and that was sharp" : ""}. He is on the ${tyre} tyre for this stint.`, `${e.time.toFixed(1)} seconds stationary for ${n}. He has the ${tyre} tyre on now.`]), top ? 4 : 2);
+          if (slow && top) this.expert(this.one("pitslow", ["That has cost him track position, no question.", "A wheel was slow to go on there, and it shows on the clock.", `${c.team.short} will not enjoy watching that one back.`]), 2);
+          else if (top && pos > 0) this.expert(this.one("rejoin", [`He rejoins in ${ORD[pos]}${ahead && !ahead.inPit ? `, behind ${this.nm(ahead)}` : ""}.`, `That puts him back out in ${ORD[pos]}.`, quick ? "The crew gave him everything there. Now it is up to him." : `Out he comes in ${ORD[pos]}, on tyres that need a lap to wake up.`]), 2); }
         break;
       case "rain": this.lead(e.start ? this.one("rain", ["Rain is starting to fall. Now the pit walls have a decision to make.", "Spots of rain on the cameras! This could turn the session on its head."]) : "The rain has stopped, and a dry line will start to appear.", 6); break;
       case "lap": this.lapDone(e, focus); break;
@@ -180,7 +185,7 @@ export class Commentary {
   tick(dt, focus) {
     const S = this.S; this.clock += dt; if (!S || S.state === "done") return;
     this.quiet += dt;
-    if (!S.isRace) { this.timed(focus); if (this.quiet > 14 && this.idle()) this.fill(focus); return; }
+    if (!S.isRace) { this.timed(focus); if (this.quiet > 10 && this.idle()) this.fill(focus); return; }
     if (S.state !== "green") return;
     if (!this.firstCalled && S.t > 3.8) { this.firstCalled = true; const o = S.order, fc = firstCorner(S.T); this.lead(`${this.nm(o[0])} leads into ${fc ? fc.say : "the first corner"}${o[1] ? `, ${this.nm(o[1])} behind him` : ""}.`, 8, { ttl: 6 }); this.prevOrder = null; }
     if ((this.scan -= dt) > 0) return;
@@ -200,8 +205,8 @@ export class Commentary {
       if (limp) { if (pos <= 10 && this.clock - this.limpT > 20) { this.limpT = this.clock; this.lead(`${A} goes by the wounded car of ${B} for ${ORD[pos]}.`, Math.min(5, p - 1)); } }
       else if (pos === 1) this.lead(this.one("newlead", [`We have a new leader! ${A} takes it from ${B} ${w}!`, `${A} is through! He passes ${B} for the lead ${w}!`, `The lead changes ${w}: ${A} is in front!`]), p, { cut: true });
       else if (again) this.lead(this.one("back", [`And ${A} takes the place straight back from ${B}!`, `${A} fights back and is ${ORD[pos]} again!`]), p);
-      else this.lead(this.one("pass", [`${A} goes through on ${B} ${w} for ${ORD[pos]}!`, `${A} makes the move ${w} and takes ${ORD[pos]} from ${B}.`, `Round the outside ${w}! ${A} is up to ${ORD[pos]}.`, `${A} dives inside ${B} ${w}, and that is ${ORD[pos]}.`, `${B} could not hold him off: ${A} is ${ORD[pos]} now.`]), p);
-      if (pos <= 10 && !limp) { const dw = b.wear - a.wear; this.expert(dw > 0.2 ? `${A} has much the fresher tyres, and it shows.` : this.one("pass2", ["He had been lining that one up for a while.", "Brave on the brakes, and fair.", `${B} left the door open just enough.`, "That is how you use the battery: all of it down one straight.", `Now can ${A} pull away, or does ${B} come straight back at him?`]), 2); }
+      else this.lead(this.one("pass", [`${A} goes through on ${B} ${w} for ${ORD[pos]}!`, `${A} makes the move ${w} and takes ${ORD[pos]} from ${B}.`, `Round the outside ${w}! ${A} is up to ${ORD[pos]}.`, `${A} dives inside ${B} ${w}, and that is ${ORD[pos]}.`, `${B} could not hold him off: ${A} is ${ORD[pos]} now.`, `${A} is through ${w}, and ${ORD[pos]} place changes hands.`, `Side by side ${w}, and it is ${A} who comes out ahead of ${B}.`, `${A} has the run on ${B}, pulls out, and takes ${ORD[pos]}.`]), p);
+      if (pos <= 10 && !limp) { const dw = b.wear - a.wear; this.expert(dw > 0.2 ? `${A} has much the fresher tyres, and it shows.` : this.one("pass2", ["He had been lining that one up for a while.", "Brave on the brakes, and fair.", `${B} left the door open just enough.`, "That is how you use the battery: all of it down one straight.", `Now can ${A} pull away, or does ${B} come straight back at him?`, "Clean, decisive, and done before the corner.", `${B} saw him coming and could do nothing about it.`, "He got the exit of the corner before just right, and the rest followed."]), 2); }
     }
     this.prevOrder = new Map(o.map((c, i) => [c, run(c) ? i : undefined]));
     // duels: nose to tail for a while
@@ -211,12 +216,53 @@ export class Commentary {
       const d = this.duel.get(key) ?? { t: 0, said: -99 }; d.t = close ? d.t + 0.4 : 0; this.duel.set(key, d);
       if (d.t > 5 && S.t - d.said > 40 && (i < 3 || this.idle())) {
         d.said = S.t; this.duelT = S.t; const A = this.nm(a), B = this.nm(b), g = Math.max(0.1, S.gapTo(b, a));
-        this.lead(this.one("duel", [`${B} is right on the gearbox of ${A}: ${gapSay(g)} between them for ${ORD[i + 1]}.`, `This is a fight for ${ORD[i + 1]}: ${A} from ${B}, nose to tail.`, `${A} cannot shake ${B} off. The gap is ${gapSay(g)}.`, `${B} is looking for a way past ${A} ${this.at(a)}.`]), i < 3 ? 5 : 3);
+        this.lead(this.one("duel", [`${B} is right on the gearbox of ${A}: ${gapSay(g)} between them for ${ORD[i + 1]}.`, `This is a fight for ${ORD[i + 1]}: ${A} from ${B}, nose to tail.`, `${A} cannot shake ${B} off. The gap is ${gapSay(g)}.`, `${B} is looking for a way past ${A} ${this.at(a)}.`, `${B} fills the mirrors of ${A}, with ${ORD[i + 1]} place at stake.`, `Still ${A}, still ${B} right behind: ${gapSay(g)} in it.`]), i < 3 ? 5 : 3);
         this.expert(this.one("duel2", [b.overtake > 0 ? `${B} has overtake mode for the next straight. Watch this.` : `${B} needs to be within a second at the line to get the extra power.`, a.wear - b.wear > 0.15 ? `${A}'s tyres are older, and he is having to defend everywhere.` : "There is nothing between these two cars on pace.", `${A} is placing the car perfectly: nothing given away on the inside.`]), 2);
         break;
       }
     }
-    if (this.quiet > 11 && this.idle()) this.fill(focus);
+    this.watch(focus, run);
+    if (this.quiet > 8 && this.idle()) this.fill(focus);
+  }
+  /** What a commentator notices between the big moments: a car off the road, a gap that is closing, the leader among the backmarkers, tyres that are finished. */
+  watch(focus, run) {
+    const S = this.S, o = S.order;
+    for (const c of S.cars) { const v = Math.abs(c.speed); if (!c.inPit && v > (this.vmax.get(c) ?? 0)) this.vmax.set(c, v); }
+    if (S.t < 20) return;
+    // off the road
+    for (let i = 0; i < Math.min(o.length, 12); i++) {
+      const c = o[i]; if (!run(c) || !(c.surf >= 2 && c.surf <= 4) || Math.abs(c.speed) < 30 || this.recent("crash", c, 10) || this.clock - (this.offT.get(c) ?? -99) < 35) continue;
+      this.offT.set(c, this.clock); const n = this.nm(c), w = this.at(c), p = i < 3 ? 5 : c === focus ? 4 : 3;
+      if (this.lead(c.surf === 3 ? this.one("gravel", [`${n} is through the gravel ${w}!`, `${n} runs out of road ${w} and takes to the gravel.`]) : c.surf === 2 ? this.one("grass", [`${n} has a wheel on the grass ${w}.`, `${n} is off the road ${w}, and across the grass.`]) : this.one("wide", [`${n} runs wide ${w}.`, `${n} misses the apex ${w} and uses all of the run-off.`, `${n} locks a wheel ${w}, and he goes deep.`]), p))
+        this.expert(this.one("wide2", ["That is time he will not get back.", "Dirty tyres now for the next few corners.", "He got away with that one.", "The stewards keep a count of those."]), 2);
+      break;
+    }
+    if (S.t - this.gapT < 9) return;
+    this.gapT = S.t;
+    // gaps that are closing, and a leader who is getting away
+    for (let i = 0; i < Math.min(o.length - 1, 8); i++) {
+      const a = o[i], b = o[i + 1]; if (!run(a) || !run(b)) continue;
+      const g = S.gapTo(b, a); if (!(g > 0)) continue;
+      const key = a.driver.id + "<" + b.driver.id, h = this.gaps.get(key) ?? []; h.push([S.t, g]); while (h.length && S.t - h[0][0] > 80) h.shift(); this.gaps.set(key, h);
+      if (S.t - h[0][0] < 40 || this.recent("trend" + key, null, 100)) continue;
+      const was = h[0][1], A = this.nm(a), B = this.nm(b);
+      if (was - g > 0.8 && g > 0.9 && g < 4.5) { this.mark("trend" + key); if (this.lead(this.one("closing", [`${B} is catching ${A}: the gap was ${gapSay(was)}, and now it is ${gapSay(g)}.`, `Watch ${B}. He has taken ${gapSay(was - g)} out of ${A} in the last lap or so.`, `The gap from ${A} to ${B} is coming down: ${gapSay(g)} now, for ${ORD[i + 1]}.`]), i < 3 ? 4 : 2)) this.expert(b.wear < a.wear - 0.12 ? `${B} is on the newer tyres, and that is where the time is coming from.` : this.one("closing2", [`${A} will have been told on the radio by now.`, "At this rate he is with him in three or four laps.", `Has ${A} got anything in hand, or is that all there is?`]), 2); break; }
+      if (i === 0 && g - was > 1.5 && g > 2.5) { this.mark("trend" + key); this.lead(this.one("away", [`${A} is getting away at the front: ${gapSay(g)} now over ${B}.`, `The lead is growing. ${A} has ${gapSay(g)} in hand.`, `${A} keeps pulling out time: ${gapSay(g)} to ${B} behind.`]), 2); break; }
+    }
+    // the leader comes up to lap somebody
+    const L = o[0];
+    if (L && run(L)) for (const c of S.cars) {
+      if (c === L || !run(c) || this.lapped.has(c)) continue;
+      const d = (L.dist ?? 0) - (c.dist ?? 0);
+      if (d > S.T.L - 80 && d < S.T.L) { this.lapped.add(c); this.lead(this.one("lap", [`The leader comes up to lap ${this.nm(c)}.`, `${this.nm(L)} has ${this.nm(c)} ahead of him on the road: a lap down, and blue flags.`, `Blue flags for ${this.nm(c)}: ${this.nm(L)} is coming through.`]), 2); break; }
+    }
+    // tyres at the end of their life
+    for (let i = 0; i < Math.min(o.length, 8); i++) {
+      const c = o[i], key = c.driver.id + ":" + (c.tm.pits ?? 0);
+      if (!run(c) || !(c.wear > 0.72) || this.worn.has(key)) continue;
+      this.worn.add(key); if (this.lead(this.one("worn", [`${this.nm(c)}'s ${TYRES[c.tyre].name.toLowerCase()} tyres are finished. He is sliding everywhere.`, `There is nothing left in the tyres on ${this.nm(c)}'s car.`, `${this.nm(c)} is hanging on with tyres that are well past their best.`]), i < 3 ? 4 : 2)) this.expert(S.mandatory && !c.tm.pits ? "He has to stop anyway. Staying out now only costs him time." : this.one("worn2", ["Every lap on those costs him a little more.", "The question is whether he can make them last to the flag."]), 2);
+      break;
+    }
   }
   /** Practice and qualifying: who is going out, who starts a flying lap. */
   timed(focus) {
@@ -229,16 +275,26 @@ export class Commentary {
       else if (now === "push" && was === "out" && (big || this.idle())) { this.outT = this.clock; this.lead(this.one("fly", [`${this.nm(c)} starts his flying lap.`, `${this.nm(c)} is on a lap now.`, `Here goes ${this.nm(c)}.`]), big ? 3 : 2); }
     }
   }
+  /** A line about the circuit itself (data/places.js), or about its lap, each once in a session. Returns whether one was said. */
+  place() {
+    const S = this.S, lines = PLACES[S.T.id ?? S.T.c?.id] ?? [], k = this.placeSaid++;
+    if (k < lines.length) { this.expert(lines[k], 1, { alone: true, ttl: 9 }); return true; }
+    if (k === lines.length) { const cs = cornersOf(S.T); this.expert(`One lap here is ${(S.T.L / 1000).toFixed(1)} kilometres${cs.length ? `, with ${cs.length} corners` : ""}.`, 1, { alone: true }); return true; }
+    return false;
+  }
   /** Nothing is happening: say where things stand, in turn. */
   fill(focus) {
     const S = this.S, o = S.order ?? []; if (o.length < 3) return;
-    this.quiet = 0; this.took = true; const k = this.topic++ % 6, a = o[0], b = o[1], c = o[2];
+    this.quiet = 0; this.took = true; const k = this.topic++ % 12, a = o[0], b = o[1], c = o[2];
     if (!S.isRace) {
       const set = o.filter((x) => x.tm.best), left = Math.max(0, S.partEnd - S.t);
       if (k % 2 === 0 && set.length > 2) this.lead(`As it stands: ${this.nm(set[0])} fastest on a ${fmt(set[0].tm.best)}, then ${this.nm(set[1])} and ${this.nm(set[2])}.`, 1);
       else if (S.K.parts && S.part < S.K.parts.length - 1 && set.length > S.K.cut[S.part]) this.expert(`On the bubble is ${this.nm(set[S.K.cut[S.part] - 1])} in ${ORD[S.K.cut[S.part]]}. ${this.nm(set[S.K.cut[S.part]])} is the first man out as it stands.`, 1);
       else if (left > 30 && Math.ceil(left / 60) !== this.clockSaid) { this.clockSaid = Math.ceil(left / 60); this.expert(`${Math.ceil(left / 60)} minute${left > 60 ? "s" : ""} left on the clock.`, 1); }
-      else { const out = S.inPart.filter((x) => !x.parked && !x.inPit).length; this.expert(out ? this.one("qfill", [`${out === 1 ? "One car is" : out + " cars are"} out on the circuit at the moment.`, "The track gets quicker with every car that goes round: nobody wants to go too early.", "It is all about one clean lap, and finding a gap in the traffic to do it in."]) : this.one("qwait", ["Everyone is in the garage for now, waiting for the right moment.", "A quiet pit lane. They are saving the tyres for one run when the track is at its best."]), 1); }
+      else if (k % 4 === 1 && set.length > 3) this.lead(this.one("qgap", [`${this.nm(set[1])} is ${gapSay(set[1].tm.best - set[0].tm.best)} away from ${this.nm(set[0])}'s time, and ${this.nm(set[2])} ${gapSay(set[2].tm.best - set[0].tm.best)}.`, `The top ${Math.min(10, set.length)} are covered by ${gapSay(set[Math.min(10, set.length) - 1].tm.best - set[0].tm.best)}.`]), 1);
+      else if (k % 4 === 3 && this.place()) { /* (a line about the circuit) */ }
+      else if (k % 6 === 5 && S.inPart.some((x) => !x.tm.best)) { const none = S.inPart.filter((x) => !x.tm.best); this.expert(none.length > 4 ? `${none.length} drivers have yet to set a time.` : `Still without a time: ${list(none.map((x) => this.nm(x)))}.`, 1); }
+      else { const out = S.inPart.filter((x) => !x.parked && !x.inPit).length; this.expert(out ? this.one("qfill", [`${out === 1 ? "One car is" : out + " cars are"} out on the circuit at the moment.`, "The track gets quicker with every car that goes round: nobody wants to go too early.", "It is all about one clean lap, and finding a gap in the traffic to do it in.", "The tyres give their best for one lap, perhaps two. After that the time has gone.", "Getting the tyres warm enough for the first corner, without using them up: that is the out lap."]) : this.one("qwait", ["Everyone is in the garage for now, waiting for the right moment.", "A quiet pit lane. They are saving the tyres for one run when the track is at its best."]), 1); }
       return;
     }
     const g1 = b ? S.gapTo(b, a) : 0;
@@ -247,6 +303,12 @@ export class Commentary {
     else if (k === 2) { const m = this.ctx.mem ?? {}, lead = m.leader && S.cars.find((x) => x.driver.id === m.leader.id); if (lead && m.played > 0) this.expert(lead.retired ? `The championship leader ${this.nm(lead)} is out, and that opens the door for everyone else.` : `The championship leader ${this.nm(lead)} is running ${ORD[lead.pos]} at the moment.`, 1); else this.expert(`${S.laps - (a.tm.laps ?? 0)} laps to go for the leader.`, 1); }
     else if (k === 3) { const up = S.cars.filter((x) => !x.retired && !x.inPit).map((x) => [x.tm.grid - x.pos, x]).sort((p, q) => q[0] - p[0])[0]; if (up && up[0] >= 3) this.expert(`Drive of the day so far: ${this.nm(up[1])}, up from ${ORD[up[1].tm.grid]} to ${ORD[up[1].pos]}.`, 1); else this.expert(`${this.nm(a)} started ${ORD[a.tm.grid]} and has it under control for now.`, 1); }
     else if (k === 4) { const stops = o.filter((x) => x.tm.pits === 0 && !x.retired).length; if (S.mandatory && stops) this.expert(stops === o.length ? "Nobody has stopped yet. The first one to blink sets the others off." : `${stops} of them still have to make their stop.`, 1); else if (S.wet > 0.15) this.expert("The track is still wet off line, and one mistake is all it takes.", 1); else this.lead(`${this.nm(c)} holds third, ${gapSay(Math.max(0.1, S.gapTo(c, b)))} behind ${this.nm(b)}.`, 1); }
+    else if (k === 6) { if (!this.place()) this.expert(`${S.laps - (a.tm.laps ?? 0)} laps to go for the leader.`, 1); }
+    else if (k === 7) { const tyre = (x) => TYRES[x.tyre].name.toLowerCase(), same = tyre(a) === tyre(b) && tyre(b) === tyre(c); this.expert(same ? `The first three are all on the ${tyre(a)} tyre.` : `On tyres: ${this.nm(a)} has the ${tyre(a)}, ${this.nm(b)} the ${tyre(b)}, and ${this.nm(c)} the ${tyre(c)}.`, 1); }
+    else if (k === 8) { const top = [...this.vmax].sort((p, q) => q[1] - p[1])[0]; if (top && top[1] > 60) this.expert(`Quickest in a straight line so far is ${this.nm(top[0])}, at ${Math.round(top[1] * 3.6)} kilometres an hour.`, 1); else this.lead(`${this.nm(a)} leads ${this.nm(b)}.`, 1); }
+    else if (k === 9 && focus && !focus.retired && focus.pos > 1) { const up = o[focus.pos - 2], dn = o[focus.pos], gu = up ? S.gapTo(focus, up) : 0, gd = dn ? S.gapTo(dn, focus) : 0; this.lead(`${this.nm(focus)}, ${ORD[focus.pos]}, has ${up && gu > 0 ? `${this.nm(up)} ${gapSay(gu)} up the road` : "a clear track ahead"}${dn && gd > 0 ? `, and ${this.nm(dn)} ${gapSay(gd)} behind` : ""}.`, 1); }
+    else if (k === 10) { const pts = o.slice(0, 10).filter((x) => !x.retired), both = pts.find((x) => pts.some((y) => y !== x && y.team === x.team)); if (both) { const mate = pts.find((y) => y !== both && y.team === both.team); this.expert(`Both ${both.team.short} cars are in the points as it stands: ${this.nm(both)} ${ORD[both.pos]} and ${this.nm(mate)} ${ORD[mate.pos]}.`, 1); } else this.expert(`Ten different teams could score today if it stays like this${pts[9] ? `, with ${this.nm(pts[9])} holding the last point` : ""}.`, 1); }
+    else if (k === 11) { let best = null; for (let i = 5; i < o.length - 1; i++) { const x = o[i], y = o[i + 1]; if (x.retired || y.retired || x.inPit || y.inPit) continue; const g = S.gapTo(y, x); if (g > 0 && (!best || g < best.g)) best = { g, x, y, i }; } if (best && best.g < 2.5) this.lead(`Further back, ${this.nm(best.y)} is ${gapSay(best.g)} behind ${this.nm(best.x)} in the fight for ${ORD[best.i + 1]}.`, 1); else this.expert(this.one("calm", ["It has settled down for the moment. These are the laps where races are won quietly.", "Everyone is looking after their tyres just now. It will not stay this calm."]), 1); }
     else { const out = S.cars.filter((x) => x.retired); this.expert(out.length ? `${out.length === 1 ? "One retirement" : WORD[out.length][0].toUpperCase() + WORD[out.length].slice(1) + " retirements"} so far: ${list(out.slice(0, 4).map((x) => this.nm(x)))}.` : "Every car is still running. That is not something we say very often.", 1); }
   }
 }

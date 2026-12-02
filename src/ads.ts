@@ -93,6 +93,7 @@ export const PLACEMENTS: Record<string, string> = {
   "car.sidepod": "Cars: on both sidepods",
   "car.nose": "Cars: the nose and the front wing",
   tyre: "The sidewalls of every tyre (one supplier at a time)",
+  wheel: "Cars: the wheel covers",
   helmet: "Drivers' helmets",
   vehicle: "Vans, buses and trucks in traffic",
   team: "A whole team: its name and its colours, on the cars, the garage and the timing screens",
@@ -382,7 +383,7 @@ function audience(): Audience {
   if (state.local) { a.country = state.where.country; a.regions = state.where.regions; a.language = state.where.language; a.hour = new Date().getHours(); }
   return a;
 }
-const ALIAS: Record<string, string> = { boards: "board", billboards: "billboard", cars: "car.wing", vans: "vehicle", podium: "podium", helmets: "helmet", tyres: "tyre" };
+const ALIAS: Record<string, string> = { boards: "board", billboards: "billboard", cars: "car.wing", vans: "vehicle", podium: "podium", helmets: "helmet", tyres: "tyre", wheels: "wheel" };
 
 // Pictures kept on the device (IndexedDB), so that the adverts last seen are still whole with no connection.
 const store = {

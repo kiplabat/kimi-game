@@ -4,3 +4,6 @@ retirement
 retirements
 soft
 tenths
+provisional
+rival
+sharp

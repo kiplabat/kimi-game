@@ -24,7 +24,8 @@ Every board, billboard, building, bridge, car, tyre, helmet and bus side in the 
 | `car.sidepod` | The name on both sidepods | 11 teams | |
 | `car.nose` | The name on the front wing | 11 teams | |
 | `helmet` | The name on both drivers' helmets | 11 teams | |
-| `tyre` | The name round the sidewall of every tyre on the grid | 1 supplier | |
+| `wheel` | The name round the covers of all four wheels of both cars of a team, in the advertiser's colours | 11 teams | The house brands are on them by default |
+| `tyre` | The name round the sidewall of every tyre on the grid | 1 supplier | With no supplier, a sidewall carries the name on its wheel's cover |
 | `vehicle` | The sides of the minibuses in traffic | | 6 |
 | `team` | **A whole team under the advertiser's name and colours** | 11 teams | |
 

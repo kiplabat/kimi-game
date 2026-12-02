@@ -228,7 +228,21 @@ function trim(pcm: Float32Array): Float32Array {
   while (a < b && Math.abs(pcm[a]) < lim) a++;
   while (b > a && Math.abs(pcm[b - 1]) < lim) b--;
   a = Math.max(0, a - 400); b = Math.min(pcm.length, b + 900);
-  return a === 0 && b === pcm.length ? pcm : pcm.slice(a, b);
+  return level(a === 0 && b === pcm.length ? pcm : pcm.slice(a, b));
+}
+/**
+ * Every sentence at the same loudness. The model's speakers differ a good deal (some come out at a third of the
+ * level of others), which made some voices faint beside a game's other sounds. The loud parts of the sentence (the
+ * speech, not the gaps in it) are brought to one level, and no sample is allowed past full scale.
+ */
+export function level(pcm: Float32Array, target = 0.16): Float32Array {
+  let sum = 0, n = 0, peak = 0;
+  for (let i = 0; i < pcm.length; i++) { const v = Math.abs(pcm[i]); if (v > peak) peak = v; if (v > 0.02) { sum += v * v; n++; } }
+  if (n < 200 || peak <= 0) return pcm;
+  const k = Math.min(target / Math.sqrt(sum / n), 0.97 / peak, 6);
+  if (Math.abs(k - 1) < 0.05) return pcm;
+  for (let i = 0; i < pcm.length; i++) pcm[i] *= k;
+  return pcm;
 }
 
 export const voice = new Voice();

@@ -5,17 +5,23 @@
 import { sound, stream, voice } from "kimi/game";
 
 export class Audio {
-  constructor() { this.ctx = null; this.volume = 0.8; this.voice = true; this.others = []; this.speaking = 0; }
+  constructor() { this.ctx = null; this.volume = 0.8; this.cars = 0.8; this.voices = 1; this.voice = true; this.others = []; this.speaking = 0; }
   start() {
     if (this.ctx) { if (this.ctx.state === "suspended") this.ctx.resume(); return; }
     const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
     const c = (this.ctx = new C());
-    this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4;
-    this.master = c.createGain(); this.master.gain.value = this.volume; this.master.connect(this.comp).connect(c.destination);
-    stream.tap(this.comp); // recordings and live streams carry the game's sound
-    // the voices (commentary, radio, the announcer) join the same mix, after the cars' own volume: while somebody
-    // speaks the cars are turned down a little (update), the voices are not
-    this.voiceOut = c.createGain(); this.voiceOut.gain.value = this.volume * 1.2; this.voiceOut.connect(this.comp); this.duck = 1;
+    // Two paths to the loudspeaker, each with its own level (Settings: Cars, Commentators) under the overall volume.
+    // The cars and the circuit go through a compressor of their own. The voices (commentary, radio, the announcer)
+    // go through another: they used to share the cars', and a loud engine pushed the speech down with it, which is
+    // why the commentators were faint. While somebody speaks the cars are turned down (mix), the voices are not.
+    // A limiter at the end keeps the sum from clipping, and it is what a recording or a live stream hears.
+    this.out = c.createDynamicsCompressor(); this.out.threshold.value = -3; this.out.knee.value = 3; this.out.ratio.value = 16; this.out.attack.value = 0.002; this.out.release.value = 0.12; this.out.connect(c.destination);
+    this.comp = c.createDynamicsCompressor(); this.comp.threshold.value = -14; this.comp.ratio.value = 4; this.comp.connect(this.out);
+    this.master = c.createGain(); this.master.gain.value = this.volume * this.cars; this.master.connect(this.comp);
+    stream.tap(this.out); // recordings and live streams carry the game's sound
+    this.voiceComp = c.createDynamicsCompressor(); this.voiceComp.threshold.value = -20; this.voiceComp.knee.value = 8; this.voiceComp.ratio.value = 3; this.voiceComp.attack.value = 0.004; this.voiceComp.release.value = 0.2;
+    this.voiceUp = c.createGain(); this.voiceUp.gain.value = 1.7; this.voiceComp.connect(this.voiceUp).connect(this.out); // (what the compressor took off the peaks is given back to the whole)
+    this.voiceOut = c.createGain(); this.voiceOut.gain.value = this.volume * this.voices * 1.5; this.voiceOut.connect(this.voiceComp); this.duck = 1;
     voice.connect(c, this.voiceOut);
     const n = c.sampleRate * 2;
     this.noise = c.createBuffer(1, n, c.sampleRate); const d = this.noise.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
@@ -28,14 +34,15 @@ export class Audio {
     this.wind = loop(this.noise, "bandpass", 700, 0.5); this.squeal = loop(this.noise, "bandpass", 1900, 6); this.rumble = loop(this.brown, "lowpass", 160); this.crowd = loop(this.brown, "bandpass", 900, 0.4); this.rainS = loop(this.noise, "highpass", 3500);
   }
   get ready() { return !!this.ctx && this.ctx.state === "running"; }
-  setVolume(v) { this.volume = v; if (this.master) this.master.gain.value = sound.muted ? 0 : v * (this.duck ?? 1); if (this.voiceOut) this.voiceOut.gain.value = sound.muted ? 0 : v * 1.2; }
+  /** v: the overall volume; cars: the cars and the circuit; voices: the commentators, the radio and the announcer (each 0..1). */
+  setVolume(v, cars = this.cars, voices = this.voices) { this.volume = v; this.cars = cars; this.voices = voices; if (this.master) this.master.gain.value = sound.muted ? 0 : v * cars * (this.duck ?? 1); if (this.voiceOut) this.voiceOut.gain.value = sound.muted ? 0 : v * voices * 1.5; }
   /** Called every frame, on the track or in a menu: the voices keep the game's volume, and the cars make room for them. */
   mix(silent = false) {
     if (!this.ready) return;
     const t = this.ctx.currentTime;
-    this.duck = voice.speaking && voice.ready && voice.enabled ? 0.5 : 1;
-    this.voiceOut.gain.setTargetAtTime(sound.muted ? 0 : this.volume * 1.2, t, 0.1);
-    this.master.gain.setTargetAtTime(sound.muted || silent ? 0 : this.volume * this.duck, t, this.duck < 1 ? 0.12 : 0.35);
+    this.duck = voice.speaking && voice.ready && voice.enabled && this.voices > 0 ? 0.42 : 1;
+    this.voiceOut.gain.setTargetAtTime(sound.muted ? 0 : this.volume * this.voices * 1.5, t, 0.1);
+    this.master.gain.setTargetAtTime(sound.muted || silent ? 0 : this.volume * this.cars * this.duck, t, this.duck < 1 ? 0.12 : 0.35);
   }
 
   engine(level) {

@@ -91,6 +91,18 @@ anti-lock brakes. Four levels of opponent.
 - **The podium:** the top three on the steps in their team's overalls, trophies, the spray, confetti,
   the winning team below, an original fanfare.
 
+## A steady picture, landmarks, new cars, more to hear (0.5.0)
+
+- **The picture no longer trembles.** The simulation moves in steps of 1/60 s and the screen draws when it can, so a car used to move one step in some frames and two in others, and every camera that does not ride on the car showed it as a tremor (most of all the view from above). The cars are now drawn between two steps (`view/between.js`, with the engine's new `g.alpha`), and no camera is tied to the screen's rate any more. Measured in a simulated race at 47 pictures a second: the background's jump from frame to frame went from 6.5 px to 0.6 px in the view from above, and from 17 px to 1.3 px behind the car.
+- **The view from above** is held by a point on the ground, a direction and a height that each move smoothly, and turns with the road, not with the car's own heading; it could swing through the point above the car in slow corners and spin the picture. In a town it looks nearly straight down from above the roofs. It cuts (instead of swooping) into and out of a tunnel.
+- **Trackside cameras** stay with a car for as long as they have it; the camera on a wire that fills in when none can see the car follows it smoothly (it used to jump along the track every 0.4 s); cameras on a stand or in the air no longer shake with the car.
+- **Landmarks**: about 150 across the 24 circuits, with 31 new kinds (`view/landmarks.js`): a chapel and a grand hotel in the harbour town, colonnaded palaces, a bell tower, a memorial of four columns, a playing field in the middle of a city, an airfield's runway, hangars and control tower, a bull leaping through a steel arch, hillsides full of people, a stream under the track, a second pit building, earthworks, rows of palms, ponds with pavilions, a marina that has never seen water, a roof over a stadium, a great bridge in the distance, a flag on a very tall pole, an observation tower with a veil of red tubes, towers outlined in light, houses up a hillside, turbines at sea, a saw-toothed mountain on the horizon. None carries a name or a sign. They are placed by a corner's name (`at: "Casino"`) and before anything else is built, so the stands and the ordinary buildings fit round them; nothing is ever put on the track.
+- **Cars**: a new shape (`view/carmodel.js`): a smooth body with an airbox and undercut sidepods, a front wing of four curved elements, a rear wing with a beam wing and swan neck, floor and diffuser, mirrors, a steering wheel in the cockpit view. The livery now has three views (above, right, left), so numbers and sponsors on the sides are read from the side; the paint has a clear coat from High.
+- **Wheels carry adverts**: every wheel has a cover in the colours of whoever has taken that team's wheels (placement `wheel`; the house brands by default), with the name round it, and the sidewall carries the compound's stripe and the tyre supplier's name (the cover's, when nobody has taken the tyres). A wheel turning fast is drawn as a blur.
+- **It costs less to draw**: a car close up is 10 draw calls (it was about 24) and a car that is small in the picture 3; only the 4 / 6 / 8 / 12 biggest cars in the picture (Low to Ultra) are drawn in full. The big wheel is one mesh (it was 33). With the whole grid in shot: about 260 draw calls where there were 600, and about the same number of triangles.
+- **Sound**: Settings has **Cars and circuit** and **Commentators and radio** beside the overall volume. The voices were faint because they went through the same compressor as the engines, which pushed them down; they have their own now, every sentence is brought to the same loudness (the speakers of the voice pack differ a good deal), and the cars are turned down further while somebody speaks.
+- **More commentary**: three lines about each of the 24 places, said when it is quiet; gaps that close, a leader getting away, cars off the road, the leader among the backmarkers, tyres that are finished, where a car rejoins after its stop; tyres, top speeds, team-mates in the points and the fights further back when nothing else is happening; more ways of saying the common things. It speaks after 8 quiet seconds (it was 11).
+
 ## Voices, replays and incidents (0.4.0)
 
 - **Commentary**: a lead commentator and an expert call the session as it happens: the start, duels and overtakes (with the corner by name), crashes, contact, punctures, broken wings, engine and other failures, yellow flags, the marshals at work, pit stops, penalties given and served, the last lap and the finish. In practice and qualifying they follow the laps: who goes out, who starts a flying lap, purple, green and yellow sectors, who goes fastest, who is in the drop zone, pole. They know the championship, the last race and what has happened so far this weekend. Every line is written for this game.
@@ -157,6 +169,9 @@ About 4,300 lines. The simulation has no three.js and no DOM, so whole sessions 
 | `src/sim/season.js` | Weekend formats, the calendar, a career, standings |
 | `src/sim/radio.js` | Team radio from the session's events |
 | `src/view/` | Meshes for the circuit and its scenery, the cars and liveries, people (crews, podium), cameras, HUD, menus, sound, sky and the frame |
+| `src/view/between.js` | The cars as they are drawn: between two steps of the simulation, so the picture is steady at any screen rate |
+| `src/view/carmodel.js`, `carview.js` | The car's shape in two levels of detail; its livery (three views), wheels, helmet |
+| `src/view/landmarks.js` | The newer kinds of landmark (`scenery.js` has the first set); `src/data/places.js`: what the commentators say about each place |
 | `src/main.js` | The game: sessions, driving, menus |
 
 ```sh
@@ -178,7 +193,7 @@ npm install && npm run dist       # dist/: an installer and a zip (Windows), an 
 The workflow **Apex Grand Prix desktop** builds both and publishes them as the release `apex-gp-v<version>`
 (run it from Actions, or push that tag). On KimiOS, Fedora Silverblue or anywhere without FUSE:
 
-    sh install-linux.sh apex-gp-0.4.0-linux-x64.tar.gz
+    sh install-linux.sh apex-gp-0.5.0-linux-x64.tar.gz
 
 ## Credits
 
