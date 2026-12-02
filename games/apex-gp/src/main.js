@@ -29,6 +29,7 @@ import { Audio } from "./view/audio.js";
 import { UI, KEYS } from "./view/ui.js";
 import { Overlay } from "./view/overlay.js";
 import { Replay } from "./view/replay.js";
+import { Between } from "./view/between.js";
 import { Marshals } from "./view/marshals.js";
 import { cornerNear } from "./sim/corners.js";
 import { Commentary } from "./talk/commentary.js";
@@ -39,7 +40,7 @@ const SET_KEY = "apex-gp:settings", CAREER_KEY = "apex-gp:career", TOUR_KEY = "a
 // a session left in the middle, one for each way of playing: career | weekend | tour (a season broadcast) | single
 const RESUME_KEY = (ctx) => "apex-gp:resume:" + ctx, CONTEXTS = ["career", "weekend", "tour", "single"];
 const params = new URLSearchParams(location.search);
-let settings = { quality: "auto", volume: 0.8, voice: true, commentary: true, booth: "a", screens: true, captions: true, difficulty: "medium", length: "short", interval: false, camera: "chase", ads: true,
+let settings = { quality: "auto", volume: 0.8, volCars: 0.8, volVoice: 1, voice: true, commentary: true, booth: "a", screens: true, captions: true, difficulty: "medium", length: "short", interval: false, camera: "chase", ads: true,
   assists: { steer: "light", brake: true, tc: true, abs: true, pit: true, line: true } };
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 
@@ -82,7 +83,7 @@ g.scene("play", (s) => {
     app.fx = new FX(t.scene);
     app.cams = new Cameras(t.camera, []);
     app.crews = new Crews(t.scene);
-    app.marshals = new Marshals(t.scene); app.replay = new Replay();
+    app.marshals = new Marshals(t.scene); app.replay = new Replay(); app.between = new Between();
     app.pipe.onQuality((q) => { g.three.shadowEvery(0); app.q = q; });
     app.pipe.beforeRender = frame;
     const [st, career, tour, wk, ...kept] = await Promise.all([load(SET_KEY, {}), load(CAREER_KEY, null), load(TOUR_KEY, null), load(WEEKEND_KEY, null), ...CONTEXTS.map((c) => load(RESUME_KEY(c), null))]);
@@ -123,7 +124,7 @@ g.scene("play", (s) => {
 function applySettings() {
   if (settings.quality === "auto") { g.opts.adaptive = { lowerAbove: 30, raiseBelow: 19 }; }
   else { g.opts.adaptive = false; g.three.setQuality(+settings.quality); }
-  app.audio.setVolume(settings.volume); app.audio.voice = settings.voice;
+  app.audio.setVolume(settings.volume, settings.volCars ?? 0.8, settings.volVoice ?? 1); app.audio.voice = settings.voice;
   app.talk?.set({ booth: settings.booth, commentary: settings.commentary !== false, radio: settings.voice !== false, screens: settings.screens !== false }); if (app.over) app.over.captions = settings.captions !== false;
   if (app.lineMesh) app.lineMesh.visible = settings.assists.line && !!app.S?.player && !app.attract;
   save(SET_KEY, settings);
@@ -152,7 +153,7 @@ async function loadCircuit(id, cover = 0) {
   B.buildTerrain(); await later(0);
   buildScenery(B);
   scene.add(B.group);
-  app.cams.tv = B.tv;
+  app.cams.tv = B.tv; app.cams.roof = B.roof ?? 0;
   app.hud.setTrack(T);
   // the racing line as a help: green where you can go, red where to brake
   const p = [], col = [], idx = [];
@@ -193,10 +194,10 @@ async function run(o) {
   o.resume = null; app.keptAt = performance.now();
   if (rec && !back) forget(o.ctx);
   // the cars' ad space: the rear wing, the sidepods, the nose and the helmets are let separately (a team that an
-  // advertiser has taken over carries that advertiser everywhere), and one supplier has the tyres
-  const N = TEAMS.length, parts = { wing: ads.plan(N, "cars", "car.wing"), sidepod: ads.plan(N, "cars", "car.sidepod"), nose: ads.plan(N, "cars", "car.nose"), helmet: ads.plan(N, "cars", "helmet") };
+  // advertiser has taken over carries that advertiser everywhere), each team's wheel covers too, and one supplier has the tyres
+  const N = TEAMS.length, parts = { wing: ads.plan(N, "cars", "car.wing"), sidepod: ads.plan(N, "cars", "car.sidepod"), nose: ads.plan(N, "cars", "car.nose"), helmet: ads.plan(N, "cars", "helmet"), wheel: ads.plan(N, "wheels", "wheel") };
   for (const c of S.cars) { const k = TEAMS.indexOf(c.team), own = c.team.owner?.creative; c.sponsor = Object.fromEntries(Object.keys(parts).map((p) => [p, own ?? parts[p][k]])); }
-  const tyres = ads.plan(1, "tyres", "tyre")[0]; setTyreBrand(tyres && tyres.campaign !== "house" ? tyres : null); // (the house brands do not make tyres)
+  const tyres = ads.plan(1, "tyres", "tyre")[0]; setTyreBrand(tyres && tyres.campaign !== "house" ? tyres : null); // (the house brands do not make tyres: with no supplier, a sidewall carries the name on its wheel's cover)
   app.views = S.cars.map((c) => new CarView(c, g.three.scene, app.q));
   app.player = o.watch || o.attract ? null : S.player;
   app.focus = app.player ?? (back && S.cars.find((c) => c.driver.id === rec.view?.focus)) ?? S.order?.[0] ?? S.cars[0];
@@ -318,6 +319,8 @@ function readPlayer(dt, car, T) {
 
 function tick(dt) {
   const S = app.S;
+  if (S) app.between?.mark(S); // where the cars are before this step: the picture is drawn between that and where they get to (view/between.js)
+  app.stepsNow = (app.stepsNow ?? 0) + 1;
   if (!S || !app.ready || app.podium) return;
   if (app.inMenu && !app.attract) return;
   app.t += dt;
@@ -463,21 +466,27 @@ function frame(dt) {
     app.replaying = false; app.over.replaying(""); app.cams.snap = true; if (app.director.shot) app.director.shot.until = 0;
     if (app.manual) { app.manual = false; app.cams.set(app.manualView ?? "chase"); pauseMenu(); }
   }
-  const cars = rp ? app.replay.proxies : S.cars;
+  // what is drawn: the replay's stand-ins, or the cars placed between the last two steps of the simulation
+  // (how far between two steps the picture is: the engine says, from 0.9; an older engine, as inside a KimiLM that
+  // has not been brought up to date, does not, and the same sum is done here)
+  const n = app.stepsNow ?? 0; app.stepsNow = 0; app.part = n >= 5 ? 0 : Math.max(0, (app.part ?? 0) + dt - n / 60); if (app.part >= 1 / 60) app.part = 0;
+  const cars = rp ? app.replay.proxies : app.between.at(S, paused ? 1 : g.alpha ?? app.part * 60), shown = (c) => (c && !rp ? cars[S.cars.indexOf(c)] ?? c : c);
   for (let k = 0; k < app.views.length; k++) app.views[k].car = cars[k];
   if (rp) { car = rp.focus; app.cams.also = rp.also ?? null; if (app.cams.view !== (rp.view ?? "tv")) app.cams.set(rp.view ?? "tv"); }
+  const live = car; car = shown(car); if (!rp) app.cams.also = shown(app.cams.also);
   const wet = S.wet, t = (app.clock = (app.clock ?? 0) + dt);
   // the crowd: lively at the start and the finish, and whenever cars go by close to the camera
   let near = 0; for (const c of S.cars) { if (c.parked || c.cleared) continue; const d2 = (c.x - cam.position.x) ** 2 + (c.z - cam.position.z) ** 2; if (d2 < 150 * 150 && Math.abs(c.speed) > 20) near++; }
   app.B.excite = clamp(0.18 + (S.isRace && (S.state === "grid" || S.t < 25) ? 0.6 : 0) + (S.flag ? 0.7 : 0) + Math.min(0.45, near * 0.09), 0, 1);
   if (!app.attract && !paused && !app.inMenu) ads.measure(dt, cam, app.B.adSlots);
-  for (const v of app.views) v.update(dt, t, wet);
+  CarView.budget(app.views, cam, app.q ?? 2);
+  for (const v of app.views) v.update(dt, t, wet, cam);
   if (!rp) app.marshals.update(paused ? 0 : dt, S, app.views, app.T);
   app.B.update(dt, S, t);
   app.crews.update(paused ? 0 : dt, S, cam);
   const back = !!app.player && inp.down("back");
   // a parked car is watched from outside its garage
-  if (car.parked && app.player === car) { const p = app.T.pos(car.boxS + 9, app.T.pit.side * (app.T.pit.laneD - 1)); cam.position.set(p.x, p.y + 1.7, p.z); cam.up.set(0, 1, 0); cam.lookAt(car.x, car.y + 0.6, car.z); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } app.cams.snap = true; }
+  if (car.parked && app.player === live) { const p = app.T.pos(car.boxS + 9, app.T.pit.side * (app.T.pit.laneD - 1)); cam.position.set(p.x, p.y + 1.7, p.z); cam.up.set(0, 1, 0); cam.lookAt(car.x, car.y + 0.6, car.z); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); } app.cams.snap = true; }
   else app.cams.update(dt, car, app.T, back);
   focusV.set(car.x, car.y, car.z);
   const cover = clamp(Math.max(S.rain * 1.3, S.wet * 0.9), 0, 1);
@@ -486,12 +495,12 @@ function frame(dt) {
   if (!paused || app.manual) app.fx.cars(cars, wet, dt, cam, S.t);
   app.fx.update(paused ? 0 : dt, cam, S.rain, Math.abs(car.speed), car.h);
   // the driver's own helmet and halo would fill the cockpit view
-  for (const v of app.views) { const mine = v.car === car && app.cams.view === "cockpit" && !back; v.head.visible = !mine; }
-  if (!app.attract) app.hud.update(dt, S, car, { watching: !app.player, speedX: app.speedX, interval: settings.interval, title: app.opts?.title, hideDash: car.parked });
-  app.over.update(dt, S, car, { watching: !app.player, hide: app.attract || !app.hudOn || app.inMenu });
+  for (const v of app.views) { const mine = v.car === car && app.cams.view === "cockpit" && !back; v.head.visible = !mine; v.steering.visible = mine; }
+  if (!app.attract) app.hud.update(dt, S, live, { watching: !app.player, speedX: app.speedX, interval: settings.interval, title: app.opts?.title, hideDash: car.parked });
+  app.over.update(dt, S, live, { watching: !app.player, hide: app.attract || !app.hudOn || app.inMenu });
   // crowd noise near the stands, engines, the rest
   let crowd = 0; for (const st of app.B.stands) { const p = app.B.P(st.i, st.sd * 30); const d = Math.hypot(p[0] - cam.position.x, p[2] - cam.position.z); crowd = Math.max(crowd, 1 - d / 160); }
-  app.audio.update(car, cars, cam, { onboard: app.cams.onboard || app.cams.view === "chase" || app.cams.view === "far", crowd: Math.max(0, crowd), rain: S.rain, silent: app.attract || (paused && !app.manual) });
+  app.audio.update(live, rp ? cars : S.cars, cam, { onboard: app.cams.onboard || app.cams.view === "chase" || app.cams.view === "far", crowd: Math.max(0, crowd), rain: S.rain, silent: app.attract || (paused && !app.manual) });
 }
 
 // ------------------------------------------------------------------------------------------ results, podium
@@ -608,7 +617,9 @@ function settingsMenu(ret) {
     ui.pick("Traction control", yn, A.tc, (v) => { A.tc = v; applySettings(); }),
     ui.pick("Anti-lock brakes", yn, A.abs, (v) => { A.abs = v; applySettings(); }),
     ui.pick("Timing tower shows", [{ id: false, name: "Gap to the leader" }, { id: true, name: "Gap to the car ahead" }], settings.interval, (v) => { settings.interval = v; applySettings(); }),
-    ui.pick("Volume", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: Math.round(v * 100) + "%" })), settings.volume, (v) => { settings.volume = v; applySettings(); }),
+    ui.pick("Volume (everything)", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: Math.round(v * 100) + "%" })), settings.volume, (v) => { settings.volume = v; applySettings(); }),
+    ui.pick("Cars and circuit", [0, 0.2, 0.4, 0.6, 0.8, 1].map((v) => ({ id: v, name: v ? Math.round(v * 100) + "%" : "Off" })), settings.volCars ?? 0.8, (v) => { settings.volCars = v; applySettings(); }),
+    ui.pick("Commentators and radio", [0, 0.25, 0.5, 0.75, 1].map((v) => ({ id: v, name: v ? Math.round(v * 100) + "%" : "Off" })), settings.volVoice ?? 1, (v) => { settings.volVoice = v; applySettings(); app.talk.hush(); if (v) app.talk.say("lead", "This is how loud the commentators are.", { priority: 5 }); }),
     ui.pick("Commentary", yn, settings.commentary !== false, (v) => { settings.commentary = v; applySettings(); }),
     ui.pick("Commentary team", BOOTHS, settings.booth ?? "a", (v) => { settings.booth = v; applySettings(); app.talk.hush(); app.talk.say("lead", "Hello, and welcome to Apex Grand Prix.", { priority: 5 }); app.talk.say("expert", "Good to be with you. This should be a good one.", { priority: 4, ttl: 9 }); }),
     ui.pick("Team radio voices", yn, settings.voice, (v) => { settings.voice = v; applySettings(); }),

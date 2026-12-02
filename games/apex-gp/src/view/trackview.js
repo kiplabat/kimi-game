@@ -23,7 +23,7 @@ export const THEMES = {
   field:  { grass: "#6ca64a", far: "#82aa56", gravel: "#dccba0", runoff: "#3c4046", kerb: ["#e23030", "#f4f4f4", "#2a8a3a"], hills: 3, trees: ["leaf", 0.25], wall: "#d2d4d8" },
   dunes:  { grass: "#8f9a58", far: "#c2b07c", gravel: "#cdb98a", runoff: "#3c4046", kerb: ["#e8601c", "#f2f2f2"], hills: 9, trees: ["leaf", 0.2], wall: "#d2d4d8", bumpy: true },
 };
-const KERB = { yasmarina: ["#2a62d4", "#f2f2f2"], miami: ["#1fb5a8", "#f2f2f2"], lasvegas: ["#d4a52a", "#111111"], singapore: ["#e23030", "#f4f4f4"], spielberg: ["#e23030", "#f4f4f4", "#f4d024"], lusail: ["#8a1538", "#f2f2f2"], jeddah: ["#1d8f4e", "#f2f2f2"], mexico: ["#1d8f4e", "#f2f2f2", "#d42a2a"], saopaulo: ["#1d8f4e", "#f4d024"], monza: ["#e23030", "#f4f4f4", "#1d8f4e"], zandvoort: ["#e8601c", "#f2f2f2"] };
+const KERB = { austin: ["#b3121d", "#f4f4f4", "#1d3f9a"], yasmarina: ["#2a62d4", "#f2f2f2"], miami: ["#1fb5a8", "#f2f2f2"], lasvegas: ["#d4a52a", "#111111"], singapore: ["#e23030", "#f4f4f4"], spielberg: ["#e23030", "#f4f4f4", "#f4d024"], lusail: ["#8a1538", "#f2f2f2"], jeddah: ["#1d8f4e", "#f2f2f2"], mexico: ["#1d8f4e", "#f2f2f2", "#d42a2a"], saopaulo: ["#1d8f4e", "#f4d024"], monza: ["#e23030", "#f4f4f4", "#1d8f4e"], zandvoort: ["#e8601c", "#f2f2f2"] };
 
 /** Value noise on the plane (for terrain and colour variation). */
 function noise2(seed) {

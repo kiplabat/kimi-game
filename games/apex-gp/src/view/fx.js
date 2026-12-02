@@ -93,7 +93,7 @@ export class FX {
       if (c.hitWall > 6 || (c.contact > 6 && r() < 0.5)) for (let k = 0; k < 10; k++) this.emit(c.x + (r() - 0.5) * 2, c.y + 0.3, c.z + (r() - 0.5) * 2, { v: [c.vx * 0.5 + (r() - 0.5) * 9, 2 + r() * 5, c.vz * 0.5 + (r() - 0.5) * 9], life: 0.5 + r() * 0.4, size: 0.22, color: [3, 1.8, 0.5], alpha: 1, gravity: 12 });
       // sparks from the floor at speed over a crest or a kerb
       if (v > 78 && c.surf === 1 && r() < 0.5) this.emit(bx, c.y + 0.06, bz, { v: [c.vx * 0.6 + (r() - 0.5) * 4, 1 + r() * 2.5, c.vz * 0.6 + (r() - 0.5) * 4], life: 0.35, size: 0.16, color: [3, 2, 0.6], alpha: 1, gravity: 9 });
-      c.contact = 0;
+      (c.live ?? c).contact = 0; // (on the car itself when this is its stand-in: view/between.js)
     }
   }
   confetti(x, y, z, n = 40, spread = 9) {

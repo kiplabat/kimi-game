@@ -6,6 +6,8 @@ import { Geo, col, mix, textAtlas } from "./geo.js";
 import { clamp, smooth } from "./trackview.js";
 import { TEAMS } from "../data/teams.js";
 import { ads, crowd as crowds } from "kimi/game";
+import { CORNERS } from "../data/corners.js";
+import { extraLandmark } from "./landmarks.js";
 
 const CITY = {
   monaco: { h: [16, 52], step: 9, gap: 4, tints: ["#e8d9b8", "#e6c3a0", "#d9b08c", "#f0e6d2", "#d8a48f"], rows: 3, roof: "#b5553a" },
@@ -89,6 +91,11 @@ export function buildScenery(B) {
   // in a tunnel, on the bridge or in the cutting below it: nothing of the usual trackside furniture
   const special = (i, pad = 12) => { const k = T.idx(Math.round(i)); return T.tun[k] === 1 || T.tun[T.idx(k + 6)] === 1 || T.tun[T.idx(k - 6)] === 1 || B.crossGap(k, "over") < B.spanOver + pad || B.crossGap(k, "under") < B.spanUnder + pad; };
   const grey = col("#8d9299"), concrete = col("#b9bcc0"), dark = col("#2a2c30"), white = col("#eceef0");
+
+  // ---- each place's own landmarks, before anything else is built: they stand where they belong, and the grandstands
+  // and the rows of ordinary buildings fit round them (the skylines, which only fill the background, come last)
+  B.placed = []; B.left = []; // where each landmark went, and the ones there was no room for (for the tools and the tests)
+  landmarks(B, { solid, build, metal, glow, crowd }, false);
 
   // ---- grandstands
   const standGeo = (len, rows, roof, tint) => {
@@ -196,6 +203,7 @@ export function buildScenery(B) {
 
   // ---- the buildings of the street circuits (rows behind the fences), and a paddock behind the pits
   const city = CITY[T.id];
+  B.roof = city ? city.h[1] : 0; // (the helicopter's camera flies above the buildings beside the track)
   const tower = (x, y, z, w, d, h, yaw, tint, roof, neon, face) => {
     build.box(x, y - 3, z, w, h + 3, d, yaw, tint, { uv: 19.2, uvy: 25.6, top: roof });
     // some of the buildings that face the track carry a billboard
@@ -221,7 +229,7 @@ export function buildScenery(B) {
     B.keepOut.push([p[0], p[2], 9]);
   }
 
-  landmarks(B, { solid, build, metal, glow, crowd });
+  landmarks(B, { solid, build, metal, glow, crowd }, true);
 
   // ---- trackside cameras: outside each corner and along the long straights
   // (every camera stands on the track's side of the wall and the fence, above the cars, so that nothing is ever
@@ -262,7 +270,7 @@ function treeGeos() {
 function trees(B) {
   const T = B.T, th = B.theme, rand = B.rand, bb = B.bb, [kind, density] = th.trees;
   const area = (bb.x1 - bb.x0 + 500) * (bb.z1 - bb.z0 + 500), want = Math.min([900, 1800, 3200, 5200][B.quality], Math.round((area / 5200) * density));
-  if (want < 4) return;
+  if (want < 4 && !B.extraTrees?.length) return;
   const geos = treeGeos(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
   B.mat.tree = mat;
   const kinds = kind === "mixed" ? ["leaf", "leaf", "conifer"] : [kind], lists = { leaf: [], conifer: [], palm: [] };
@@ -277,6 +285,7 @@ function trees(B) {
     lists[kinds[k % kinds.length]].push([x, B.ground(x, z) - 0.2, z, 0.75 + rand() * 0.9, rand() * 6.283, 0.8 + rand() * 0.4]);
     k++;
   }
+  for (const [x, z, k] of B.extraTrees ?? []) lists[k].push([x, B.ground(x, z) - 0.2, z, 0.95 + rand() * 0.35, rand() * 6.283, 0.9 + rand() * 0.2]); // (rows planted by a landmark)
   const o = new THREE.Object3D(), c = new THREE.Color();
   for (const key of Object.keys(lists)) {
     const L = lists[key]; if (!L.length) continue;
@@ -288,24 +297,25 @@ function trees(B) {
 }
 
 // ---------------------------------------------------------------------------------------- landmarks
-function landmarks(B, G) {
+function landmarks(B, G, skylines) {
   const T = B.T, n = T.n, rand = B.rand, { solid, build, metal, glow, crowd } = G;
   const glass = [0.72, 0.8, 0.9], steel = col("#9aa0a8"), white = col("#eceef0"), dark = col("#2a2c30");
   // side: 1 right of the track, -1 left; or out: true (outside the lap) / in: true (inside it)
   const sideOf = (lm) => (lm.out ? -T.dir : lm.in ? T.dir : lm.side ?? 1);
-  const spot = (lm, extra = 0, turn = 0) => {
+  const spot = (lm, extra = 0, turn = 0, along = 0) => {
     if (lm.inside) { const x = B.bb.cx + Math.cos(turn) * extra, z = B.bb.cz + Math.sin(turn) * extra; return { x, z, y: B.ground(x, z), h: 0, i: -1, sd: 1 }; }
-    const i = T.idx(Math.round((lm.f ?? 0) * n)), sd = sideOf(lm), L = sd > 0 ? T.limR[i] : T.limL[i], p = B.P(i, sd * (L + (lm.d ?? 60) + extra));
+    const i = T.idx(Math.round((lm.f ?? 0) * n + along / T.ds)), sd = sideOf(lm), L = sd > 0 ? T.limR[i] : T.limL[i], p = B.P(i, sd * (L + (lm.d ?? 60) + extra));
     return { x: p[0], z: p[2], y: B.ground(p[0], p[2]), h: B.hAt(i), i, sd };
   };
   /**
    * Where a landmark with a w × d footprint can stand: the place asked for, or the nearest one further out that is
-   * clear of every part of the track and of what is already built. null: there is no room, and it is left out.
+   * clear of every part of the track and of what is already built; failing that, the same a little way along the
+   * track in either direction. null: there is no room anywhere near, and it is left out.
    * water: true lets it stand in the water (on its own base, at the water's level).
    */
   const place = (lm, w, d, o = {}) => {
-    for (let k = 0; k <= 30; k++) {
-      const s = spot(lm, k * 14, k * 2.4);
+    for (const along of lm.inside ? [0] : [0, 50, -50, 110, -110, 190, -190]) for (let k = 0; k <= (along ? 12 : 30); k++) {
+      const s = spot(lm, k * 14, k * 2.4, along);
       const wet = B.underwater(s.x, s.z);
       if (wet && !o.water) continue;
       if (!B.free(s.x, s.z, w, d, s.h + (o.yaw ?? 0), 3)) continue;
@@ -313,13 +323,26 @@ function landmarks(B, G) {
       if (B.keepOut.some((q) => (q[0] - s.x) ** 2 + (q[1] - s.z) ** 2 < (q[2] + r) ** 2)) continue;
       if (wet) s.y = B.waterY + 0.4;
       B.keepOut.push([s.x, s.z, r]);
+      B.placed.push({ t: lm.t, x: s.x, y: s.y, z: s.z, moved: k * 14 + Math.abs(along) });
       return s;
     }
+    B.left.push(lm.t); // (no room for it here)
     return null;
   };
   const cone = (g, x, y, z, r, h, c, seg = 12) => g.cyl(x, y, z, r, 0, h, seg, c);
   const stone = col("#b59f7a"), cream = col("#e8dcc0"), copper = col("#5f9a86"), red = col("#b3121d"), wood = col("#7a5a3c");
+  // a landmark can be placed by a corner instead of a lap fraction: at: its name, or turn: its number; outer / inner:
+  // on the outside or the inside of that corner; df: a little further round the lap; from / to follow from len (metres)
   for (const lm of B.c.landmarks) {
+    if (lm.at === undefined && lm.turn === undefined) continue;
+    const c = (CORNERS[T.id] ?? []).find(([, , nums, name]) => (lm.at !== undefined ? name === lm.at : nums === String(lm.turn) || nums.split("-").includes(String(lm.turn))));
+    if (!c) { lm.skip = true; continue; }
+    lm.f = (((c[0] / 1000 + (lm.df ?? 0)) % 1) + 1) % 1;
+    if (lm.outer) lm.side = c[1] === "R" ? -1 : 1; else if (lm.inner) lm.side = c[1] === "R" ? 1 : -1;
+    if (lm.len) { lm.from = lm.f - lm.len / 2 / T.L; lm.to = lm.f + lm.len / 2 / T.L; }
+  }
+  for (const lm of B.c.landmarks) {
+    if (lm.skip || (lm.t === "skyline") !== skylines) continue;
     let s = spot(lm);
     switch (lm.t) {
       case "skyline": {
@@ -362,17 +385,18 @@ function landmarks(B, G) {
         else build.box(s.x, s.y, s.z, 14, lm.h, 14, s.h, glass, { uv: 19.2, uvy: 25.6, top: white });
         break;
       }
-      case "wheel": {
+      case "wheel": { // an observation wheel: the rim, the spokes and the cabins are one mesh that turns
         s = place(lm, lm.h * 0.9, 8); if (!s) break;
-        const R = lm.h / 2, grp = new THREE.Group(), mat = B.sky.lit(new THREE.MeshStandardMaterial({ color: 0xe8eaee, emissive: 0x9fd0ff, roughness: 0.5, metalness: 0.3 }), 1.2, 0);
+        const R = lm.h / 2, mat = B.sky.lit(new THREE.MeshStandardMaterial({ color: 0xe8eaee, emissive: 0x9fd0ff, roughness: 0.5, metalness: 0.3 }), 1.2, 0), w = new Geo(), c = [1, 1, 1];
         B.mat["wheel" + s.i] = mat;
-        const rim = new THREE.Mesh(new THREE.TorusGeometry(R, 0.5, 6, 48), mat); grp.add(rim);
-        for (let k = 0; k < 16; k++) { const a = (k / 16) * 6.283, sp = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, R, 4), mat); sp.position.set(Math.cos(a) * R / 2, Math.sin(a) * R / 2, 0); sp.rotation.z = a + Math.PI / 2; grp.add(sp);
-          const cab = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 2.2), mat); cab.position.set(Math.cos(a) * R, Math.sin(a) * R, 0); cab.userData.cab = true; grp.add(cab); }
-        grp.position.set(s.x, s.y + R + 6, s.z); grp.rotation.y = -s.h;
-        B.group.add(grp);
-        for (const e of [-1, 1]) metal.beam([s.x + Math.cos(s.h) * e * R * 0.45, s.y, s.z + Math.sin(s.h) * e * R * 0.45], [s.x, s.y + R + 6, s.z], 1, white);
-        B.dynamic.push({ update(dt) { grp.children[0].parent.rotation.z += dt * 0.02; for (const c of grp.children) if (c.userData.cab) c.rotation.z = -grp.rotation.z; } });
+        const pod = new THREE.IcosahedronGeometry(1.5, 0), N = 24;
+        for (let k = 0; k < 48; k++) { const a0 = (k / 48) * 6.283, a1 = ((k + 1) / 48) * 6.283; for (const e of [-1.3, 1.3]) w.beam([Math.cos(a0) * R, Math.sin(a0) * R, e], [Math.cos(a1) * R, Math.sin(a1) * R, e], 0.5, c); }
+        for (let k = 0; k < N; k++) { const a = (k / N) * 6.283, x = Math.cos(a) * R, y = Math.sin(a) * R; if (k % 2 === 0) for (const e of [-1.3, 1.3]) w.beam([0, 0, e * 2.4], [x, y, e], 0.16, c); w.beam([x, y, -1.3], [x, y, 1.3], 0.3, c);
+          w.three(pod, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * (R + 1.9), Math.sin(a) * (R + 1.9), 0), new THREE.Quaternion(), new THREE.Vector3(1, 1, 1.2)), c); } // (round cabins: they look the same whichever way up the wheel has carried them)
+        pod.dispose();
+        const wm = w.mesh(mat, { cast: false }); wm.matrixAutoUpdate = true; wm.position.set(s.x, s.y + R + 6, s.z); wm.rotation.y = -s.h; B.group.add(wm);
+        for (const e of [-1, 1]) for (const z of [-3.2, 3.2]) metal.beam([s.x + Math.cos(s.h) * e * R * 0.45 - Math.sin(s.h) * z, s.y, s.z + Math.sin(s.h) * e * R * 0.45 + Math.cos(s.h) * z], [s.x - Math.sin(s.h) * z, s.y + R + 6, s.z + Math.cos(s.h) * z], 1, white);
+        B.dynamic.push({ update(dt) { wm.rotation.z += dt * 0.02; } });
         break;
       }
       case "stadium": { // a bowl of stands (the track runs past it, or through it)
@@ -587,6 +611,7 @@ function landmarks(B, G) {
         const mx = s.x + Math.cos(s.h) * 26, mz = s.z + Math.sin(s.h) * 26; solid.cyl(mx, s.y - 1, mz, 2.3, 1.7, 46, 10, white); solid.cyl(mx, s.y + 36, mz, 3.2, 3.2, 1.2, 10, white); cone(solid, mx, s.y + 45, mz, 2.2, 7, copper, 10);
         break;
       }
+      default: extraLandmark(B, G, lm, { place, spot, rand }); // the rest of the kinds: view/landmarks.js
     }
   }
   void dark; void clamp; void smooth;

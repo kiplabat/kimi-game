@@ -11,6 +11,7 @@
   {"placement": "car.sidepod", "count": 11, "shape": "name", "note": "the name on both sidepods of both cars"},
   {"placement": "car.nose", "count": 11, "shape": "name", "note": "the name on the front wing"},
   {"placement": "helmet", "count": 11, "shape": "name", "note": "the name on both sides of both drivers' helmets"},
+  {"placement": "wheel", "count": 11, "shape": "name", "note": "the name round the covers of all four wheels of both cars of a team, in the advertiser's colours"},
   {"placement": "tyre", "count": 1, "shape": "name", "note": "the name round the sidewall of every tyre on the grid"},
   {"placement": "team", "count": 11, "shape": "colours", "note": "a team under the advertiser's name and colours: cars, garage, timing screens, results"}
 ]

@@ -10,7 +10,7 @@ import { Render2D, type Renderer, type Bounds } from "./renderer";
 import { Render3D } from "./render3d";
 import { addHighScore, highScores } from "./storage";
 
-export const VERSION = "0.8.0";
+export const VERSION = "0.9.0";
 const STEP = 1 / 60;
 
 export interface GameOpts {
@@ -71,6 +71,12 @@ export class Game {
   timeScale = 1;
   frameMs = 16.7;
   fps = 60;
+  /**
+   * How far the picture is between two steps, 0..1 (1: exactly on the last step). The steps are 1/60 s whatever the
+   * screen's rate, so a game that draws its own things (a custom pipeline) places them between where they were one
+   * step ago and where they are now by this much; without it movement stutters at any rate that is not 60.
+   */
+  alpha = 1;
   private r: Rng;
   private scenes = new Map<string, (s: Scene, params: any) => void>();
   private playName = "play";
@@ -385,6 +391,7 @@ export class Game {
       this.current.collisions = 0;
       if (this.collWin.length > 400) this.collWin.splice(0, 200);
     }
+    this.alpha = alpha;
     try {
       this.renderer.render(alpha, this.state === "paused" ? 0 : realDt * (this.frozen > 0 ? 0 : this.timeScale));
     } catch (err) { this._error(err); }

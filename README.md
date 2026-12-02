@@ -125,6 +125,13 @@ Rendering a city on a laptop's integrated GPU is about drawing less, less often,
 - The desktop shell hands the voice pack to the page (`kimiDesktop.voice.read`).
 - Apex Grand Prix 0.4.0 uses all of it: commentary, radio, spoken screens, replays, incidents and marshals, corner names. Sundown City 0.5.2 is rebuilt on 0.8.
 
+## 0.9.0
+
+- **`g.alpha`**: how far the picture is between two steps (0..1). A game that draws its own things in a custom pipeline places them between where they were one step ago and where they are now by this much; without it movement stutters on any screen that is not at exactly 60 Hz. The engine's own entities were already drawn this way.
+- **`voice`**: every sentence is brought to the same loudness (`levelSpeech(pcm)`), because the speakers of the pack differ a good deal.
+- **`ads`**: a placement `wheel` (the wheel covers of a team's cars).
+- Apex Grand Prix 0.5.0 uses all three: see [its notes](games/apex-gp/README.md).
+
 ## 0.7.1: a black box beside each desktop game
 
 **The crash is found and fixed.** While its window is captured, Electron draws the mouse pointer into the picture itself, in its main process. In Electron 39 on Linux that code (`wm::GetCursorData`, `ui/wm/core/cursor_util.cc`) ends the whole app the first time the mouse moves over the game with one of the system's own pointers showing. That is why a stream died after one second or after a minute: it lasted until the mouse moved. It was found from the kernel's line in the journal (`trap invalid opcode … apex-gp[890c96e…]`), Electron's published symbols, and a reproduction (a stream under Xvfb, a moved pointer: exit by SIGILL every time). A pointer the page supplies as a picture does not take that path, so from just before the window is captured until two seconds after it is let go, every pointer on the page is the game's own (`ownPointers` in `src/stream.ts`). The same reproduction, and the real game with the mouse wandering through live, stop, live again and a recording, now run to the end.

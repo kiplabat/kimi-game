@@ -23,7 +23,7 @@ export { media } from "./media";
 export { ads, HOUSE, ADS_URL, type Creative, type Campaign, type Manifest, type AdSlot } from "./ads";
 export { stream, PLATFORMS, type Platform, type Destination, type Output } from "./stream";
 export { crowd } from "./crowd";
-export { voice, type SayOptions, type Caption } from "./voice";
+export { voice, level as levelSpeech, type SayOptions, type Caption } from "./voice";
 export { phonemes, cardinal, ordinal, words as spokenWords } from "./phonemes";
 export { SHAPES_2D } from "./renderer";
 

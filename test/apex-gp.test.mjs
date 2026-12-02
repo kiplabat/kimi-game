@@ -354,3 +354,110 @@ test("replays: the last half minute is kept, and played back the cars are where 
   assert.ok(steps > 300 && checked >= 3, `${steps} steps, ${checked} checked`); assert.equal(R.active, false);
   assert.ok(Math.hypot(S.cars[3].x - live.x, S.cars[3].z - live.z) > 50, "the race went on underneath");
 });
+
+// ---------------------------------------------------------------------------------------- 0.5.0
+test("the picture is steady: cars drawn between two steps, and cameras that do not tremble or spin at any screen rate", async () => {
+  const THREE = await import("three");
+  const { Cameras } = await import("../games/apex-gp/src/view/cameras.js");
+  const { Between } = await import("../games/apex-gp/src/view/between.js");
+  // a stand-in is its car, part of the way from where it was a step ago to where it is now
+  { const e = entries(null), S = new Session({ T: track("monza"), teams: TEAMS, entries: e, type: "race", grid: quickGrid(e), laps: 2, seed: 3, wetChance: 0 }), B = new Between();
+    for (let k = 0; k < 60 * 30; k++) { B.mark(S); S.step(1 / 60, null); }
+    const c = S.cars[0], was = { x: c.x, z: c.z }; B.mark(S); S.step(1 / 60, null);
+    const half = B.at(S, 0.5)[0]; assert.ok(Math.abs(half.x - (was.x + c.x) / 2) < 1e-6 && Math.abs(half.z - (was.z + c.z) / 2) < 1e-6);
+    assert.equal(Object.getPrototypeOf(half), c); assert.equal(half.driver, c.driver); assert.equal(half.live, c);
+    assert.ok(Math.abs(B.at(S, 1)[0].x - c.x) < 1e-9); B.mark(S); assert.ok(Math.abs(B.at(S, 0.3)[0].x - c.x) < 1e-9, "a step that does not happen leaves the car where it is"); }
+  // a race watched at a screen rate that is not the simulation's: how far the background jumps from one frame to the next
+  const watch = (id, view, fps, secs = 45) => {
+    const T = track(id), e = entries(null), S = new Session({ T, teams: TEAMS, entries: e, type: "race", grid: quickGrid(e), laps: 4, seed: 7, wetChance: 0, stops: false });
+    const cam = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 12000), tv = [];
+    for (let i = 0; i < T.n; i += Math.round(140 / T.ds)) { const sd = T.k[i] > 0 ? -1 : 1, L = (sd > 0 ? T.limR[i] : T.limL[i]) - 0.45; tv.push({ x: T.x[i] - Math.sin(T.h[i]) * sd * L, y: T.y[i] + 3.4, z: T.z[i] + Math.cos(T.h[i]) * sd * L, i, reach: 260 }); }
+    const cams = new Cameras(cam, tv), B = new Between(), r = rng(5), car = S.cars[2]; cams.set(view); cams.roof = T.street ? 52 : 0;
+    const px = (v) => { const p = v.clone().project(cam); return [(p.x * 0.5 + 0.5) * 1280, (0.5 - p.y * 0.5) * 720]; };
+    let acc = 0, t = 0, last = null, flow0 = null, dir0 = null, sum = 0, n = 0, worst = 0, spin = 0, cuts = 0;
+    while (t < secs) {
+      const dt = (1 / fps) * (0.85 + 0.3 * r()); acc += dt; t += dt;
+      for (let k = 0; acc >= 1 / 60 && k < 5; k++) { B.mark(S); S.step(1 / 60, null); acc -= 1 / 60; }
+      const shown = B.at(S, acc * 60)[S.cars.indexOf(car)];
+      cams.update(dt, shown, T, false); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+      const d = new THREE.Vector3(); cam.getWorldDirection(d);
+      if (S.state !== "green" || cams.cut) { last = flow0 = dir0 = null; if (cams.cut) cuts++; }
+      else {
+        if (last) { const now = px(last.G), flow = [(now[0] - last.at[0]) / dt, (now[1] - last.at[1]) / dt]; if (flow0) { const j = Math.hypot(flow[0] - flow0[0], flow[1] - flow0[1]) * dt; sum += j * j; n++; worst = Math.max(worst, j); } flow0 = flow; }
+        if (dir0) spin = Math.max(spin, (Math.acos(Math.min(1, d.dot(dir0))) * 57.3) / dt);
+      }
+      const G = new THREE.Vector3(shown.x, shown.y, shown.z); last = { G, at: px(G) }; dir0 = d;
+    }
+    return { rms: Math.sqrt(sum / Math.max(1, n)), worst, spin, cuts, n };
+  };
+  for (const [id, fps] of [["monaco", 47], ["monza", 75]]) {
+    const above = watch(id, "heli", fps);
+    assert.ok(above.n > 1000 && above.rms < 1.6 && above.worst < 12, `${id} from above at ${fps}: ${above.rms.toFixed(2)} px, worst ${above.worst.toFixed(0)}`); // (6.5 px and 41 before 0.5.0)
+    assert.ok(above.spin < 75, `${id}: the view from above turned at ${above.spin.toFixed(0)}°/s`);
+    const behind = watch(id, "chase", fps); assert.ok(behind.rms < 3, `${id} behind the car: ${behind.rms.toFixed(2)} px`); // (17 to 27 px before)
+    const round = watch(id, "orbit", fps); assert.ok(round.rms < 3, `${id} round the car: ${round.rms.toFixed(2)} px`);
+  }
+  const side = watch("monza", "tv", 47, 60); assert.ok(side.cuts >= 4 && side.cuts < 26, `trackside cameras: ${side.cuts} cuts in a minute`);
+});
+
+test("landmarks: every circuit's are of a known kind and placed by corners that exist", async () => {
+  const { readFileSync } = await import("node:fs");
+  const kinds = new Set(); for (const f of ["scenery.js", "landmarks.js"]) for (const m of readFileSync(new URL("../games/apex-gp/src/view/" + f, import.meta.url), "utf8").matchAll(/case "([a-z0-9]+)"/g)) kinds.add(m[1]);
+  const { CORNERS } = await import("../games/apex-gp/src/data/corners.js");
+  let n = 0;
+  for (const c of CIRCUITS) {
+    assert.ok(c.landmarks.length >= 3, `${c.id} has ${c.landmarks.length} landmarks`);
+    for (const lm of c.landmarks) {
+      n++; assert.ok(kinds.has(lm.t), `${c.id}: no landmark of kind "${lm.t}"`);
+      if (lm.at !== undefined) assert.ok(CORNERS[c.id].some((k) => k[3] === lm.at), `${c.id}: no corner called ${lm.at}`);
+      if (lm.turn !== undefined) assert.ok(CORNERS[c.id].some((k) => k[2] === String(lm.turn) || k[2].split("-").includes(String(lm.turn))), `${c.id}: no turn ${lm.turn}`);
+      for (const k of ["f", "from", "to"]) if (lm[k] !== undefined) assert.ok(lm[k] >= 0 && lm[k] <= 1, `${c.id} ${lm.t}: ${k} = ${lm[k]}`);
+      for (const v of Object.values(lm)) assert.ok(typeof v !== "string" || !/casino de|hotel de|fairmont|marina bay|bellagio|caesars|venetian|wynn|flamingo|hard rock|ferrari|red bull|merlion|sphere at/i.test(v), `${c.id}: a landmark carries a name`);
+    }
+  }
+  assert.ok(n >= 150, n + " landmarks");
+  const { PLACES } = await import("../games/apex-gp/src/data/places.js");
+  for (const c of CIRCUITS) assert.ok(PLACES[c.id]?.length >= 3, `${c.id}: the commentators have nothing to say about the place`);
+});
+
+test("the car: two levels of detail within their budgets, every face in the livery's picture, and a place for an advert on the wheels", async () => {
+  const { carModel, carTriangles, LIVERY } = await import("../games/apex-gp/src/view/carmodel.js");
+  const M = carModel(), t = carTriangles();
+  assert.ok(t.near > 4500 && t.near < 7500, "near: " + t.near); assert.ok(t.far > 300 && t.far < 800, "far: " + t.far);
+  for (const g of [M.near.body, M.near.wingF, M.near.carbon, M.near.tyreF, M.near.tyreR, M.far.body]) {
+    const p = g.attributes.position.array, nn = g.attributes.normal.array, uv = g.attributes.uv.array;
+    for (let k = 0; k < p.length; k++) assert.ok(Number.isFinite(p[k]) && Number.isFinite(nn[k]));
+    for (let k = 0; k < uv.length; k++) assert.ok(uv[k] >= -0.001 && uv[k] <= 1.001, "a face outside the picture: " + uv[k]);
+    for (let k = 0; k < nn.length; k += 3) assert.ok(Math.abs(Math.hypot(nn[k], nn[k + 1], nn[k + 2]) - 1) < 0.02);
+  }
+  assert.ok(Math.abs(LIVERY.top + 2 * LIVERY.side - 1) < 1e-9);
+  // the wheels' outer faces are their picture; the car fits its bay
+  M.near.body.computeBoundingBox(); const bb = M.near.body.boundingBox; assert.ok(bb.min.x > LIVERY.x0 && bb.max.x < LIVERY.x1 && bb.max.y < LIVERY.yTop);
+  const { ads } = await import("../dist/kimi-game.js");
+  const space = JSON.parse(readFileSync(new URL("../games/apex-gp/src/data/adspace.json", import.meta.url), "utf8"));
+  assert.equal(space.find((x) => x.placement === "wheel").count, 11);
+  assert.ok(ads.inventory(space).find((x) => x.placement === "wheel").name.includes("wheel"), "the engine knows the placement");
+  const plan = ads.plan(11, "wheels", "wheel"); assert.equal(plan.length, 11); assert.ok(plan.every((c) => c.brand), "the house brands are on the wheels by default");
+});
+
+test("sound and speech: sentences at one loudness, more to say, and words for all of it", async () => {
+  const { levelSpeech, phonemes } = await import("../dist/kimi-game.js");
+  const rms = (a) => { let s = 0, n = 0; for (const v of a) if (Math.abs(v) > 0.02) { s += v * v; n++; } return Math.sqrt(s / n); };
+  const quiet = Float32Array.from({ length: 8000 }, (_, i) => 0.05 * Math.sin(i * 0.2)), loud = Float32Array.from({ length: 8000 }, (_, i) => 0.6 * Math.sin(i * 0.2));
+  const a = rms(levelSpeech(quiet)), b = rms(levelSpeech(loud));
+  assert.ok(Math.abs(a - b) < 0.02 && a > 0.12 && a < 0.2, `${a.toFixed(3)} and ${b.toFixed(3)}`); assert.ok(Math.max(...loud.map(Math.abs)) <= 0.98);
+  // a long race at Monza: the new things a commentator notices, and the place itself
+  const e = formed(entries(null), circuit("monza"), { salt: 2 }), S = new Session({ T: track("monza"), teams: TEAMS, entries: e, type: "race", grid: e.map((x) => x.driver.id), laps: 14, seed: 12, wetChance: 0 });
+  const lines = [], missing = new Set(), C = new Commentary({ say: (role, text) => { lines.push(text); phonemes(text, [LEX], missing); }, busy: () => 0, rand: rng(8) });
+  C.begin(S, { place: "Monza", round: 1, rounds: 22, mem: {} });
+  let seen = 0; while (S.state !== "done" && S.t < 3000) { S.step(1 / 60, null); while (seen < S.events.length) C.event(S.events[seen++], S.order[4]); C.tick(1 / 60, S.order[4]); }
+  const text = lines.join("\n");
+  assert.match(text, /in an old royal park|old banked oval|slipstream decides/); assert.match(text, /One lap here is 5\.8 kilometres, with 11 corners/);
+  assert.match(text, /kilometres an hour/); assert.match(text, /On tyres: |first three are all on the/);
+  assert.match(text, /is catching|coming down|has taken .* out of|getting away|lead is growing|keeps pulling out/);
+  assert.match(text, /rejoins in|back out in|Out he comes in|gave him everything/);
+  assert.ok(lines.length > 14 * 9, lines.length + " lines in 14 laps"); // (more to say than before: about one line every ten seconds)
+  const { PLACES } = await import("../games/apex-gp/src/data/places.js");
+  for (const list of Object.values(PLACES)) for (const l of list) phonemes(l, [LEX], missing);
+  assert.deepEqual([...missing].sort(), [], "words with no pronunciation (run tools/voice/lexicon.py)");
+});
