@@ -2,14 +2,25 @@
 import * as turbine from "./turbine.js"; import * as engine from "./engine.js"; import * as battery from "./battery.js"; import * as motor from "./motor.js"; import * as silencer from "./silencer.js";
 import { likeDB } from "./sound.js"; import { COOLANTS } from "./coolant.js"; import { heat, lines, METALS } from "./heat.js"; import { bounds, lathe, loft, merge, place, shapes } from "./geometry.js";
 
-const N = (key, label, unit, min, max, step, help, more) => ({ key, label, unit, min, max, step, help, ...more });
-const pick = (key, label, options, help, more) => ({ key, label, options, help, ...more });
-const names = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v.name]));
-const f0 = (v) => Math.round(v).toLocaleString("en"), f1 = (v) => v.toFixed(1);
+import { N, f0, f1, names, pick } from "./bench.js"; import { MATERIALS } from "./benches-materials.js"; import { MACHINES } from "./benches-machines.js";
 
+const MORE = {
+  turbine: [{ id: "school", name: "School project", about: "One metre across, printed blades, tested behind a fan.", set: { radius: 0.5, hub: 5, rated: 0.2, tsr: 5, tip: 45, wind: 6, average: 4, distance: 10 } }, { id: "two", name: "Two blades", about: "Cheaper, faster and louder. Is it worth it?", set: { blades: 2, tsr: 9, tip: 85 } }, { id: "sea", name: "Out at sea", about: "12 megawatts, where nobody hears it.", set: { radius: 80, hub: 130, tsr: 9, tip: 95, rated: 8000, average: 10, distance: 1000 } }],
+  engine: [{ id: "bike", name: "Motorcycle", about: "Small cylinders that spin fast.", set: { bore: 67, stroke: 42.5, cylinders: 4, cr: 12.5, rpm: 9000, map: 0.95, spark: 32, burn: 45, redline: 14000, crown: 6 } }, { id: "generator", name: "Generator set", about: "One cylinder at 3000 rpm all night.", set: { bore: 88, stroke: 64, cylinders: 1, cr: 8.5, rpm: 3000, map: 0.8, spark: 22, redline: 3600 } }, { id: "old", name: "Engine from 1960", about: "Low squeeze, weak fuel. See how far engines have come.", set: { cr: 7.5, spark: 15, burn: 70, late: 50 } }],
+  battery: [{ id: "bus", name: "Bus that charges at every stop", about: "Short bursts at 5 C.", set: { rate: 5, cell: "4680", cols: 14, rows: 10, flow: 14 } }, { id: "scooter", name: "Scooter with no cooling", about: "Air only. How hard can you ride?", set: { method: "air", cols: 8, rows: 4, rate: 2, duty: "climb", cell: "18650", flow: 2, inlet: 30, start: 30 } }, { id: "desert", name: "Charging in the heat", about: "45 °C outside, and the battery is already warm.", set: { inlet: 35, start: 42 } }],
+  silencer: [{ id: "generator", name: "Quiet generator", about: "A small engine that must not wake the camp.", set: { pipe: 28, body: 140, length: 350, packing: 20, firing: 50, flow: 25 } }],
+};
+const LINKS = {
+  turbine: [{ to: "generator", label: "Build its generator", make: (p, r) => ({ rpm: Math.max(20, Math.round(r.rpm)), poles: r.rpm < 150 ? 40 : r.rpm < 400 ? 28 : 12, gap: Math.round(Math.min(1500, Math.max(60, 180 * Math.cbrt(Math.max(0.05, r.power) * 100 / Math.max(20, r.rpm))))), load: "resistor" }) }, { to: "gears", label: "Speed it up with gears", make: (p, r) => ({ power: Math.max(0.001, +r.power.toFixed(3)), rpm: Math.min(30000, Math.round(r.rpm * 5)), ratio: 5, hours: 100000, shock: 1.35, helix: 15 }) }],
+  engine: [{ to: "silencer", label: "Quieten its exhaust", make: (p, r) => ({ temp: Math.round(Math.min(900, r.exhaustT)), firing: Math.round(p.rpm / 120 * p.cylinders) }) }, { to: "gears", label: "Send its power through gears", make: (p, r) => ({ power: +r.power.toFixed(1), rpm: p.rpm, shock: 1.5 }) }, { to: "shield", label: "Wrap its exhaust", make: (p, r) => ({ ...SHIELDWRAP, heat: Math.round(Math.min(200, Math.max(20, r.exhaustT / 8.5))) }) }],
+  motor: [{ to: "gears", label: "Send its power through gears", make: (p) => ({ power: +(p.torque * p.rpm / 9549).toFixed(2), rpm: p.rpm, helix: 25, finish: "ground" }) }],
+  battery: [{ to: "cell", label: "Look inside its cells", make: (p) => ({ format: p.cell, charge: p.rate }) }, { to: "shield", label: "Stop a fire between cells", make: () => ({ fire: "torch", heat: 60, m0: "aerogel", t0: 3, m1: "aluminium", t1: 1 }) }],
+  silencer: [], generator: MACHINES.generator.links, cell: MATERIALS.cell.links,
+};
+const SHIELDWRAP = { fire: "exhaust", m0: "steel", t0: 1.5, m1: "wool", t1: 12, m2: "none", t2: 0 };
 export const BENCHES = {
   turbine: {
-    title: "Wind turbine", goal: "Make a wind turbine quieter or stronger", icon: "turbine",
+    field: "air", title: "Wind turbine", goal: "Make a wind turbine quieter or stronger", icon: "turbine",
     intro: "Shape the blades, then see the power they make and hear the noise they send to a listener.",
     base: { blades: 3, radius: 8, hub: 20, chord: 100, twist: 100, pitch: 0, tsr: 7, tip: 75, rated: 40, serrated: false, wind: 8, average: 6, distance: 80 },
     groups: [
@@ -33,7 +44,7 @@ export const BENCHES = {
     steps: ["Press Listen here", "Keep this design to compare", "Lower Tip speed against wind to 5", "See how much quieter it got, and what it cost in power"],
   },
   engine: {
-    title: "Engine", goal: "Make an engine burn less fuel", icon: "engine", intro: "One cylinder followed through a full cycle. Change the squeeze, the spark and the fuel, and see where the energy goes.",
+    field: "heat", title: "Engine", goal: "Make an engine burn less fuel", icon: "engine", intro: "One cylinder followed through a full cycle. Change the squeeze, the spark and the fuel, and see where the energy goes.",
     base: { fuel: "petrol", bore: 82, stroke: 93, cylinders: 4, cr: 10.5, late: 40, rpm: 2500, map: 0.8, spark: 20, burn: 50, lambda: 1, wall: 140, redline: 6500, metal: "aluminium", crown: 8 },
     groups: [
       ["Shape", [N("bore", "Cylinder width", "mm", 40, 150, 1, "", { tune: true, soft: true }), N("stroke", "Piston travel", "mm", 40, 180, 1, "A long narrow cylinder loses less heat."), N("cylinders", "Cylinders", "", 1, 12, 1, ""), N("cr", "Compression ratio", ": 1", 7, 22, 0.1, "How hard the mixture is squeezed. More squeeze wrings out more work, until petrol starts to knock.", { tune: true })]],
@@ -54,7 +65,7 @@ export const BENCHES = {
     steps: ["Look at where the energy goes: most of it is heat", "Keep this design to compare", "Raise the compression ratio until it knocks", "Spark a little later to stop the knock, and check the fuel figure"],
   },
   battery: {
-    title: "Battery cooling", goal: "Keep an electric car's battery cool", icon: "battery", intro: "Lay out the cells, choose how they are cooled, and run a hard drive or a fast charge.",
+    field: "heat", title: "Battery cooling", goal: "Keep an electric car's battery cool", icon: "battery", intro: "Lay out the cells, choose how they are cooled, and run a hard drive or a fast charge.",
     base: { cell: "21700", cols: 16, rows: 12, gap: 8, method: "plate", coolant: "glycol", flow: 6, height: 3, serpentine: true, inlet: 22, start: 25, rate: 3, duty: "charge" },
     groups: [
       ["Pack", [pick("cell", "Cell", names(battery.CELLS), "Bigger cells are cheaper to build with but harder to cool in the middle."), N("cols", "Cells along the flow", "", 4, 40, 1, "A longer row means warmer coolant for the last cell.", { tune: true, soft: true }), N("rows", "Rows", "", 2, 24, 1, ""), N("gap", "Space between cells", "%", 2, 40, 1, "As a share of the cell's width.")]],
@@ -72,7 +83,7 @@ export const BENCHES = {
     steps: ["Press play and watch the cells warm up", "Keep this design to compare", "Switch the cooling to ribbons between the rows", "Compare the hottest cell and the pumping power"],
   },
   motor: {
-    title: "Motor cooling", goal: "Run an electric motor harder without overheating", icon: "motor", intro: "Ask a motor for its hardest work and watch where the heat collects.",
+    field: "heat", title: "Motor cooling", goal: "Run an electric motor harder without overheating", icon: "motor", intro: "Ask a motor for its hardest work and watch where the heat collects.",
     base: { gap: 140, length: 140, torque: 220, rpm: 6000, fill: 45, steel: "good", hairpin: false, potted: false, coolant: "glycol", flow: 8, depth: 5, inlet: 60, spray: 0 },
     groups: [
       ["The work", [N("torque", "Turning force", "Nm", 10, 800, 5, ""), N("rpm", "Speed", "rpm", 500, 18000, 100, "")]],
@@ -90,7 +101,7 @@ export const BENCHES = {
     steps: ["Find the hottest place in the picture", "Keep this design to compare", "Spray oil on the end windings", "See how much more force it can hold all day"],
   },
   silencer: {
-    title: "Silencer", goal: "Make an exhaust or a duct quieter", icon: "silencer", intro: "Watch sound waves bounce inside a silencer, hear the difference, then print it.",
+    field: "air", title: "Silencer", goal: "Make an exhaust or a duct quieter", icon: "silencer", intro: "Watch sound waves bounce inside a silencer, hear the difference, then print it.",
     base: { pipe: 50, body: 150, length: 400, chambers: 1, packing: 0, side: 0, tune: 100, temp: 350, firing: 100, flow: 60 },
     groups: [
       ["Body", [N("pipe", "Pipe width", "mm", 10, 150, 1, "Narrow pipes are quieter and choke the flow."), N("body", "Body width", "mm", 30, 400, 1, "The jump in width is what sends sound back.", { tune: true }), N("length", "Body length", "mm", 80, 1200, 5, "A chamber works best at a quarter of the sound's wavelength.", { tune: true }), N("chambers", "Chambers", "", 1, 4, 1, "Several unequal chambers cover each other's weak spots.", { tune: true })]],
@@ -106,22 +117,24 @@ export const BENCHES = {
     print: (r) => [{ name: "Silencer body", file: "silencer", meshes: silencerMesh(r) }],
     presets: [{ id: "simple", name: "One empty chamber", about: "The simplest silencer. Play it at different notes.", set: {} }, { id: "car", name: "Car silencer", about: "Three chambers and packing.", set: { chambers: 3, length: 600, body: 180, packing: 25 } }, { id: "bike", name: "Motorbike can", about: "A straight-through tube with thick packing: loud lows, soft highs.", set: { pipe: 45, body: 110, length: 420, packing: 28, firing: 130, flow: 70 } }, { id: "duct", name: "Fan duct", about: "Cool air and a humming fan.", set: { pipe: 120, body: 240, length: 900, packing: 50, temp: 20, firing: 180, flow: 90 } }],
     steps: ["Press play to hear it with and without the silencer", "Keep this design to compare", "Split the body into three chambers", "Listen again, and check the back pressure"],
-  },
+  }, ...MATERIALS, ...MACHINES,
 };
+for (const [k, l] of Object.entries(MORE)) BENCHES[k].presets.push(...l); for (const [k, l] of Object.entries(LINKS)) BENCHES[k].links = l;
 
 export const defaults = (id, preset) => ({ ...BENCHES[id].base, ...(BENCHES[id].presets.find((q) => q.id === preset)?.set || {}) });
 export const params = (id) => BENCHES[id].groups.flatMap((g) => g[1]);
 /** Keeps inputs inside what the bench can answer. */
-export function clean(id, p) { const out = { ...BENCHES[id].base }; for (const q of params(id)) { let v = p[q.key]; if (v === undefined) continue; if (q.options) { if (typeof out[q.key] === "boolean") v = v === true || v === "true"; if (String(v) in q.options) out[q.key] = v; } else if (Number.isFinite(+v)) out[q.key] = Math.min(q.max, Math.max(q.min, +v)); } for (const k in p) if (!(k in out)) continue; else if (!params(id).some((q) => q.key === k)) out[k] = p[k]; return BENCHES[id].tidy ? BENCHES[id].tidy(out) : out; }
+export function clean(id, p) { const out = { ...BENCHES[id].base }; for (const q of params(id)) { let v = p[q.key]; if (v === undefined) continue; if (q.text) out[q.key] = String(v).slice(0, 400); else if (q.options) { if (typeof out[q.key] === "boolean") v = v === true || v === "true"; if (String(v) in q.options) out[q.key] = v; } else if (Number.isFinite(+v)) out[q.key] = Math.min(q.max, Math.max(q.min, +v)); } for (const k in p) if (!(k in out)) continue; else if (!params(id).some((q) => q.key === k)) out[k] = p[k]; return BENCHES[id].tidy ? BENCHES[id].tidy(out) : out; }
 
 /** Tries small changes to every setting marked `tune`, keeps what helps, and stops when nothing does. Works on a copy. */
 export function improve(id, start, goal, { rounds = 14, keep = () => true } = {}) {
   const b = BENCHES[id], g = b.goals[goal], base = b.solve(clean(id, start), true); let best = clean(id, start), top = g.score(base, base), res = base, tries = 0; const tune = params(id).filter((q) => q.tune && !q.soft), size = Object.fromEntries(tune.map((q) => [q.key, 0.16]));
-  for (let k = 0; k < rounds; k++) { let moved = false; for (const q of tune) { for (const s of [1, -1]) { const span = q.max - q.min; let v = best[q.key] + s * Math.max(q.step, span * size[q.key]); v = Math.min(q.max, Math.max(q.min, Math.round(v / q.step) * q.step)); if (Math.abs(v - best[q.key]) < q.step / 2) continue; const t = clean(id, { ...best, [q.key]: +v.toFixed(4) }), r = b.solve(t, true), sc = g.score(r, base); tries++; if (sc > top + 1e-3 && keep(r)) { best = t; top = sc; res = r; moved = true; break; } } if (!moved) size[q.key] *= 0.6; } if (!moved && Math.max(...Object.values(size)) < 0.01) break; }
+  for (let k = 0; k < rounds; k++) { let moved = false; for (const q of tune) { for (const s of [1, -1]) { const span = q.max - q.min; let v = q.log ? best[q.key] * (1 + 2.2 * size[q.key]) ** s : best[q.key] + s * Math.max(q.step, span * size[q.key]); v = Math.min(q.max, Math.max(q.min, Math.round(v / q.step) * q.step)); if (Math.abs(v - best[q.key]) < q.step / 2) continue; const t = clean(id, { ...best, [q.key]: +v.toFixed(4) }), r = b.solve(t, true), sc = g.score(r, base); tries++; if (sc > top + 1e-3 && keep(r)) { best = t; top = sc; res = r; moved = true; break; } } if (!moved) size[q.key] *= 0.6; } if (!moved && Math.max(...Object.values(size)) < 0.01) break; }
   const changes = tune.filter((q) => Math.abs(best[q.key] - start[q.key]) > q.step / 2).map((q) => ({ key: q.key, label: q.label, unit: q.unit, from: start[q.key], to: best[q.key] })); return { p: best, result: b.solve(best), before: b.solve(clean(id, start)), changes, tries };
 }
 /** Settings that matter most here: each nudged by a tenth of its range, and what that does to a result. */
-export function levers(id, p, key) { const b = BENCHES[id], r0 = b.solve(p, true)[key]; return params(id).filter((q) => !q.options).map((q) => { const d = (q.max - q.min) * 0.05, up = clean(id, { ...p, [q.key]: p[q.key] + d }), dn = clean(id, { ...p, [q.key]: p[q.key] - d }), a = b.solve(up, true)[key] - r0, c = b.solve(dn, true)[key] - r0; return { key: q.key, label: q.label, up: a, down: c, size: Math.max(Math.abs(a), Math.abs(c)) }; }).sort((x, y) => y.size - x.size); }
+export function* leverSteps(id, p, key) { const b = BENCHES[id], r0 = b.solve(p, true)[key], out = []; for (const q of params(id)) { if (q.options || q.text) continue; const d = (q.max - q.min) * 0.05, up = clean(id, { ...p, [q.key]: q.log ? p[q.key] * 1.1 : p[q.key] + d }), dn = clean(id, { ...p, [q.key]: q.log ? p[q.key] / 1.1 : p[q.key] - d }); let a = 0, c = 0; try { a = b.solve(up, true)[key] - r0; c = b.solve(dn, true)[key] - r0; } catch { /* a setting with no answer moves nothing */ } if (Number.isFinite(a) && Number.isFinite(c)) out.push({ key: q.key, label: q.label, up: a, down: c, size: Math.max(Math.abs(a), Math.abs(c)) }); yield out; } return out.sort((x, y) => y.size - x.size); }
+export function levers(id, p, key) { const g = leverSteps(id, p, key); for (;;) { const { done, value } = g.next(); if (done) return value; } }
 
 // ---------------------------------------------------------------- parts to print
 function silencerMesh(r) {
