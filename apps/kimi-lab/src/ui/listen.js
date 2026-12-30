@@ -1,0 +1,13 @@
+// Kimi Lab: hear a result. Sounds are made from the calculated spectrum. The loudness on your speakers is not the real
+// loudness, but the difference between two sounds played here is the calculated one.
+import { bands } from "../sim/sound.js";
+let ctx, cur; const RATE = 32000;
+export function stop() { if (cur) { const c = cur; cur = null; c.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.06); setTimeout(() => { try { c.s.stop(); } catch {} }, 90); c.done?.(); } }
+export const playing = () => cur?.name || null;
+function start(name, data, gain, done) { ctx ||= new (window.AudioContext || window.webkitAudioContext)(); ctx.resume?.(); stop(); const b = ctx.createBuffer(1, data.length, RATE); b.copyToChannel(data, 0); const s = ctx.createBufferSource(), g = ctx.createGain(), lim = ctx.createDynamicsCompressor(); lim.threshold.value = -3; lim.ratio.value = 20; s.buffer = b; s.loop = true; g.gain.value = 0; g.gain.linearRampToValueAtTime(gain, ctx.currentTime + 0.08); s.connect(g).connect(lim).connect(ctx.destination); s.start(); cur = { name, s, g, done }; }
+/** tones: [[Hz, dB]]; every tone fits a whole number of times into the loop, so it never clicks. */
+function mix(tones, secs, am) { const n = Math.round(RATE * secs), out = new Float32Array(n); for (const [f, db, ph = Math.random() * 6.283] of tones) { const F = Math.round(f * secs) / secs; if (F <= 0 || F > RATE * 0.45) continue; const a = 10 ** (db / 20), w = 2 * Math.PI * F / RATE, c = 2 * Math.cos(w); let y1 = Math.sin(ph - w), y2 = Math.sin(ph - 2 * w); for (let i = 0; i < n; i++) { const y = c * y1 - y2; out[i] += a * y; y2 = y1; y1 = y; } } if (am) for (let i = 0; i < n; i++) out[i] *= am(i / n); return out; }
+/** Steady rushing noise from third-octave levels, swishing as blades pass. */
+export function rush(name, spectrum, { passing = 1, swish = 0, ref, done }) { const k = 26, tones = []; spectrum.forEach((db, b) => { const f = bands[b]; if (f < 40) return; for (let i = 0; i < k; i++) tones.push([f * 2 ** ((Math.random() - 0.5) / 3), db - 10 * Math.log10(k / 2)]); }); const turns = Math.max(2, Math.round(3 * passing)), secs = Math.min(8, Math.max(1.5, turns / passing)), deep = 10 ** (-(swish + 4) / 20), am = (t) => deep + (1 - deep) * (0.5 + 0.5 * Math.cos(2 * Math.PI * turns * t)) ** 1.5, d = mix(tones, secs, am); start(name, d, 0.16 / 10 ** (ref / 20), done); }
+export function engine(name, tones, { ref, done }) { start(name, mix(tones.map(([f, d], i) => [f, d, i * 1.3]), 1, (t) => 0.86 + 0.14 * Math.sin(2 * Math.PI * 7 * t)), 0.16 / 10 ** (ref / 20), done); }
+export const loudness = (list) => 10 * Math.log10(list.reduce((s, d) => s + 10 ** (d / 10), 0));

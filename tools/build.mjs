@@ -98,3 +98,5 @@ if (existsSync(join(root, "games"))) {
   }
 }
 for (const f of ["kimi-game.js", "kimi-game.min.js"]) console.log("dist/" + f, (readFileSync(join(root, "dist", f)).length / 1024).toFixed(0) + " KB");
+// Kimi Lab (apps/kimi-lab): a tool, not a game; its own small build
+if (existsSync(join(root, "apps/kimi-lab/build.mjs"))) await import("../apps/kimi-lab/build.mjs");
