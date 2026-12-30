@@ -145,6 +145,10 @@ The streams also ended with the whole app gone, and with it the panel that was m
 - **Memory**: the shell refuses to go live with under 450 MB free, warns under 1.2 GB, and stops the stream when memory is nearly gone or under heavy pressure, before the system closes the game.
 - A quality chosen before this version goes back to **Automatic** once; Automatic has a 480p · 30 fps step for a game drawing fewer than 24 frames a second; a chosen 60 fps is sent as 30 when the game itself draws fewer than 40.
 
+## Kimi Lab
+
+[`apps/kimi-lab`](apps/kimi-lab/README.md) is a virtual test bench that ships with KimiLM beside the games: a wind tunnel, and benches for wind turbines, engines, battery and motor cooling, and silencers. Open `dist/play/kimi-lab.html` in any browser to use it.
+
 ## Build and test
 
 ```sh

@@ -8,3 +8,4 @@ dist/voice/voice.json
 dist/voice/NOTICE.txt
 games/*/desktop/voice/
 __pycache__/
+apps/*/build/
