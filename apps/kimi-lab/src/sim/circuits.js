@@ -1,5 +1,5 @@
 // Kimi Lab: ready-made circuits. Each is drawn, works, and has goals it must meet.
-import { PARTS, pinsOf } from "./circuit.js";
+import { PARTS, pinsOf } from "./circuit.js"; import { MORE_CIRCUITS } from "./circuits-more.js";
 const P = (id, k, x, y, rot = 0, p = {}, more = {}) => ({ id, k, name: id, x, y, rot, p: { ...PARTS[k].def, ...p }, ...more });
 const gnd = (x, y) => ({ id: `g${x}_${y}`, k: "gnd", x, y, rot: 0, p: {} });
 /** Wires by the names of what they join: "R1.0", or a point "120,40", which joins whatever wire it lands on. */
@@ -23,4 +23,5 @@ export const CIRCUITS = [
 ];
 // the three phases start a third of a turn apart
 for (const c of CIRCUITS) if (c.phases) { c.parts.find((p) => p.id === "B").p.ph = -120; c.parts.find((p) => p.id === "Cc").p.ph = 120; }
+CIRCUITS.push(...MORE_CIRCUITS);
 export const circuit = (id) => JSON.parse(JSON.stringify(CIRCUITS.find((c) => c.id === id) || CIRCUITS[0]));

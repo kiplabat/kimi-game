@@ -4,7 +4,7 @@ let mod, t = null, job = 0, live = false, paused = false, passes = 3.2, last = 0
 const chan = new MessageChannel(); chan.port1.onmessage = () => tick();
 const again = () => chan.port2.postMessage(0);
 function send(done) {
-  const r = t.result(), g = t.g, msg = { type: done ? "done" : "progress", job, result: r, grid: { n: g.n, h: g.h, o: g.o, half: g.half, box: g.box }, of: passes, rate: g.n[0] * g.n[1] * g.n[2] * t.steps / Math.max(spent, 1) / 1000, hist: t.hist.slice(-1)[0] }, now = performance.now();
+  const r = t.result(), g = t.g, msg = { type: done ? "done" : "progress", job, result: r, grid: { n: g.n, h: g.h, o: g.o, half: g.half, box: g.box, zoom: g.zoom }, of: passes, rate: g.n[0] * g.n[1] * g.n[2] * t.steps / Math.max(spent, 1) / 1000, hist: t.hist.slice(-1)[0] }, now = performance.now();
   if (done || live || now - lastField > 5000) { lastField = now; msg.fields = t.fields(live); if (live || !t.sent) { msg.solid = Uint8Array.from(solidOf(t)); t.sent = true; } }
   postMessage(msg, msg.fields ? [msg.fields.buffer] : []);
 }
@@ -20,6 +20,6 @@ function tick() {
   } catch (e) { postMessage({ type: "error", job, text: e.message }); t = null; }
 }
 onmessage = ({ data: m }) => {
-  if (m.cmd === "start") { try { mod ||= new WebAssembly.Module(wasm); job = m.job; live = !!m.set.slice; paused = false; passes = m.passes || 3.2; spent = 0; last = lastField = 0; t = null; t = new Tunnel(mod).setup(m.parts, m.set); send(false); again(); } catch (e) { postMessage({ type: "error", job: m.job, text: /memory|Memory/.test(e.message) ? "This computer does not have enough free memory for this quality. Choose a quicker one." : e.message }); } }
+  if (m.cmd === "start") { try { mod ||= new WebAssembly.Module(wasm); job = m.job; live = !!m.set.slice; paused = false; passes = m.passes || (m.set.zoom ? 3.6 : 3.2); spent = 0; last = lastField = 0; t = null; t = new Tunnel(mod).setup(m.parts, m.set); send(false); again(); } catch (e) { postMessage({ type: "error", job: m.job, text: /memory|Memory/.test(e.message) ? "This computer does not have enough free memory for this quality. Choose a quicker one." : e.message }); } }
   else if (m.cmd === "pause") paused = true; else if (m.cmd === "resume") { if (paused) { paused = false; again(); } } else if (m.cmd === "stop") { if (t && !live && t.Fn) send(true); t = null; }
 };

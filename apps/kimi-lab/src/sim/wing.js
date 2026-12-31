@@ -1,7 +1,7 @@
 // Kimi Lab: lift of wings by the Hess–Smith panel method (sources and a vortex per element, the road as a mirror),
 // carried to a finite span with lifting-line theory. Thin wings are where a coarse airflow grid is weakest and this
 // is strongest: attached flow. It says when a wing is likely to stall; it cannot follow one that has.
-import { bounds, partMeshes, shapes } from "./geometry.js";
+import { at as layerAt } from "./air.js"; import { bounds, partMeshes, shapes } from "./geometry.js";
 
 function solve(A, b) {           // Gauss elimination, partial pivoting; A is an array of rows
   const n = b.length;
@@ -56,10 +56,10 @@ export function wing(part, speed, air, road) {
  *  beneath it is wide enough in cells for air to have flowed there. r: Tunnel.result(); h: cell size. */
 export function combine(r, parts, set, air, h) {
   if (r.slice) return r; const wings = [], out = { ...r, tunnelDrag: r.drag };
-  for (const p of parts) if (p.type === "wing") { try { const w = wing(p, set.speed, air, set.road && p.at[2] < p.p.chord * 2); if (Number.isFinite(w.lift)) wings.push({ id: p.id, name: p.name, ...w }); } catch { /* keep the tunnel's own figure */ } }
+  for (const p of parts) if (p.type === "wing") { try { const y = layerAt(set.layers, Math.max(0, p.at[2])), w = wing(p, set.speed * y.wind, y.dense === 1 ? air : { ...air, rho: air.rho * y.dense }, set.road && p.at[2] < p.p.chord * 2); if (Number.isFinite(w.lift)) wings.push({ id: p.id, name: p.name, ...w }); } catch { /* keep the tunnel's own figure */ } }
   out.per = r.per.map((q) => { const w = wings.find((x) => x.id === q.id); return w ? { ...q, drag: w.drag * w.n, lift: w.lift * w.n, theory: true } : q; });
   const body = out.per.filter((q) => !q.theory), low = parts.filter((p) => p.type !== "wing" && !p.spin).map((p) => bounds(partMeshes(p)).lo[2]);
-  out.gap = set.road && low.length ? Math.min(...low) / h : Infinity; out.bodyDrag = body.reduce((s, q) => s + q.drag, 0); out.wingLift = wings.reduce((s, w) => s + w.lift * w.n, 0); out.bodyLift = out.gap >= 4 ? body.reduce((s, q) => s + q.lift, 0) : null;
+  out.gap = !set.road || !low.length ? Infinity : r.gapCells !== undefined ? Math.max(r.gapCells, Math.min(...low) / h) : Math.min(...low) / h; out.bodyDrag = body.reduce((s, q) => s + q.drag, 0); out.wingLift = wings.reduce((s, w) => s + w.lift * w.n, 0); out.bodyLift = out.gap >= 4 ? body.reduce((s, q) => s + q.lift, 0) : null;
   out.drag = out.per.reduce((s, q) => s + q.drag, 0); const k = r.drag ? out.drag / r.drag : 1; out.cd = r.cd * k; out.cda = r.cda * k; out.power = out.drag * set.speed; out.lift = out.bodyLift === null ? null : out.bodyLift + out.wingLift; out.wings = wings;
   const e = Math.min(1.4, (10 / Math.max(r.across, 4)) ** 1.8), wd = out.drag - out.bodyDrag; out.likely = [out.bodyDrag / (1 + e) + wd * 0.8, out.bodyDrag * 1.15 + wd * 1.3];
   if (set.road && wings.length > 1 && parts.some((p) => p.spin)) out.likely[1] = Math.max(out.likely[1], out.drag * 2.2);        // open-wheel race cars read low here

@@ -27,6 +27,16 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 
 Print the mat (A4, Letter or A3), put the object in the middle, and film it from a video file, the computer's camera or, in KimiLM, a paired phone. The markers give the camera its place and the true size, so the twin comes out in millimetres. On rendered test films sizes came out within about 5 % along the length and up to 13 % high on small heights. It carves the outline: hollows that no outline shows (the inside of a cup) are not seen, and shiny or see-through objects need powder or tape. Then **Real size** makes it any size or model scale, and it can be cut, hollowed, joined with other parts and tested. STL, OBJ, PLY, 3MF and GLB files open the same way.
 
+## The air
+
+Height above the sea sets temperature, pressure and density by the standard atmosphere, up to 20 km. Layers give wind, side wind and density their own value at each height: wind over a town, a jet stream, cold air by the ground. Density layers use Yih's transform (the flow of a layered fluid without gravity), so buoyancy is left out. The tunnel has no compressibility: it warns above Mach 0.3 and is wrong near the speed of sound.
+
+**Look closer** runs one box again with cells four to five times finer, fed at its faces by the finished run. It works one way: what the box finds does not go back to the whole. Use it to see and compare the air under a floor or round a wing tip; take the total drag from the whole run.
+
+## Electronics
+
+91 kinds of part, analogue and digital, and 169 real part numbers with typical data-sheet values. Digital parts are behavioural: right logic, supply and drive limits, no exact timing. Where a chip's real pin order is not known to the lab, the board says so. Boards are refused for circuits on mains voltage.
+
 ## Kimi inside the lab
 
 `src/api.js` says what the lab can do in words a model can use. In KimiLM it is handed over with `kimi.agent.expose`, and the Ask Kimi panel has KimiLM's agent look, change, run and compare on the open screen. The same calls are on `window.kimiLab`.
@@ -63,7 +73,7 @@ sh apps/kimi-lab/src/core/build.sh        # only after changing a .c file (needs
 
 ## For agents
 
-`node apps/kimi-lab/mcp.mjs` is an MCP server (stdin and stdout, no packages): `list_benches`, `run_bench`, `improve_design`, `run_wind_tunnel`, `test_strength`, `run_circuit`, `make_board`, `export_stl`.
+`node apps/kimi-lab/mcp.mjs` is an MCP server (stdin and stdout, no packages): `list_benches`, `run_bench`, `improve_design`, `run_wind_tunnel`, `test_strength`, `run_circuit`, `find_component`, `make_board`, `export_stl`.
 
 ## Licence
 

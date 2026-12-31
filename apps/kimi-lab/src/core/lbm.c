@@ -26,6 +26,7 @@ static u32 *lk; static float *lkw,*lkn; static int nl,maxl;   // links: fluid ce
 static float Uin, Uground, Cs2; static int ground, inlet, outlet, nmean, wallfn; static float nuw;
 static double force[64*3], pforce[64*3];
 static float sx[64],sz[64],so[64];        // wheels: axis and rate, for the wall model
+static int open_; static float *far_[5];   // faces whose air is given (bit 0 front, 1 back, 2 near side, 3 far side, 4 top): rho', u, v, w a cell
 extern u8 __heap_base;
 
 EXPORT("bytes") double bytes(int x,int y,int z,int links){
@@ -42,7 +43,7 @@ EXPORT("init") int init(int x,int y,int z,int links){
   if(need>have){ if(__builtin_wasm_memory_grow(0,(u32)((need-have)/65536)+1)==(u32)-1) return 0; }
   A=take(4u*Q*N);B=take(4u*Q*N);solid=take(N);mask=take(4u*N);nu=take(4u*(nx+2));mean=take(16u*N);
   lk=take(12u*links);lkw=take(4u*links);lkn=take(12u*links);
-  for(int i=0;i<64;i++) so[i]=0; wallfn=0;
+  for(int i=0;i<64;i++) so[i]=0; wallfn=0; open_=0;
   __builtin_memset(A,0,8u*Q*N);__builtin_memset(solid,0,N);__builtin_memset(mask,0,4u*N);__builtin_memset(mean,0,16u*N);
   return 1; }
 
@@ -53,6 +54,12 @@ EXPORT("config") void config(float u,float ug,int gnd,int in,int out,float cs){ 
 // Wall model: 0 = plain no-slip (low speed, everything resolved); 1 = turbulent wall law with the air's real viscosity.
 EXPORT("walls") void setwalls(int on,float v){ wallfn=on; nuw=v; }
 
+// Faces whose air is given instead of mirrored: layers of wind, side wind, or a close-up inside a bigger run.
+static int fcells(int f){ return f<2?SX:f<4?(nx+2)*SY:(nx+2)*(ny+2); }
+EXPORT("face") u32 face(int f){ u32 b=16u*fcells(f), need=at+b+65536, have=__builtin_wasm_memory_size(0)*65536u;
+  if(need>have) if(__builtin_wasm_memory_grow(0,(need-have)/65536+1)==(u32)-1) return 0;
+  far_[f]=take(b); open_|=1<<f; return (u32)far_[f]; }
+
 // Reads the solid map: the links between air and solid, and the resting start.
 EXPORT("links") int links(void){
   nl=0; for(int k=0;k<N;k++) ((u32*)mask)[k]=solid[k]?0xffffffffu:0;
@@ -62,6 +69,7 @@ EXPORT("links") int links(void){
       // a link that crosses a mirror (the sides, the ceiling, the floor when it is not a road) meets the solid's image:
       // what comes back is written, mirrored, into the solid cell inside
       int Y=y+cy[i],Z=z+cz[i],my=(Y<1||Y>ny),mz=(Z<1||Z>nz); if(Z<1&&ground) continue;
+      if((Y<1&&(open_&4))||(Y>ny&&(open_&8))||(Z>nz&&(open_&16))) continue;
       if(my) Y=y; if(mz) Z=z;
       int s=(x+cx[i])*SX+Y*SY+Z; if(!solid[s]) continue;
       int o=op[i],j=0; for(;j<Q;j++) if(cx[j]==cx[o]&&cy[j]==(my?-cy[o]:cy[o])&&cz[j]==(mz?-cz[o]:cz[o])) break;
@@ -84,6 +92,11 @@ static inline float eq(int i,float r,float ux,float uy,float uz){   // equilibri
 
 EXPORT("start") void start(float u){
   for(int k=0;k<N;k++){ float v=solid[k]?0:u; for(int i=0;i<Q;i++) A[i*N+k]=eq(i,0,v,0,0); }
+  nmean=0; __builtin_memset(mean,0,16u*N); __builtin_memset(force,0,sizeof force); __builtin_memset(pforce,0,sizeof pforce); }
+
+// The same from a field: the host writes rho', u, v, w into the averages first.
+EXPORT("seed") void seed(void){
+  for(int k=0;k<N;k++){ float r=solid[k]?0:mean[k],u=solid[k]?0:mean[N+k],v=solid[k]?0:mean[2*N+k],w=solid[k]?0:mean[3*N+k]; for(int i=0;i<Q;i++) A[i*N+k]=eq(i,r,u,v,w); }
   nmean=0; __builtin_memset(mean,0,16u*N); __builtin_memset(force,0,sizeof force); __builtin_memset(pforce,0,sizeof pforce); }
 
 static float rho_at(int k){ float r=0; for(int i=0;i<Q;i++) r+=A[i*N+k]; return r; }
@@ -140,10 +153,15 @@ static void walls(void){
     int g=x*SX+y*SY,k=g+1;
     if(solid[k]){ for(int i=0;i<Q;i++) if(cz[i]>0){ int X=x+cx[i],Y=y+cy[i]; if(X<0||X>nx+1||Y<0||Y>ny+1) continue; int q=X*SX+Y*SY+1; A[i*N+g]=solid[q]?0:A[op[i]*N+q]; } continue; }
     float r=0,ux=0,uy=0,in=0; for(int j=0;j<Q;j++){ float f=A[j*N+k]; r+=f;ux+=cx[j]*f;uy+=cy[j]*f; if(cz[j]<0) in+=f; }
-    float ir=1.f/(1.f+r); ux*=ir;uy*=ir; if(x==0||x==nx+1){ ux=Uin;uy=0; }
+    float ir=1.f/(1.f+r); ux*=ir;uy*=ir; if(x==0||x==nx+1){ ux=(open_&1)?far_[0][4*(y*SY+1)+1]:Uin;uy=0; }
     float a=ux-Uground,U=__builtin_sqrtf(a*a+uy*uy)+1e-9f,v=wallfn?nuw:nu[x],q=v/(.5f*U),tur=wallfn?.0225f*pow18(q):0,t=q>tur?q:tur,keep=1.f-6.f*t; if(keep<0) keep=0;
     ux=Uground+a*keep;uy*=keep; float out=0; for(int i=0;i<Q;i++) if(cz[i]>0) out+=(A[i*N+g]=eq(i,r,ux,uy,0));
-    if(x>0&&x<=nx){ float m=(in-out)*6.f; for(int i=0;i<Q;i++) if(cz[i]>0) A[i*N+g]+=m*W[i]; } } }
+    if(x>0&&x<=nx){ float m=(in-out)*6.f; for(int i=0;i<Q;i++) if(cz[i]>0) A[i*N+g]+=m*W[i]; } }
+  for(int f=0;f<5;f++) if(open_>>f&1){ const float*a=far_[f]; int n=fcells(f);
+    for(int c=0;c<n;c++){ int k,in=0; if(f<2){ k=(f?(nx+1)*SX:0)+c; in=k+(f?-SX:SX); } else if(f<4){ int x=c/SY; k=x*SX+(f==3?(ny+1)*SY:0)+c%SY; in=k+(f==3?-SY:SY); } else { k=(c/(ny+2))*SX+(c%(ny+2))*SY+nz+1; in=k-1; }
+      if(f!=4&&ground&&k%SY==0) continue;                 // the road keeps its own rule
+      float r=a[4*c]; if(r>9.f){ r=solid[in]?0:rho_at(in); }            // no pressure given: take the air's own beside it
+      for(int i=0;i<Q;i++) A[i*N+k]=eq(i,r,a[4*c+1],a[4*c+2],a[4*c+3]); } } }
 
 #define L(i) wasm_v128_load(a[i]+z)
 #define add wasm_f32x4_add
