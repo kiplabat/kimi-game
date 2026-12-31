@@ -2,7 +2,7 @@
 import * as turbine from "./turbine.js"; import * as engine from "./engine.js"; import * as battery from "./battery.js"; import * as motor from "./motor.js"; import * as silencer from "./silencer.js";
 import { likeDB } from "./sound.js"; import { COOLANTS } from "./coolant.js"; import { heat, lines, METALS } from "./heat.js"; import { bounds, lathe, loft, merge, place, shapes } from "./geometry.js";
 
-import { N, f0, f1, names, pick } from "./bench.js"; import { MATERIALS } from "./benches-materials.js"; import { MACHINES } from "./benches-machines.js";
+import { N, f0, f1, names, pick } from "./bench.js"; import { MATERIALS } from "./benches-materials.js"; import { MACHINES } from "./benches-machines.js"; import { SPACE } from "./benches-space.js"; import { FLIGHT } from "./benches-flight.js"; import { MATTER } from "./benches-matter.js";
 
 const MORE = {
   turbine: [{ id: "school", name: "School project", about: "One metre across, printed blades, tested behind a fan.", set: { radius: 0.5, hub: 5, rated: 0.2, tsr: 5, tip: 45, wind: 6, average: 4, distance: 10 } }, { id: "two", name: "Two blades", about: "Cheaper, faster and louder. Is it worth it?", set: { blades: 2, tsr: 9, tip: 85 } }, { id: "sea", name: "Out at sea", about: "12 megawatts, where nobody hears it.", set: { radius: 80, hub: 130, tsr: 9, tip: 95, rated: 8000, average: 10, distance: 1000 } }],
@@ -117,7 +117,7 @@ export const BENCHES = {
     print: (r) => [{ name: "Silencer body", file: "silencer", meshes: silencerMesh(r) }],
     presets: [{ id: "simple", name: "One empty chamber", about: "The simplest silencer. Play it at different notes.", set: {} }, { id: "car", name: "Car silencer", about: "Three chambers and packing.", set: { chambers: 3, length: 600, body: 180, packing: 25 } }, { id: "bike", name: "Motorbike can", about: "A straight-through tube with thick packing: loud lows, soft highs.", set: { pipe: 45, body: 110, length: 420, packing: 28, firing: 130, flow: 70 } }, { id: "duct", name: "Fan duct", about: "Cool air and a humming fan.", set: { pipe: 120, body: 240, length: 900, packing: 50, temp: 20, firing: 180, flow: 90 } }],
     steps: ["Press play to hear it with and without the silencer", "Keep this design to compare", "Split the body into three chambers", "Listen again, and check the back pressure"],
-  }, ...MATERIALS, ...MACHINES,
+  }, ...MATERIALS, ...MACHINES, ...SPACE, ...FLIGHT, ...MATTER,
 };
 for (const [k, l] of Object.entries(MORE)) BENCHES[k].presets.push(...l); for (const [k, l] of Object.entries(LINKS)) BENCHES[k].links = l;
 
