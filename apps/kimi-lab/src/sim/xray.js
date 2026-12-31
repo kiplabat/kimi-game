@@ -1,7 +1,7 @@
 // Kimi Lab: X-rays and matter. Absorption, scattering, edges and lines of 98 elements come from the evaluated tables of
 // Elam, Ravel and Sieber (xraydb, public domain). Fluorescence follows Sherman's equation, with the enhancement of one
 // element by another; the detector, scatter and counting are added so a spectrum looks like the one on the bench.
-import T from "../data/xray.json"; import { clamp } from "./geometry.js";
+import T from "../data/xray.json" with { type: "json" }; import { clamp } from "./geometry.js";
 export const EL = Object.fromEntries(T.el.map((e, i) => [e.s, { ...e, z: i + 1 }])), SYM = T.el.map((e) => e.s);
 const lin = (xs, ys, x) => { let a = 0, b = xs.length - 1; if (x <= xs[0]) { a = 0; b = 1; } else if (x >= xs[b]) a = b - 1; else while (b - a > 1) { const m = (a + b) >> 1; xs[m] <= x ? a = m : b = m; } const y0 = ys[a], y1 = ys[b]; if (y0 <= 0 || y1 <= 0) return Math.max(0, y0 + (y1 - y0) * (x - xs[a]) / (xs[b] - xs[a])); return y0 * (y1 / y0) ** (Math.log(x / xs[a]) / Math.log(xs[b] / xs[a])); };
 export const photo = (s, E) => lin(EL[s].e, EL[s].p, E), incoh = (s, E) => lin(T.E, EL[s].i, E), coh = (s, E) => lin(T.E, EL[s].c, E), mu = (s, E) => photo(s, E) + incoh(s, E) + coh(s, E);    // cm²/g, E in eV
@@ -39,5 +39,5 @@ export function solve(p) {
   let sd = 11; const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, noisy = Float64Array.from(sp, (v) => { if (v > 40) return Math.max(0, Math.round(v + Math.sqrt(v) * Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(6.2832 * rnd()))); let L = Math.exp(-v), k = 0, q = rnd(); while (q > L) { k++; q *= rnd(); } return k; });
   const at = p.energy * 1000, m = muMix(w, at), through = Math.exp(-m * rhoT), curve = []; for (let i = 0; i <= 260; i++) { const E = 1000 * 150 ** (i / 260); curve.push([E / 1000, muMix(w, E), muMix(w, E, photo), muMix(w, E, incoh) + muMix(w, E, coh)]); }
   const vis = els.filter((e) => e.seen), hidden = els.filter((e) => !e.seen && !e.dark), tot = noisy.reduce((a, v) => a + v, 0);
-  return { spectrum: noisy, clean: sp, chE, lines: lines.sort((a, b) => b.I - a.I), els, w, through: through * 100, half: Math.LN2 / (m * p.density) * 10, mu: m, found: vis.length, missed: hidden.length + els.filter((e) => e.dark).length, total: tot, rate: tot / p.time, best: vis.length ? Math.min(...vis.map((e) => e.lod)) * 1e6 : NaN, curve, dead: Math.min(95, tot / p.time * 1.2e-6 * 100), names: vis.map((e) => e.s), dark: els.filter((e) => e.dark).map((e) => e.s), hidden: hidden.map((e) => e.s), width: fwhm(d, 5899), clamp };
+  return { spectrum: noisy, clean: sp, chE, lines: lines.sort((a, b) => b.I - a.I), els, w, through: through * 100, half: Math.LN2 / (m * p.density) * 10, mu: m, found: vis.length, missed: hidden.length + els.filter((e) => e.dark).length, total: tot, rate: tot / p.time, best: Math.min(1, ...(vis.length ? vis : hidden).map((e) => e.lod)) * 1e6, curve, dead: Math.min(95, tot / p.time * 1.2e-6 * 100), names: vis.map((e) => e.s), dark: els.filter((e) => e.dark).map((e) => e.s), hidden: hidden.map((e) => e.s), width: fwhm(d, 5899), clamp };
 }
