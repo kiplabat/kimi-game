@@ -4,6 +4,7 @@
 import { clamp } from "./geometry.js";
 export const FUELS = {
   petrol: { name: "Petrol (95)", lhv: 43.4e6, afr: 14.6, on: 95, co2: 3.09 }, premium: { name: "Racing petrol (102)", lhv: 43e6, afr: 14.4, on: 102, co2: 3.09 }, ethanol: { name: "Ethanol", lhv: 26.8e6, afr: 9, on: 109, co2: 1.91 },
+  methanol: { name: "Methanol", lhv: 19.9e6, afr: 6.45, on: 109, co2: 1.37 }, lpg: { name: "Bottled gas (LPG)", lhv: 46.1e6, afr: 15.6, on: 108, co2: 3.0 }, hydrogen: { name: "Hydrogen", lhv: 120e6, afr: 34.3, on: 130, co2: 0 }, ammonia: { name: "Ammonia with a little hydrogen", lhv: 20.5e6, afr: 6.3, on: 125, co2: 0 }, biodiesel: { name: "Biodiesel", lhv: 37.5e6, afr: 12.5, on: 0, co2: 0.4, ci: true },
   gas: { name: "Natural gas", lhv: 50e6, afr: 17.2, on: 122, co2: 2.75 }, diesel: { name: "Diesel", lhv: 42.6e6, afr: 14.5, on: 0, co2: 3.16, ci: true },
 };
 const R = 287, cv = (T) => R / (0.35 - 6e-5 * T + 1e-8 * T * T), RAD = Math.PI / 180;     // gamma = 1.35 - 6e-5 T + 1e-8 T² (Brunt)

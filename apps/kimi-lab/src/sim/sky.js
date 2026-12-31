@@ -1,0 +1,16 @@
+// Kimi Lab: worlds to leave and to land on: gravity, size, and the air at every height. Earth is the US Standard
+// Atmosphere 1976 (exact layers to 86 km, its table above); the others are tables read off published profiles.
+const L = Math.log, table = (rows) => (h) => { if (h <= rows[0][0]) return [rows[0][1], rows[0][2]]; let i = 0; while (i < rows.length - 2 && h > rows[i + 1][0]) i++; const [a, Ta, ra] = rows[i], [b, Tb, rb] = rows[i + 1], t = (h - a) / (b - a); return [Ta + (Tb - Ta) * Math.min(1, t), Math.exp(L(ra) + (L(rb) - L(ra)) * t)]; };
+// height km, K, kg/m³
+const LOW = [[0, -6.5], [11, 0], [20, 1], [32, 2.8], [47, 0], [51, -2.8], [71, -2]], HIGH = table([[86, 186.87, 6.958e-6], [90, 186.87, 3.416e-6], [100, 195.08, 5.604e-7], [110, 240, 9.708e-8], [120, 360, 2.222e-8], [130, 469.3, 8.152e-9], [150, 634.4, 2.076e-9], [200, 854.6, 2.541e-10], [250, 941.3, 6.073e-11], [300, 976, 1.916e-11], [400, 995.8, 2.803e-12], [500, 999.2, 5.215e-13], [700, 1000, 3.07e-14], [1000, 1000, 3.561e-15]]);
+function earth(h) { if (h >= 86) return HIGH(h); const H = 6356.766 * h / (6356.766 + h); let T = 288.15, p = 101325; for (let i = 0; i < LOW.length; i++) { const [b, l] = LOW[i], top = Math.min(H, LOW[i + 1]?.[0] ?? 84.852), d = top - b; if (d <= 0) break; const T1 = T + l * d; p *= l ? (T / T1) ** (34.16319 / l) : Math.exp(-34.16319 * d / T); T = T1; if (H <= top) break; } return [T, p / (287.053 * T)]; }
+/** mu m³/s², R m, R gas J/kgK, g ratio of heats, k: Sutton and Graves' heating constant, spin m/s at the equator, top: where the air is taken to start (km) */
+export const WORLDS = {
+  earth: { name: "Earth", mu: 3.986004e14, R: 6371000, Rg: 287.05, g: 1.4, k: 1.7415e-4, spin: 465, top: 122, air: earth }, moon: { name: "The Moon", mu: 4.9028e12, R: 1737400, Rg: 287, g: 1.4, k: 0, spin: 5, top: 30, air: () => [250, 0] },
+  mars: { name: "Mars", mu: 4.28284e13, R: 3389500, Rg: 191.2, g: 1.33, k: 1.9027e-4, spin: 241, top: 125, air: table([[0, 214, 0.0155], [10, 205, 0.0065], [20, 190, 0.00248], [30, 175, 8.6e-4], [40, 162, 2.8e-4], [50, 152, 8.2e-5], [60, 144, 2.3e-5], [80, 139, 1.5e-6], [100, 139, 8.5e-8], [125, 145, 3e-9], [200, 200, 5e-12]]) },
+  venus: { name: "Venus", mu: 3.24859e14, R: 6051800, Rg: 191.4, g: 1.29, k: 1.896e-4, spin: 2, top: 145, air: table([[0, 735, 64.8], [10, 658, 37.7], [20, 580, 20.4], [30, 497, 10.2], [40, 417, 4.4], [50, 348, 1.59], [60, 263, 0.469], [70, 230, 0.0839], [80, 197, 0.0119], [90, 169, 1.15e-3], [100, 175, 7.89e-5], [120, 170, 5e-7], [145, 180, 1e-9], [200, 250, 1e-13]]) },
+  titan: { name: "Titan", mu: 8.978e12, R: 2574700, Rg: 297, g: 1.4, k: 1.7407e-4, spin: 12, top: 1200, air: table([[0, 94, 5.43], [10, 84, 3.48], [20, 76, 2.2], [40, 70, 0.83], [60, 71, 0.31], [100, 140, 0.027], [150, 170, 0.0054], [200, 173, 0.0018], [300, 180, 2.5e-4], [500, 178, 8e-6], [700, 170, 3.4e-7], [1000, 160, 2e-9], [1200, 160, 1e-10]]) },
+};
+/** {T K, rho, p, c} at a height in metres. */
+export function sky(world, h) { const w = WORLDS[world], [T, rho] = w.air(Math.max(0, h) / 1000); return { T, rho, p: rho * w.Rg * T, c: Math.sqrt(w.g * w.Rg * T) }; }
+export const names = Object.fromEntries(Object.entries(WORLDS).map(([k, w]) => [k, w.name]));

@@ -1,0 +1,81 @@
+# key|name|group|SMILES|look-up name|about
+h2|Hydrogen|Gases|[H][H]||The lightest fuel. Rockets burn it cold and liquid.
+o2|Oxygen|Gases|O=O||What fires and lungs need.
+n2|Nitrogen|Gases|N#N||Four fifths of the air. Its triple bond makes it lazy.
+o3|Ozone|Gases|[O-][O+]=O||Three oxygens. High up it stops ultraviolet light.
+co|Carbon monoxide|Gases|[C-]#[O+]|carbon monoxide|Comes from starved fires. Poisonous, with no smell.
+co2|Carbon dioxide|Gases|O=C=O||What burning and breathing leave. It warms the planet.
+ch4|Methane|Gases|C||Natural gas, and the fuel of new rocket engines.
+nh3|Ammonia|Gases|N||The start of fertiliser. Carries hydrogen without carbon.
+n2o|Nitrous oxide|Gases|[N-]=[N+]=O|nitrous oxide|Laughing gas, and an oxidiser for small hybrid engines.
+no|Nitric oxide|Gases|[N]=O|nitric oxide|Made in hot flames. The start of smog.
+no2|Nitrogen dioxide|Gases|N(=O)[O]|nitrogen dioxide|The brown of city smog.
+so2|Sulfur dioxide|Gases|O=S=O||From burning coal and from volcanoes. Makes acid rain.
+h2s|Hydrogen sulfide|Gases|S|hydrogen sulfide|Rotten eggs. Deadly in small amounts.
+hcl|Hydrogen chloride|Gases|Cl|hydrogen chloride|In water it is hydrochloric acid.
+sf6|Sulfur hexafluoride|Gases|FS(F)(F)(F)(F)F||Insulates big switches. A very strong greenhouse gas.
+h2o|Water|Everyday|O||Bent, so one side pulls. That is why it is liquid.
+h2o2|Hydrogen peroxide|Everyday|OO|hydrogen peroxide|Bleach when weak. Strong, it has powered small rockets.
+ethanol|Ethanol|Everyday|CCO||The alcohol in drinks, and a fuel.
+methanol|Methanol|Everyday|CO||The simplest alcohol. A fuel for ships, and poisonous.
+isopropanol|Rubbing alcohol|Everyday|CC(C)O|isopropanol|Cleans and disinfects.
+acetone|Acetone|Everyday|CC(=O)C||Nail polish remover.
+acetic|Vinegar acid|Everyday|CC(=O)O|acetic acid|A few per cent of it makes vinegar.
+glucose|Glucose|Everyday|OCC1OC(O)C(O)C(O)C1O|glucose|The sugar your cells burn.
+citric|Citric acid|Everyday|OC(=O)CC(O)(CC(=O)O)C(=O)O||The sour in lemons.
+urea|Urea|Everyday|NC(=O)N||Fertiliser, and what cleans diesel exhaust.
+caffeine|Caffeine|Medicine and food|Cn1cnc2c1c(=O)n(C)c(=O)n2C||Blocks the signal that you are tired.
+aspirin|Aspirin|Medicine and food|CC(=O)Oc1ccccc1C(=O)O|aspirin|Pain relief, first from willow bark.
+paracetamol|Paracetamol|Medicine and food|CC(=O)Nc1ccc(O)cc1|paracetamol|Pain and fever relief.
+ibuprofen|Ibuprofen|Medicine and food|CC(C)Cc1ccc(cc1)C(C)C(=O)O||Calms swelling.
+artemisinin|Artemisinin|Medicine and food|CC1CCC2C(C)C(=O)OC3OC4(C)CCC1C23OO4||Malaria medicine from sweet wormwood. The two joined oxygens do the work.
+penicillin|Penicillin G|Medicine and food|CC1(C)SC2C(NC(=O)Cc3ccccc3)C(=O)N2C1C(=O)O|penicillin G|The first antibiotic. The tight square ring is the weapon.
+vitc|Vitamin C|Medicine and food|OCC(O)C1OC(=O)C(O)=C1O|ascorbic acid|Our bodies cannot make it.
+vanillin|Vanillin|Medicine and food|COc1cc(C=O)ccc1O||The smell of vanilla.
+capsaicin|Capsaicin|Medicine and food|COc1cc(CNC(=O)CCCCC=CC(C)C)ccc1O||The burn in chillies.
+menthol|Menthol|Medicine and food|CC(C)C1CCC(C)CC1O||Tricks your cold sensors.
+propane|Propane|Fuels|CCC||Bottled gas.
+butane|Butane|Fuels|CCCC||Lighter fuel. Turns liquid under light pressure.
+octane|Octane|Fuels|CCCCCCCC||A part of petrol, and one that knocks.
+isooctane|Isooctane|Fuels|CC(C)CC(C)(C)C|2,2,4-trimethylpentane|Defines 100 octane: branched molecules resist knocking.
+dodecane|Dodecane|Fuels|CCCCCCCCCCCC||Stands in for kerosene and jet fuel.
+cetane|Cetane|Fuels|CCCCCCCCCCCCCCCC|hexadecane|Defines 100 on the diesel scale: it lights easily.
+ethylene|Ethylene|Fuels|C=C||The start of most plastic. Also ripens fruit.
+acetylene|Acetylene|Fuels|C#C||The hottest common torch flame.
+hydrazine|Hydrazine|Fuels|NN|hydrazine|Falls apart over a catalyst and steers satellites. Very poisonous.
+mmh|Monomethylhydrazine|Fuels|CNN|methylhydrazine|Lights by itself on touching its oxidiser. Spacecraft store it for years.
+n2o4|Dinitrogen tetroxide|Fuels|O=[N+]([O-])[N+](=O)[O-]|dinitrogen tetroxide|The storable oxidiser that goes with it.
+dme|Dimethyl ether|Fuels|COC|dimethyl ether|A clean stand-in for diesel.
+fame|Biodiesel|Fuels|CCCCCCCCC=CCCCCCCCC(=O)OC|methyl oleate|Made from plant oil and methanol.
+benzene|Benzene|Building blocks|c1ccccc1||The ring that much of chemistry is built on. Causes cancer.
+toluene|Toluene|Building blocks|Cc1ccccc1||Paint thinner.
+styrene|Styrene|Building blocks|C=Cc1ccccc1||Links up into polystyrene.
+phenol|Phenol|Building blocks|Oc1ccccc1||The first disinfectant, and the start of phenolic resin for heat shields.
+formaldehyde|Formaldehyde|Building blocks|C=O||The other half of phenolic resin.
+naphthalene|Naphthalene|Building blocks|c1ccc2ccccc2c1||Moth balls.
+bpa|Bisphenol A|Building blocks|CC(C)(c1ccc(O)cc1)c1ccc(O)cc1|bisphenol A|Half of epoxy resin, the glue in carbon fibre.
+caprolactam|Caprolactam|Building blocks|O=C1CCCCCN1||Opens and links into nylon.
+lactic|Lactic acid|Building blocks|CC(O)C(=O)O||From sour milk to PLA for 3D printers.
+terephthalic|Terephthalic acid|Building blocks|OC(=O)c1ccc(cc1)C(=O)O|terephthalic acid|Half of the plastic in drink bottles.
+siloxane|Silicone ring|Building blocks|C[Si]1(C)O[Si](C)(C)O[Si](C)(C)O[Si](C)(C)O1|octamethylcyclotetrasiloxane|Opens into silicone rubber.
+ec|Ethylene carbonate|Batteries|O=C1OCCO1|ethylene carbonate|Dissolves the salt in lithium cells and forms the skin that protects graphite.
+dmc|Dimethyl carbonate|Batteries|COC(=O)OC|dimethyl carbonate|Thins the electrolyte. It burns.
+fec|Fluoroethylene carbonate|Batteries|O=C1OCC(F)O1||A few per cent of it keeps silicon anodes alive.
+quinone|Benzoquinone|Batteries|O=C1C=CC(=O)C=C1|benzoquinone|Stores charge in flow batteries without metal.
+r134a|R-134a|Cooling and fire|FCC(F)(F)F|1,1,1,2-tetrafluoroethane|Fridge fluid of the 1990s. Being phased out for the climate.
+r1234yf|R-1234yf|Cooling and fire|C=C(F)C(F)(F)F|2,3,3,3-tetrafluoropropene|Car air conditioning today.
+r32|R-32|Cooling and fire|FCF|difluoromethane|Common in new room coolers.
+r290|R-290|Cooling and fire|CCC|propane|Propane as fridge fluid: efficient, natural, and it burns.
+novec|Fire-fighting fluid|Cooling and fire|FC(F)(F)C(F)(F)C(=O)C(F)(C(F)(F)F)C(F)(F)F|756-13-8|Puts out fires without water, and cools chips by boiling on them.
+glycol|Ethylene glycol|Cooling and fire|OCCO|ethylene glycol|Antifreeze. Sweet, and poisonous.
+glycerol|Glycerol|Cooling and fire|OCC(O)CO||Harmless antifreeze, soap and sweets.
+paraffin|Paraffin wax|Cooling and fire|CCCCCCCCCCCCCCCCCC|octadecane|Soaks up heat as it melts. Also a fuel for hybrid rockets.
+ptfe|Piece of non-stick plastic|Cooling and fire|FC(F)(F)C(F)(F)C(F)(F)C(F)(F)F|decafluorobutane|Fluorine wraps the chain so nothing sticks.
+glycine|Glycine|Life|NCC(=O)O||The smallest building block of protein. Found in comets.
+adenine|Adenine|Life|Nc1ncnc2nc[nH]c12||One of the four letters of DNA.
+dopamine|Dopamine|Life|NCCc1ccc(O)c(O)c1||Carries the feeling of wanting between nerves.
+cholesterol|Cholesterol|Life|CC(C)CCCC(C)C1CCC2C1(CCC3C2CC=C4C3(CCC(C4)O)C)C||Keeps cell walls supple. Too much clogs pipes.
+hcn|Hydrogen cyanide|Space|C#N|hydrogen cyanide|A deadly gas found between the stars and on Titan.
+formic|Formic acid|Space|OC=O|formic acid|Ant sting, and a cloud between the stars.
+ethane|Ethane|Space|CC||Fills the lakes of Titan together with methane.
+c60|Buckyball|Space||fullerene|Sixty carbons in a football. Seen around dying stars.
