@@ -54,7 +54,7 @@ export function merge(meshes) {
   let np = 0, ni = 0; for (const m of meshes) { np += m.pos.length; ni += m.idx.length; }
   const pos = new Float32Array(np), idx = new Uint32Array(ni); let p = 0, i = 0;
   for (const m of meshes) { pos.set(m.pos, p); for (let k = 0; k < m.idx.length; k++) idx[i + k] = m.idx[k] + p / 3; p += m.pos.length; i += m.idx.length; }
-  return { pos, idx };
+  return { pos, idx, pieces: meshes };      // pieces that overlap are cut into cells one by one, or their overlap would count as air
 }
 /** Moves a mesh: turned about its own origin (degrees: pitch nose-up, yaw, roll), then shifted. */
 export function place(m, at = [0, 0, 0], rot = [0, 0, 0], flipY = false) {
@@ -164,6 +164,34 @@ export const shapes = {
   },
 };
 
+// ---- more shapes. Built along z where that is natural, then laid down by `aim`.
+const ringAt = (z, m, f) => Array.from({ length: m }, (_, j) => { const t = j / m * TAU, r = f(t); return [Math.cos(t) * r, Math.sin(t) * r, z]; });
+/** Lays a shape built from its base upwards along the wind ("x", underside at 0), across it ("y", middle at 0) or leaves it standing ("z"). */
+function aim(m, along, R, H) { if (along === "z") return m; const p = m.pos; for (let i = 0; i < p.length; i += 3) { const [x, y, z] = [p[i], p[i + 1], p[i + 2]]; if (along === "x") { p[i] = z; p[i + 1] = y; p[i + 2] = x + R; } else { p[i] = x; p[i + 1] = z - H / 2; p[i + 2] = y; } } return orient(m); }
+const at = (m, v) => { for (let i = 0; i < m.pos.length; i++) m.pos[i] += v[i % 3]; return m; };
+const foil = (sections) => loft(sections.map(({ y, c, x, z, a, t }) => naca(0, 0.4, t, 14).map(([u, w]) => { const X = (u - 0.3) * c, Z = w * c; return [x + X * Math.cos(a) + Z * Math.sin(a), y, z - X * Math.sin(a) + Z * Math.cos(a)]; })));
+Object.assign(shapes, {
+  tube: ({ radius, wall, length, along = "x" }) => { const r = Math.max(radius * 0.02, radius - wall); return aim(lathe([[r, 0], [radius, 0], [radius, length], [r, length]], 56), along, radius, length); },
+  ring: ({ radius, thick, along = "x" }) => { const n = 20; return aim(lathe(Array.from({ length: n }, (_, i) => { const t = i / n * TAU; return [Math.max(thick * 0.02, radius - thick / 2 + thick / 2 * Math.cos(t)), thick / 2 + thick / 2 * Math.sin(t)]; }), 64), along, radius, thick); },
+  capsule: ({ length, radius, along = "x" }) => { const L = Math.max(length, 2 * radius), n = 9, P = []; for (let i = 0; i <= n; i++) { const t = i / n * Math.PI / 2; P.push([radius * Math.sin(t), radius - radius * Math.cos(t)]); } for (let i = n; i >= 0; i--) { const t = i / n * Math.PI / 2; P.push([radius * Math.sin(t), L - radius + radius * Math.cos(t)]); } return aim(lathe(P, 40), along, radius, L); },
+  dome: ({ radius, height }) => lathe([[0, 0], ...Array.from({ length: 15 }, (_, i) => { const t = i / 14 * Math.PI / 2; return [radius * Math.cos(t), height * Math.sin(t)]; })], 56),
+  prism: ({ sides, radius, length, along = "z", taper = 1 }) => { const n = Math.max(3, Math.round(sides)), q = (z, k) => Array.from({ length: n }, (_, j) => { const t = (j + 0.5) / n * TAU; return [Math.cos(t) * radius * k, Math.sin(t) * radius * k, z]; }); return aim(loft([q(0, 1), q(length, Math.max(0.01, taper))]), along, radius * Math.cos(Math.PI / n), length); },
+  pyramid: ({ length, width, height, top = 0 }) => { const q = (z, k) => [[length / 2 * (1 - k), width / 2 * k, z], [length / 2 * (1 - k), -width / 2 * k, z], [length / 2 * (1 + k), -width / 2 * k, z], [length / 2 * (1 + k), width / 2 * k, z]]; return loft([q(0, 1), q(height, Math.max(0.004, top / 100))]); },
+  arch: ({ radius, thick, width, angle = 180 }) => { const n = Math.max(6, Math.round(angle / 6)), A = clamp(angle, 10, 350) * Math.PI / 180, r = Math.max(0.01 * radius, radius - thick); return loft(Array.from({ length: n + 1 }, (_, i) => { const t = Math.PI / 2 + A / 2 - i / n * A, c = Math.cos(t), s = Math.sin(t); return [[radius + r * c, width / 2, r * s], [radius + radius * c, width / 2, radius * s], [radius + radius * c, -width / 2, radius * s], [radius + r * c, -width / 2, r * s]]; })); },
+  bend: ({ radius, thick, angle = 90 }) => { const n = Math.max(6, Math.round(angle / 5)), A = clamp(angle, 5, 350) * Math.PI / 180, R = Math.max(radius, thick * 0.55), m = 28; return loft(Array.from({ length: n + 1 }, (_, i) => { const t = i / n * A; return Array.from({ length: m }, (_, j) => { const f = j / m * TAU, q = R + thick / 2 * Math.cos(f); return [q * Math.sin(t), thick / 2 * Math.sin(f), thick / 2 + R - q * Math.cos(t)]; }); })); },
+  spring: ({ radius, wire, turns, height }) => { const n = Math.round(turns * 28), m = 10, H = Math.max(height, turns * wire * 1.05) - wire, R = radius - wire / 2, sl = H / (turns * TAU * R); return loft(Array.from({ length: n + 1 }, (_, i) => { const t = i / n * turns * TAU, z = wire / 2 + H * i / n, k = Math.hypot(1, sl); return Array.from({ length: m }, (_, j) => { const f = j / m * TAU, u = wire / 2 * Math.cos(f), v = wire / 2 * Math.sin(f); return [(R + u) * Math.cos(t) + v * sl / k * Math.sin(t), (R + u) * Math.sin(t) - v * sl / k * Math.cos(t), z + v / k]; }); })); },
+  gear: ({ radius, width, teeth, along = "y" }) => { const n = Math.max(6, Math.round(teeth)), m = 2 * radius / (n + 2), ro = radius, ri = radius - 2.25 * m, prof = [[0, ri], [0.12, ri], [0.3, (ro + ri) / 2 + 0.1 * m], [0.4, ro], [0.6, ro], [0.7, (ro + ri) / 2 + 0.1 * m], [0.88, ri]], q = (z) => Array.from({ length: n * prof.length }, (_, i) => { const [u, r] = prof[i % prof.length], t = (Math.floor(i / prof.length) + u) / n * TAU; return [r * Math.cos(t), r * Math.sin(t), z]; }); return aim(loft([q(0), q(width)]), along, radius, width); },
+  star: ({ points, radius, inner, length, along = "z" }) => { const n = Math.max(3, Math.round(points)); return aim(loft([0, length].map((z) => Array.from({ length: 2 * n }, (_, i) => { const r = i % 2 ? radius * inner / 100 : radius, t = i / (2 * n) * TAU; return [r * Math.cos(t), r * Math.sin(t), z]; }))), along, radius, length); },
+  beam: ({ length, width, height, thick, kind = "i" }) => { const t = Math.min(thick, height / 2.2, width / 2.2), b = (x, y, z, w, h) => at(shapes.box({ length, width: w, height: h }), [x, y, z]); return merge(kind === "i" ? [b(0, 0, 0, width, t), b(0, 0, height - t, width, t), b(0, 0, t * 0.5, t, height - t)] : kind === "u" ? [b(0, 0, 0, width, t), b(0, width / 2 - t / 2, 0, t, height), b(0, t / 2 - width / 2, 0, t, height)] : kind === "l" ? [b(0, 0, 0, width, t), b(0, t / 2 - width / 2, 0, t, height)] : kind === "t" ? [b(0, 0, height - t, width, t), b(0, 0, 0, t, height - t * 0.5)] : [b(0, 0, 0, width, t), b(0, 0, height - t, width, t), b(0, width / 2 - t / 2, 0, t, height), b(0, t / 2 - width / 2, 0, t, height)]); },
+  truss: ({ length, width, height, bays, bar }) => { const n = Math.max(1, Math.round(bays)), out = [], r = bar / 2, rod = (a, b) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], L = Math.hypot(...d), w = d.map((v) => v / L), u = Math.abs(w[2]) < 0.9 ? [w[1], -w[0], 0] : [0, w[2], -w[1]], k = Math.hypot(...u), U = u.map((v) => v / k), V = [w[1] * U[2] - w[2] * U[1], w[2] * U[0] - w[0] * U[2], w[0] * U[1] - w[1] * U[0]]; out.push(loft([-r * 0.6 / L, 1 + r * 0.6 / L].map((s) => Array.from({ length: 10 }, (_, j) => { const c = Math.cos(j / 10 * TAU) * r, e = Math.sin(j / 10 * TAU) * r; return [0, 1, 2].map((i) => a[i] + d[i] * s + U[i] * c + V[i] * e); })))); }, P = (i, y, z) => [r + i / n * (length - bar), y * (width / 2 - r), r + z * (height - bar)]; for (const y of [-1, 1]) for (const z of [0, 1]) rod(P(0, y, z), P(n, y, z)); for (let i = 0; i <= n; i++) { rod(P(i, -1, 0), P(i, 1, 0)); rod(P(i, -1, 1), P(i, 1, 1)); for (const y of [-1, 1]) { rod(P(i, y, 0), P(i, y, 1)); if (i < n) i % 2 ? rod(P(i, y, 0), P(i + 1, y, 1)) : rod(P(i, y, 1), P(i + 1, y, 0)); } } return merge(out); },
+  fins: ({ length, width, height, base, count, thick }) => { const n = Math.max(2, Math.round(count)); return merge([shapes.box({ length, width, height: base }), ...Array.from({ length: n }, (_, i) => at(shapes.box({ length, width: Math.min(thick, width / n * 0.8), height: height - base * 0.5 }), [0, -width / 2 + thick / 2 + i / (n - 1) * (width - thick), base * 0.5]))]); },
+  steps: ({ length, width, height, count }) => { const n = Math.max(1, Math.round(count)); return merge(Array.from({ length: n }, (_, i) => at(shapes.box({ length: length * (n - i) / n, width, height: height / n * (i ? 1.05 : 1) }), [length * i / n, 0, height * i / n - (i ? height / n * 0.05 : 0)]))); },
+  turned: ({ height, r1, r2, r3, r4, r5 }) => { const v = [r1, r2, r3, r4, r5].map((r) => Math.max(r, height * 0.001)), n = 40; return lathe([[0, 0], ...Array.from({ length: n + 1 }, (_, i) => [curve(v, i / n), height * i / n]), [0, height]], 56); },
+  fuselage: ({ length, radius, nose = 18, tail = 34, lift = 40 }) => { const n = 44, m = 36, N = clamp(nose, 3, 60) / 100, Tl = clamp(tail, 3, 70) / 100; return loft(Array.from({ length: n + 1 }, (_, i) => { const u = clamp((1 - Math.cos(i / n * Math.PI)) / 2, 0.0004, 0.9996), k = u < N ? Math.sqrt(Math.max(1e-5, 1 - (1 - u / N) ** 2)) : u > 1 - Tl ? Math.max(0.03, 1 - ((u - 1 + Tl) / Tl) ** 1.7 * 0.97) : 1, r = radius * k, up = u > 1 - Tl ? (radius - r) * lift / 100 : 0; return Array.from({ length: m }, (_, j) => { const t = j / m * TAU; return [u * length, r * Math.cos(t), radius + up + r * Math.sin(t)]; }); })); },
+  hull: ({ length, beam, depth, bow = 45, flat = 35 }) => { const n = 40, m = 24, B = clamp(bow, 10, 90) / 100, p = 1.4 + flat / 25; return loft(Array.from({ length: n + 1 }, (_, i) => { const u = clamp(i / n, 0.004, 1), w = beam / 2 * Math.max(0.012, u < B ? Math.sin(u / B * Math.PI / 2) ** 0.85 : 1 - 0.18 * ((u - B) / (1 - B)) ** 2), d = depth * Math.max(0.05, u < B ? 1 - (1 - u / B) ** 3 * 0.75 : 1 - 0.35 * Math.max(0, (u - 0.7) / 0.3) ** 2), rake = (1 - u) * 0; void rake; const under = Array.from({ length: m + 1 }, (_, j) => { const t = Math.PI * j / m, c = Math.cos(t), s = Math.sin(t); return [u * length, w * Math.sign(c) * Math.abs(c) ** (2 / p), depth - d * s ** (2 / p)]; }); return under; })); },
+  propeller: ({ radius, chord, blades, pitch, hub }) => { const n = Math.max(1, Math.round(blades)), out = [aim(lathe([[0, 0], [hub, 0], [hub, chord * 0.7], [hub * 0.6, chord * 1.05], [0, chord * 1.15]], 28), "x", 0, 0)]; for (let b = 0; b < n; b++) { const S = Array.from({ length: 12 }, (_, i) => { const u = i / 11, r = hub * 0.7 + u * (radius - hub * 0.7), a = Math.atan(pitch / (TAU * Math.max(r, radius * 0.12))), c = chord * (0.62 + 1.1 * u - 1.35 * u * u); return { y: r, c: Math.max(c, chord * 0.12), x: chord * 0.45, z: 0, a: Math.PI / 2 - a, t: 0.16 - 0.08 * u }; }), m = foil(S), t = b / n * TAU, c = Math.cos(t), s = Math.sin(t), p = m.pos; for (let i = 0; i < p.length; i += 3) { const y = p[i + 1], z = p[i + 2]; p[i + 1] = y * c - z * s; p[i + 2] = y * s + z * c; } out.push(orient(m)); } return merge(out.map((m) => at(m, [0, 0, radius]))); },
+});
+
 /** A solid turned on a lathe about z: profile [[r, z], …], open if it starts and ends on the axis, a ring otherwise. */
 export function lathe(profile, m = 72) {
   const ringed = profile[0][0] > 1e-9 || profile.at(-1)[0] > 1e-9;
@@ -175,16 +203,14 @@ export function lathe(profile, m = 72) {
 /** The meshes of a part, in place: [mesh] or [mesh, its twin on the other side]. */
 export function partMeshes(part) {
   const p = part.p, base = part.type === "stl" ? stlFit(part) : shapes[part.type](p);
-  const out = [place(base, part.at, part.rot)];
-  if (part.twin) out.push(place(base, part.at, part.rot, true));
-  return out;
+  const all = base.pieces || [base], out = all.map((m) => place(m, part.at, part.rot)); if (part.twin) for (const m of all) out.push(place(m, part.at, part.rot, true)); return out;
 }
 function stlFit(part) {
   const s = part.p.scale / 100, m = part.mesh; return { pos: Float32Array.from(m.pos, (v) => v * s), idx: m.idx };
 }
 /** Is the design the same on both sides? Then half of it is enough. */
 export function symmetric(parts) {
-  return parts.every((q) => (q.twin || Math.abs(q.at[1]) < 1e-6) && (q.twin || (!q.rot?.[1] && !q.rot?.[2])) && (q.type !== "stl" || stlSym(q.mesh)));
+  return parts.every((q) => !["propeller", "spring"].includes(q.type) && !(q.type === "beam" && q.p.kind === "l") && (q.twin || Math.abs(q.at[1]) < 1e-6) && (q.twin || (!q.rot?.[1] && !q.rot?.[2])) && (q.type !== "stl" || stlSym(q.mesh)));
 }
 function stlSym(m) { const b = bounds(m); return m.sym === true && Math.abs(b.lo[1] + b.hi[1]) < 0.01 * b.size[1]; }
 
