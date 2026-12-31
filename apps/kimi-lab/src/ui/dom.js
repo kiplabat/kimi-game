@@ -6,7 +6,7 @@ export function h(tag, props = {}, ...kids) {
 }
 function add(el, kids) { for (const k of kids) if (Array.isArray(k)) add(el, k); else if (k !== null && k !== undefined && k !== false) el.append(k.nodeType ? k : String(k)); }
 export const fill = (el, ...kids) => { el.replaceChildren(); add(el, kids); return el; };
-export const num = (v, d = 0) => !Number.isFinite(v) ? "–" : Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)} million` : v.toLocaleString("en", { minimumFractionDigits: d, maximumFractionDigits: d });
+export const num = (v, d = 0) => !Number.isFinite(v) ? "–" : Math.abs(v) < 0.5 * 10 ** -d ? (0).toFixed(d) : Math.abs(v) >= 1e6 ? `${(v / 1e6).toFixed(2)} million` : v.toLocaleString("en", { minimumFractionDigits: d, maximumFractionDigits: d });
 
 // ---- kept between visits: KimiLM's store for the app, or the browser's
 const mem = {};          // __SEALED__: built for KimiLM, whose apps have its store and no browser storage

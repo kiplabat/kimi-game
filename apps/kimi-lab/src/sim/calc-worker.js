@@ -1,0 +1,14 @@
+// Kimi Lab: works out many designs on its own thread, for the optimizer.
+import air from "../core/lbm.wasm"; import solid from "../core/solid.wasm"; import { problem, shake, tryOne } from "./optimise.js"; import { KINDS } from "./designs.js"; import { Solid } from "./solid.js"; import { Tunnel } from "./tunnel.js"; import { surface } from "./shock.js"; import { combine } from "./wing.js"; import { medium } from "./air.js"; import { solidParts } from "./models.js"; import { partMeshes, volume } from "./geometry.js";
+const mods = {}, mod = (k, b) => mods[k] ||= new WebAssembly.Module(b), room = (parts) => parts.reduce((s, p) => s + partMeshes(p).reduce((q, m) => q + Math.abs(volume(m)), 0), 0);
+const RUN = {
+  strength: (d) => { const s = new Solid(mod("solid", solid)).setup(d.parts, d.set); s.finish(1.5e-3, 260); const r = s.result(); return { ...r, broken: r.loose > 1 }; },
+  fast: (d) => { const l = solidParts(d.parts).filter((p) => !p.cut); return { ...surface(l, d.set, false), volume: room(l) }; },
+  tunnel: (d) => { const s = d.set, set = { speed: s.speed / 3.6, road: s.road, still: s.still, temp: s.temp, alt: s.alt, fluid: s.fluid, layers: s.layers?.length ? s.layers : undefined, quality: "quick" }, l = solidParts(d.parts), t = new Tunnel(mod("air", air)).setup(l, set); while (t.steps / t.g.passes < 2.6) t.run(40); const r = combine(t.result(), l.filter((p) => !p.cut), set, medium(set), t.g.h); return { ...r, up: r.lift ?? r.wingLift ?? 0, volume: room(l.filter((p) => !p.cut)) }; },
+};
+let set = null, prob = null; const rel = (a, b) => a === b || (Number.isNaN(a) && Number.isNaN(b)) ? 0 : Math.abs(a - b) / (Math.abs(a) + 1e-9);
+self.onmessage = ({ data: m }) => { try {
+  if (m.cmd === "set") { set = m; prob = problem(m.id, m.ctx && { ...m.ctx, KINDS, run: RUN[m.id] }); set.quick = true; if (!m.ctx) { const full = prob.solve(prob.clean(m.start)), q = prob.solve(prob.clean(m.start), true), keys = m.aim.goal ? prob.results.slice(0, 4).map((x) => x.key) : [m.aim.key]; for (const k of [...keys, ...m.limits.map((l) => l.key)]) if (!(rel(full[k], q[k]) < 0.03)) set.quick = false; } set.base = prob.solve(prob.clean(m.start), set.quick); const t0 = performance.now(); let n = 0; while (n < 1 || (performance.now() - t0 < 160 && n < 40)) { tryOne(prob, m.start, m.aim, m.limits, set.base, set.quick); n++; } self.postMessage({ type: "ready", ms: (performance.now() - t0) / n }); return; }
+  if (m.cmd === "try") { for (const q of m.list) self.postMessage({ type: "one", n: q.n, a: tryOne(prob, q.p, set.aim, set.limits, set.base, set.quick) }); self.postMessage({ type: "free" }); return; }
+  if (m.cmd === "shake") { const s = shake(prob, m.p, m.ks, set.aim, set.limits, set.base, { n: m.n, quick: set.quick }); self.postMessage({ type: "shaken", ok: s.ok, spread: s.runs.map((q) => [q.cost, q.over]) }); }
+} catch (e) { self.postMessage({ type: "bad", text: e.message }); } };

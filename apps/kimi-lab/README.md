@@ -21,7 +21,27 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 | Crystals | Structure, density, powder diffraction, strain and mixing | Known densities and line positions |
 | Superconductors | Eliashberg equations, critical field and current, a magnet coil | Published temperatures (the scale is set by one measured value for each material) |
 | Atoms | Molecular dynamics with published potentials | Published properties; a few thousand atoms only |
+| High-speed tunnel | Mach 0.8 to 15. A slice is solved with the Euler equations (second-order finite volumes, HLLE fluxes, ghost-cell walls), with the squeeze of air that breaks apart at high temperature. Forces and heat on the 3D shape by tangent-cone and Newtonian rules, flat-plate friction and Sutton-Graves heating | Exact wedge and cone solutions: shock angle within 1°, pressure within 3 %. A ball at Mach 3: drag 0.97 against 0.93 to 0.95, shock distance 0.217 against 0.205 radii |
+| Rocket engine | Chemical equilibrium of the flame and of the expanding gas (NASA data for 41 species), nozzle flow with separation, Bartz heating, cooling channels | Cantera to five figures; specific impulse of six real engines within 4 % |
+| Launch | Flight through the standard atmosphere in stages, drag, gravity and steering losses | Reads optimistic: 30 t where Falcon 9 lifts 22.8 |
+| Coming back from space | 3-degree-of-freedom entry on Earth, Mars, Venus and Titan, convective and radiative heating, a shield that conducts, glows and burns away | Apollo 4, Vostok, Stardust, a Mars rover, Huygens: g-load within 15 %, heat within about 15 % |
+| Spacecraft | Rocket equation with published speed changes, solar panels, one-lump heat balance | Exact rocket equation |
+| Jet engine | Cycle with cooling air, compressor staging, creep life of the blade, jet and fan noise trends | Airliner engine 110 kN (107 to 121); cruise reads 15 % thirsty |
+| Propeller | Blade elements and momentum, Gutin and thickness tones, back-edge noise | Light-plane propeller 83 % efficient |
+| Whole car | Traction, gears, drag and downforce, braking, a lap on one line | Published times of three cars within about 10 % |
+| Elements, molecules | 118 elements, about 80 molecules in 3D | Open data sets, named in `tools/make-data.py` |
+| Gas chemistry | Equilibrium of any mix of H, C, N, O, S and Cl gases, with soot | Cantera; ammonia at 450 °C and 200 bar 25 % |
+| Composites | Classical laminate theory, Tsai-Wu, heat of curing, sandwich cores | Maker's sheet of a standard carbon laminate |
+| Keeping things cool | Fins, fans, heat pipes, cold plates, boiling, wax, thermoelectric, radiators | Textbook formulas, about 20 % |
 | Heat shield, alloy, reactor | Layered heat flow, spinodal and Orowan strengthening, stirred tank and pipe with runaway | Energy balance and limiting cases |
+
+## Find the best setup
+
+**Optimize** is on every bench with something to improve, on the strength test and on both tunnels. Say what is best and which limits hold, tick what must not change, and choose how many combinations to try. The lab times one design on your computer first, so it can say how long the search takes. It starts as a Monte Carlo spread evenly over everything that may change (a Latin hypercube) and then closes in (differential evolution), on all processor threads but one. Afterwards it lists the best setups, what mattered most, and how often the best one still holds when every size is off by 2 %. Overall size is held by default, so a search does not win by making the thing smaller. Circuits and atoms have no optimizer yet.
+
+## Share a simulation
+
+**Share** saves one HTML file of about 3 to 10 MB with the whole lab, your design, its finished results and a note. It opens in any browser without internet, and whoever opens it can turn it, change it and run it again.
 
 ## Scan an object
 

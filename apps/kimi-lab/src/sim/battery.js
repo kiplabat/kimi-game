@@ -2,10 +2,10 @@
 // warms), passes it through itself and the cooling surface to the coolant, and the coolant warms along its way.
 import { channel, COOLANTS } from "./coolant.js";
 import { clamp } from "./geometry.js";
-export const CELLS = { "18650": { name: "18650 (small)", d: 0.0184, L: 0.065, ah: 3.4, r: 0.034, m: 0.048 }, "21700": { name: "21700 (common)", d: 0.0211, L: 0.07, ah: 5, r: 0.021, m: 0.07 }, "4680": { name: "4680 (large)", d: 0.046, L: 0.08, ah: 23.3, r: 0.0042, m: 0.355 } };
+export const CELLS = { "26650": { name: "26650 (tools, LFP)", d: 0.0262, L: 0.065, ah: 3.4, r: 0.012, m: 0.086 }, "4695": { name: "4695 (tall, large)", d: 0.046, L: 0.095, ah: 33, r: 0.0034, m: 0.44 }, "32140": { name: "32140 (buses, storage)", d: 0.0325, L: 0.14, ah: 15, r: 0.0035, m: 0.27 }, "18650": { name: "18650 (small)", d: 0.0184, L: 0.065, ah: 3.4, r: 0.034, m: 0.048 }, "21700": { name: "21700 (common)", d: 0.0211, L: 0.07, ah: 5, r: 0.021, m: 0.07 }, "4680": { name: "4680 (large)", d: 0.046, L: 0.08, ah: 23.3, r: 0.0042, m: 0.355 } };
 export const DUTIES = {
   charge: { name: "Fast charging", mins: 25, c: (t, k) => k * Math.min(1, Math.exp(-(t - 6 / k * 1.2) / 14)) }, track: { name: "Track laps", mins: 20, c: (t, k) => { const s = (t * 60) % 90; return s < 28 ? k * 1.5 : s < 40 ? -k * 0.9 : s < 62 ? k * 1.35 : s < 72 ? -k * 0.8 : k * 0.5; } },
-  climb: { name: "Towing uphill", mins: 40, c: (t, k) => k }, city: { name: "City driving", mins: 40, c: (t, k) => { const s = (t * 60) % 60; return s < 12 ? k : s < 34 ? k * 0.2 : s < 42 ? -k * 0.6 : 0; } },
+  flash: { name: "Six-minute charging", mins: 12, c: (t, k) => k * 2.2 * Math.min(1, Math.exp(-(t - 3) / 6)) }, flight: { name: "Electric aircraft: take off, cruise, land", mins: 40, c: (t, k) => t < 2 ? k * 2 : t < 34 ? k * 0.6 : t < 36 ? k * 2 : 0 }, drone: { name: "Drone hovering", mins: 15, c: (t, k) => k * 2 }, climb: { name: "Towing uphill", mins: 40, c: (t, k) => k }, city: { name: "City driving", mins: 40, c: (t, k) => { const s = (t * 60) % 60; return s < 12 ? k : s < 34 ? k * 0.2 : s < 42 ? -k * 0.6 : 0; } },
 };
 export const KR = 1.0, KZ = 26, CP = 950;          // a wound cell: poor across its layers, good along them (W/m·K)
 export function solve(p) {

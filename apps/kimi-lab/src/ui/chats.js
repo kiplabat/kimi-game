@@ -1,6 +1,6 @@
 // Kimi Lab: what was made for a chat in KimiLM is kept with that chat, so the person can come back to it and change it.
 import { keep, load, toast } from "./dom.js"; import { pack, unpack } from "./parts-ui.js";
-const PARTS = ["tunnel", "strength"], MOST = 14; let link = null, last = "", timer = 0, look = null, writing = Promise.resolve();
+const PARTS = ["tunnel", "strength", "fast"], MOST = 14; let link = null, last = "", timer = 0, look = null, writing = Promise.resolve();
 /** hooks: {screen, where, go}. */
 export function setChats(hooks) { look = hooks; setInterval(() => link && look.screen() === link.screen && remember(), 5000); }
 export const chats = async () => Object.entries((await load("chats")) || {}).map(([chat, v]) => ({ chat, ...v })).sort((a, b) => b.when - a.when);
