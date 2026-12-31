@@ -2,7 +2,7 @@
 import { N, f0, f1, f2, names, pick, words } from "./bench.js";
 import * as cell from "./cell.js"; import * as xray from "./xray.js"; import * as crystal from "./crystal.js"; import * as sup from "./super.js"; import * as shield from "./shield.js"; import * as alloy from "./alloy.js"; import * as reactor from "./reactor.js";
 import { lathe, shapes } from "./geometry.js";
-const metals = Object.fromEntries(Object.keys(crystal.CRYSTALS).map((k) => [k, crystal.CRYSTALS[k].name || crystal.CRYSTALS[k].say || k]));
+const CN = { Cu: "Copper", Al: "Aluminium", Au: "Gold", Ag: "Silver", Ni: "Nickel", Pb: "Lead", Fe: "Iron", W: "Tungsten", Nb: "Niobium", Si: "Silicon", Ge: "Germanium", C: "Diamond", Ti: "Titanium", Mg: "Magnesium", graphite: "Graphite", NaCl: "Table salt", MgO: "Magnesium oxide", TiN: "Titanium nitride", CsCl: "Caesium chloride", GaAs: "Gallium arsenide", SiC: "Silicon carbide", CaF2: "Fluorite", CeO2: "Cerium oxide", UO2: "Uranium dioxide", SrTiO3: "Strontium titanate", Nb3Sn: "Niobium-tin", MgB2: "Magnesium diboride", LiCoO2: "Lithium cobalt oxide", LiNiO2: "Lithium nickel oxide" }, metals = Object.fromEntries(Object.keys(crystal.CRYSTALS).map((k) => [k, CN[k] || k]));
 export const MATERIALS = {
   cell: {
     field: "materials", title: "Battery cell", goal: "Design a battery cell from its materials", icon: "cell", intro: "Choose what the electrodes are made of, how thick they are and what can they go in. The lithium is followed grain by grain.",
