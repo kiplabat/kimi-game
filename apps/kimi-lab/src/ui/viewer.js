@@ -3,13 +3,13 @@
 import * as THREE from "three"; import { RAMPS } from "./colour.js"; import { calm, isShown } from "./dom.js";
 
 /** A mesh as three.js geometry with creases kept sharp; split until no edge is longer than `fine` (for colouring). */
-export function geometry({ pos, idx }, fine = 0) {
+export function geometry({ pos, idx, col }, fine = 0) {
   let tri = []; for (let t = 0; t < idx.length; t += 3) tri.push([0, 1, 2].map((k) => [pos[idx[t + k] * 3], pos[idx[t + k] * 3 + 1], pos[idx[t + k] * 3 + 2]]));
   if (fine) for (let pass = 0; pass < 9 && tri.length < 90000; pass++) { const next = []; let cut = false; for (const [a, b, c] of tri) { const d = [dist(a, b), dist(b, c), dist(c, a)], m = Math.max(...d); if (m <= fine) { next.push([a, b, c]); continue; } cut = true; const i = d.indexOf(m), v = [[a, b, c], [b, c, a], [c, a, b]][i], q = [0, 1, 2].map((k) => (v[0][k] + v[1][k]) / 2); next.push([v[0], q, v[2]], [q, v[1], v[2]]); } tri = next; if (!cut) break; }
   const P = new Float32Array(tri.length * 9), N = new Float32Array(tri.length * 9), at = new Map(), fn = tri.map(([a, b, c]) => { const e = [0, 1, 2].map((k) => b[k] - a[k]), f = [0, 1, 2].map((k) => c[k] - a[k]); return [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; }), unit = fn.map((n) => { const m = Math.hypot(...n) || 1; return n.map((v) => v / m); }), key = (p) => `${Math.round(p[0] * 2e4)},${Math.round(p[1] * 2e4)},${Math.round(p[2] * 2e4)}`;
   tri.forEach((t, i) => t.forEach((p) => { const k = key(p); let l = at.get(k); if (!l) at.set(k, l = []); l.push(i); }));
   tri.forEach((t, i) => t.forEach((p, j) => { let x = 0, y = 0, z = 0; for (const o of at.get(key(p))) if (unit[o][0] * unit[i][0] + unit[o][1] * unit[i][1] + unit[o][2] * unit[i][2] > 0.78) { x += fn[o][0]; y += fn[o][1]; z += fn[o][2]; } const m = Math.hypot(x, y, z) || 1; P.set(p, i * 9 + j * 3); N.set([x / m, y / m, z / m], i * 9 + j * 3); }));
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); return g;
+  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(P, 3)); g.setAttribute("normal", new THREE.BufferAttribute(N, 3)); if (col && !fine) { const C = new Float32Array(idx.length * 3); for (let i = 0; i < idx.length; i++) for (let k = 0; k < 3; k++) C[i * 3 + k] = (col[idx[i] * 3 + k] / 255) ** 2.2; g.setAttribute("color", new THREE.BufferAttribute(C, 3)); } return g;
 }
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
@@ -36,7 +36,7 @@ export class Viewer {
   /** A ray from a pointer event into the scene. */
   ray(e) { const b = this.canvas.getBoundingClientRect(), r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2), this.cam); return r; }
   frame(lo, hi, pad = 1.15) { const s = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]); this.at.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2); this.dist = s * pad / 2 / Math.tan(16 * Math.PI / 180) / Math.min(1, this.cam.aspect * 0.85); this.draw(); }
-  clear() { this.moving.clear(); this.root.traverse((o) => { o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); }); this.root.clear(); }
+  clear() { this.moving.clear(); this.root.traverse((o) => { if (!o.geometry?.userData?.keep) o.geometry?.dispose?.(); o.material?.map?.dispose?.(); o.material?.dispose?.(); }); this.root.clear(); }
   mesh(geo, o = {}) { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: o.color ?? 0x8fb3c4, roughness: o.rough ?? 0.55, metalness: 0.05, vertexColors: !!o.colors, side: o.both ? THREE.DoubleSide : THREE.FrontSide, transparent: o.opacity < 1, opacity: o.opacity ?? 1 })); this.root.add(m); return m; }
   floor(x0, x1, w, z = 0, color = 0xb9c9d0) { const g = new THREE.PlaneGeometry(x1 - x0, w), m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })); m.position.set((x0 + x1) / 2, 0, z - 0.002 * (x1 - x0) / 10); this.root.add(m);
     const p = [], n = 12; for (let i = 0; i <= n; i++) { const x = x0 + (x1 - x0) * i / n; p.push(x, -w / 2, z, x, w / 2, z); } const l = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(p, 3)), new THREE.LineBasicMaterial({ color: 0x5b7680, transparent: true, opacity: 0.22 })); this.root.add(l); return m; }
@@ -56,4 +56,6 @@ export class Viewer {
     this.clock = now; for (const f of this.moving) f(dt); const c = Math.cos(this.el2); this.cam.position.set(this.at.x + this.dist * c * Math.cos(this.az), this.at.y + this.dist * c * Math.sin(this.az), this.at.z + this.dist * Math.sin(this.el2)); this.cam.near = this.dist / 200; this.cam.far = this.dist * 40; this.cam.updateProjectionMatrix(); this.cam.lookAt(this.at); this.cam.updateMatrixWorld(); this.r.render(this.scene, this.cam); if (this.moving.size && isShown()) this.due = requestAnimationFrame(this.loop); }
   dispose() { if (!this.ok) return; this.dead = true; cancelAnimationFrame(this.due); this.obs.disconnect(); this.clear(); this.r.dispose(); this.r.forceContextLoss?.(); this.canvas.remove(); }
 }
+/** Opened and scanned shapes are heavy: their picture is built once and then only moved. */
+const heavy = new WeakMap(); export function still(mesh) { let g = heavy.get(mesh); if (!g) { g = geometry(mesh); g.userData.keep = true; heavy.set(mesh, g); } return g; }
 export { THREE };

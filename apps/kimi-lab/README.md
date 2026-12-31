@@ -11,6 +11,25 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 | Motor | Copper and iron losses, heat-path network | Energy balance |
 | Silencer | Transfer matrices, a finite-difference wave picture | Exact expansion chamber |
 | Heat and stress | Axisymmetric finite elements, thermo-elastic | Exact heated rod |
+| Strength test | 3D finite elements on a grid of cells (incompatible modes, multigrid), natural frequencies, heat growth, topology optimisation | Beam theory: sag 0.490 against 0.492 mm, notes 132 and 164 Hz, heat growth |
+| Circuits | Modified nodal analysis in time and in frequency, 200 builds with real tolerances | Exact RC, LC and op-amp answers |
+| Circuit board | Placement, routing, clearance and heat checks, Gerber, drill and parts list | Every ready-made circuit routes; files read back with an independent Gerber reader |
+| Generator | 2D magnetic field with iron that saturates, winding, losses and heat | Only that tooth flux and voltage are plausible; no measured machine yet |
+| Gears, suspension | Tooth bending and contact stress, noise, spring stress, quarter-car model | Built from handbook formulas; no measured part yet |
+| Battery cell | Single-particle model with electrolyte, from the materials to the packaged cell | PyBaMM: capacity within 0.5 % |
+| X-rays | Absorption, fluorescence with enhancement, detector response, spectrum with counting noise | NIST tables |
+| Crystals | Structure, density, powder diffraction, strain and mixing | Known densities and line positions |
+| Superconductors | Eliashberg equations, critical field and current, a magnet coil | Published temperatures (the scale is set by one measured value for each material) |
+| Atoms | Molecular dynamics with published potentials | Published properties; a few thousand atoms only |
+| Heat shield, alloy, reactor | Layered heat flow, spinodal and Orowan strengthening, stirred tank and pipe with runaway | Energy balance and limiting cases |
+
+## Scan an object
+
+Print the mat (A4, Letter or A3), put the object in the middle, and film it from a video file, the computer's camera or, in KimiLM, a paired phone. The markers give the camera its place and the true size, so the twin comes out in millimetres. On rendered test films sizes came out within about 5 % along the length and up to 13 % high on small heights. It carves the outline: hollows that no outline shows (the inside of a cup) are not seen, and shiny or see-through objects need powder or tape. Then **Real size** makes it any size or model scale, and it can be cut, hollowed, joined with other parts and tested. STL, OBJ, PLY, 3MF and GLB files open the same way.
+
+## Kimi inside the lab
+
+`src/api.js` says what the lab can do in words a model can use. In KimiLM it is handed over with `kimi.agent.expose`, and the Ask Kimi panel has KimiLM's agent look, change, run and compare on the open screen. The same calls are on `window.kimiLab`.
 
 ## What the tunnel gets right, and what it does not
 
@@ -37,14 +56,14 @@ Drag coefficient, this solver against published values (Quick is about 160,000 c
 npm ci
 node apps/kimi-lab/build.mjs              # dist/play/kimi-lab.html, and build/kimilm/ for KimiLM
 node --test test/kimi-lab.test.mjs        # physics, printing, agents
-sh apps/kimi-lab/src/core/build.sh        # only after changing lbm.c (needs clang and wasm-ld)
+sh apps/kimi-lab/src/core/build.sh        # only after changing a .c file (needs clang and wasm-ld)
 ```
 
 `src/sim` has no page in it: it runs in node too. `src/ui` is plain JavaScript, no framework.
 
 ## For agents
 
-`node apps/kimi-lab/mcp.mjs` is an MCP server (stdin and stdout, no packages): `list_benches`, `run_bench`, `improve_design`, `run_wind_tunnel`, `export_stl`.
+`node apps/kimi-lab/mcp.mjs` is an MCP server (stdin and stdout, no packages): `list_benches`, `run_bench`, `improve_design`, `run_wind_tunnel`, `test_strength`, `run_circuit`, `make_board`, `export_stl`.
 
 ## Licence
 

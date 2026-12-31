@@ -1,1 +1,1 @@
-{ "name": "kimi-lab", "version": "0.1.0", "private": true, "type": "module", "description": "A virtual test bench: wind tunnel, wind turbine, engine, battery, motor and silencer" }
+{ "name": "kimi-lab", "version": "0.2.0", "private": true, "type": "module", "description": "A virtual test bench: wind tunnel, wind turbine, engine, battery, motor and silencer" }
