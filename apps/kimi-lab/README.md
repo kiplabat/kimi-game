@@ -49,7 +49,7 @@ Twelve benches follow one plant from the fuel to the fish. The strip on top carr
 | What is inside | 45 isotopes in the core, the pool, dry storage and the steel, from an hour to 1,000 years | 3,080 PBq of iodine-131 and 310 of caesium-137 in a 1,000 MW core; decay heat within 16 % of the ANS curve |
 | Spent fuel pool | Time to boiling and to bare fuel, leaks, help, dose at the edge, dry casks | Fukushima Daiichi 4: 3.7 MW |
 | Containment | Sprays, vents, recombiners, melt catcher; release hour by hour | NUREG-1465 release shares |
-| People near and far | A map of dose; shelter, tablets, leaving; ages; food | Under 1 mSv at Three Mile Island; 1,600 person-sievert for Windscale (published about 2,000) |
+| People near and far | A map of dose; shelter, tablets, leaving; ages; food | Under 1 mSv from 3 km at Three Mile Island, about 2 at 1 km (official: at most about 1); 1,600 person-sievert for Windscale (published about 2,000) |
 | Rivers, lakes and the sea | Water, tap, mud and fish over time | About 200 Bq/L 30 km off Fukushima |
 | Plants and animals | 19 kinds of living things, on land and in water | About 50 Gy to the pines of the Red Forest |
 | Radiation shield | Seven materials, eight sources | 351 mSv/h at 1 m from 1 TBq of cobalt-60 |
