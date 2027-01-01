@@ -85,8 +85,8 @@ export const VIEWS = {
     dispose() { this.dead = 1; cancelAnimationFrame(this.raf); this.un(); } }],
   ["loss", "Which notes it stops", class { constructor(el) { this.el = el; el.classList.add("scroll"); } set(p, r, b) { fill(this.el, line({ title: "Sound taken out at every note", x: "Note, Hz", y: "dB taken out", xu: "Hz", yu: "dB", logx: true, min: 0, series: [b && { name: "Kept design", pts: b.r.curve, ghost: true }, { name: "This design", pts: r.curve }].filter(Boolean), mark: { x: p.firing, text: "firing note" }, edge: { x: r.valid, text: "less certain here" } }), bars("The loudest notes left", [...r.tones].sort((x, y) => y[1] - x[1]).slice(0, 6).sort((x, y) => x[0] - y[0]).map(([f, v]) => ({ name: `${num(f)} Hz`, v: Math.max(0, v), text: `${num(v)} dB` })), "at 7.5 m")); } dispose() {} }],
   ["solid", "The part", class { constructor(el) { this.stage = h("div", { class: "fill" }); el.append(this.stage); this.v = new Viewer(this.stage); if (!this.v.ok) this.stage.append(noGL()); this.v.az = -1.2; }
-    set(p, r) { if (!this.v.ok) return; const v = this.v, y = r.layout; v.clear(); const m = v.mesh(geometry(this.mesh(p, r)), { color: 0x9db2bb, rough: 0.35 }); m.rotation.y = Math.PI / 2; const R = y.D / 2; v.frame([-0.04, -R, -R], [y.L + 0.04, R, R], 1.1); } mesh(p, r) { return this.print(r, p)[0].meshes[0]; } dispose() { this.v.dispose?.(); } }]], ...MATERIAL_VIEWS, ...MACHINE_VIEWS, ...SPACE_VIEWS,
+    set(p, r) { if (!this.v.ok) return; const v = this.v, y = r.layout; v.clear(); const m = v.mesh(geometry(this.mesh(p, r)), { color: 0x9db2bb, rough: 0.35 }); m.rotation.y = Math.PI / 2; const R = y.D / 2; v.frame([-0.04, -R, -R], [y.L + 0.04, R, R], 1.1); } mesh(p, r) { return this.print(r, p)[0].meshes[0]; } dispose() { this.v.dispose?.(); } }]], ...MATERIAL_VIEWS, ...MACHINE_VIEWS, ...SPACE_VIEWS, ...NUCLEAR_VIEWS,
 };
 import { bands as BANDS } from "../sim/sound.js";
-import { SPACE_VIEWS } from "./views-space.js";
+import { SPACE_VIEWS } from "./views-space.js"; import { NUCLEAR_VIEWS } from "./views-nuclear.js";
 export { ear };

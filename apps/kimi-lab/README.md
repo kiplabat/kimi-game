@@ -35,6 +35,29 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 | Keeping things cool | Fins, fans, heat pipes, cold plates, boiling, wax, thermoelectric, radiators | Textbook formulas, about 20 % |
 | Heat shield, alloy, reactor | Layered heat flow, spinodal and Orowan strengthening, stirred tank and pipe with runaway | Energy balance and limiting cases |
 
+## Nuclear energy and safety
+
+Twelve benches follow one plant from the fuel to the fish. The strip on top carries its numbers from one to the next.
+
+| Bench | What you can do | Checked against |
+|---|---|---|
+| Reactor core | Choose fuel, moderator, absorbers and coolant; read k, the three natural brakes, stopping power, fuel temperature | k of 1.33 for fresh 3.1 % fuel in hot water; natural uranium runs in heavy water (1.15) and graphite (1.09), not in ordinary water (0.84) |
+| Steam generator | Tubes, deposits, shaking, cracks | Steam at 67 bar and 417 kg/s for a quarter of a 3,000 MW plant |
+| Steam turbine and condenser | Nuclear, coal, solar and geothermal cycles, last blades | IAPWS-IF97 check values; 33 % nuclear, 41 % coal |
+| **Control room** | Run the whole plant live: 13 situations from a normal day to an earthquake and a wave, 6 human mistakes, interlocks, a look 20 minutes ahead before a risky order, alarms by priority, the next thing to do, a debrief | Order and timing of published studies; fuel uncovered after about 75 minutes in the Three Mile Island case |
+| Defence in depth | Separate trains, shared failures, people, last lines; how likely fuel damage is and why | Published studies: about 1 in 100,000 to 1,000,000 years |
+| What is inside | 45 isotopes in the core, the pool, dry storage and the steel, from an hour to 1,000 years | 3,080 PBq of iodine-131 and 310 of caesium-137 in a 1,000 MW core; decay heat within 16 % of the ANS curve |
+| Spent fuel pool | Time to boiling and to bare fuel, leaks, help, dose at the edge, dry casks | Fukushima Daiichi 4: 3.7 MW |
+| Containment | Sprays, vents, recombiners, melt catcher; release hour by hour | NUREG-1465 release shares |
+| People near and far | A map of dose; shelter, tablets, leaving; ages; food | Under 1 mSv at Three Mile Island; 1,600 person-sievert for Windscale (published about 2,000) |
+| Rivers, lakes and the sea | Water, tap, mud and fish over time | About 200 Bq/L 30 km off Fukushima |
+| Plants and animals | 19 kinds of living things, on land and in water | About 50 Gy to the pines of the Red Forest |
+| Radiation shield | Seven materials, eight sources | 351 mSv/h at 1 m from 1 TBq of cobalt-60 |
+
+**What it is not.** These are teaching models with one fuel rod, one loop and a straight wind. Doses are right within a factor of three to ten. Nothing here may be used to run a plant or to decide in an emergency: follow the operator, the regulator and the authorities. Safety benches are searched one way only, towards less harm, by people and by agents alike. Plutonium appears as radioactivity only, and enrichment stops at 5 % for water reactors and under 20 % for small gas reactors.
+
+The data in `src/data/nuclides.json` and `if97.json` come from `tools/make-nuclear.py` (half-lives and decay chains: ICRP 107 through the radioactivedecay package; water: IAPWS-IF97).
+
 ## Find the best setup
 
 **Optimize** is on every bench with something to improve, on the strength test and on both tunnels. Say what is best and which limits hold, tick what must not change, and choose how many combinations to try. The lab times one design on your computer first, so it can say how long the search takes. It starts as a Monte Carlo spread evenly over everything that may change (a Latin hypercube) and then closes in (differential evolution), on all processor threads but one. Afterwards it lists the best setups, what mattered most, and how often the best one still holds when every size is off by 2 %. Overall size is held by default, so a search does not win by making the thing smaller. Circuits and atoms have no optimizer yet.

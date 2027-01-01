@@ -147,7 +147,7 @@ The streams also ended with the whole app gone, and with it the panel that was m
 
 ## Kimi Lab
 
-[`apps/kimi-lab`](apps/kimi-lab/README.md) is a virtual test bench that ships with KimiLM beside the games: a wind tunnel, and benches for wind turbines, engines, battery and motor cooling, and silencers. Open `dist/play/kimi-lab.html` in any browser to use it.
+[`apps/kimi-lab`](apps/kimi-lab/README.md) is a virtual test bench that ships with KimiLM beside the games: a wind tunnel, and benches for wind turbines, engines, battery and motor cooling, silencers, rockets, materials, and a whole nuclear plant with its control room, safety systems and surroundings. Open `dist/play/kimi-lab.html` in any browser to use it.
 
 ## Build and test
 
