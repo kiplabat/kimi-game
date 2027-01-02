@@ -19,7 +19,7 @@ pip install -r requirements.txt && python analyse.py
 | Does a chosen number of steam generators change the power? | 156 and 8,544 cases | The power asked for |
 | Is the heat of the turbine accounted for, stream by stream? | 12 named and 5,000 random designs | First law, summed here, apart from the lab's own sum |
 | Is absorption right near its edges? | 520 edges, 10 energies each | xraydb, the source of the table: this tests the table and its use, not the physics |
-| | 20 rows of 8 elements on and near K edges, 165 energies away from them | NIST |
+| | 21 rows of 8 elements on and near K edges, 165 energies away from them | NIST |
 | Line energies, water and steam, air, silencer, RC circuit | 30, 108 states, 41 heights, 90, 99 | NIST, IAPWS-IF97 and IAPWS-95, ICAO, closed formulas |
 | Does a saved experiment say when it cannot be verified? | One whole file, six altered ones | What was altered |
 | How fast do particles lose energy, and how far do they get? | 57 losses and 57 ranges of electrons, protons, alpha particles, carbon ions and muons | NIST after ICRU Report 90, Particle Data Group |
