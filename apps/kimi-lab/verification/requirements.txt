@@ -1,0 +1,6 @@
+numpy
+matplotlib
+xraydb==4.6.2
+xraylib==4.3.0
+iapws
+ambiance

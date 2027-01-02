@@ -1,10 +1,11 @@
 // Kimi Lab: what the nuclear benches were compared with (0.6.0). Every line is worked out when it is asked for, on the
 // computer of whoever reads it, and says where its reference comes from. The references were chosen by the makers of the lab:
 // this shows where the models stand, and does not replace a check by somebody else.
-import { BENCHES, clean } from "./benches.js"; import * as w from "./steam.js"; import * as rad from "./radiation.js"; import * as nuc from "./nuclides.js"; import { PlantRecord } from "./record.js";
+import { BENCHES, clean } from "./benches.js"; import * as w from "./steam.js"; import * as rad from "./radiation.js"; import * as nuc from "./nuclides.js"; import { mu } from "./xray.js"; import { PlantRecord } from "./record.js";
 const nb = (id, set = {}, preset) => { const b = BENCHES[id]; return b.solve(clean(id, { ...b.base, ...(preset ? b.presets.find((q) => q.id === preset).set : {}), ...set })); };
 const IF = "IAPWS R7-97(2012), check tables of the release", near = (ref, share) => [ref * (1 - share), ref * (1 + share)];
-export const KINDS = { formula: "Formulas against their published check values", plant: "Against published plants, measurements and handbooks", accident: "Against what was found after real accidents", books: "Bookkeeping: nothing made, nothing lost" };
+export const KINDS = { formula: "Formulas against their published check values", plant: "Against published plants, measurements and handbooks", accident: "Against what was found after real accidents", books: "Bookkeeping: nothing made, nothing lost", xray: "X-rays: absorption on both sides of an edge" };
+const NIST = (el) => `NIST X-ray mass attenuation coefficients, ${el}`, turbines = () => BENCHES.steam.presets.concat([0, 1, 3, 9].flatMap((heaters) => ["none", "dry", "steam", "boiler"].map((reheat) => ({ set: { heaters, reheat } })))).map((q) => { const p = clean("steam", { ...BENCHES.steam.base, ...q.set }), r = BENCHES.steam.solve(p); return Math.abs((r.mwe + r.cooled + r.lost) / p.heat - 1); });
 const sizes = [10, 57, 200, 600, 601, 1000, 1500, 1501, 2200, 3000, 4800], most = (f) => Math.max(...sizes.map((mw) => { const r = new PlantRecord(); r.put("core", { ...BENCHES.core.base, mw }); return f(r.balance()); }));
 export const CHECKS = [
   ["formula", "Enthalpy of water at 300 K and 3 MPa", "kJ/kg", () => w.water(300, 3).h, 115.331273, near(115.331273, 1e-6), IF],
@@ -23,11 +24,16 @@ export const CHECKS = [
   ["plant", "Efficiency of a large pressurized-water plant", "%", () => nb("steam").eta, 33, [31.5, 35], "Published net figures, 32 to 34 %"],
   ["plant", "Efficiency of coal with reheat", "%", () => nb("steam", {}, "coal").eta, 41, [39, 44], "Published figures of subcritical and early supercritical plants"],
   ["accident", "Three Mile Island: the fuel overheats after", "minutes", () => nb("plant", {}, "tmi").log.find((l) => l[2] === "Fuel too hot.")[0] / 60, 110, [60, 160], "Kemeny report, 1979: the core began to uncover within two hours"],
-  ["accident", "Fukushima: caesium-137 let out by one unit's twin", "PBq", () => nb("plant", {}, "fuku").csPBq, 10, [3, 40], "UNSCEAR 2013: 6 to 20 PBq from three units. The range here is a factor of two wider each way"],
+  ["accident", "Fukushima: share of the caesium-137 in the fuel that got out", "%", () => nb("plant", {}, "fuku").csPBq / 300 * 100, 1.9, [0.3, 8.6], "UNSCEAR 2013: 6 to 20 of 700 PBq in units 1 to 3, which is 0.9 to 2.9 %. Accepted: three times wider each way, as good as these models claim to be. The lab reads high"],
   ["accident", "Windscale 1957: dose to everybody together", "person-Sv", () => nb("people", {}, "wind").man, 2000, [1000, 3000], "Later estimates of about 2,000 person-sievert"],
   ["accident", "Fukushima unit 4: heat in the fuel pool", "MW", () => nb("pool", {}, "fuku").heat, 2.3, [1.8, 4.2], "About 2.3 MW in March 2011 (TEPCO)"],
   ["books", "Heat lost between core, steam generator, turbine and grid, worst of 11 sizes", "%", () => most((b) => b.worst) * 100, 0, [0, 0.1], "The first law"],
+  ["books", "Heat in against electricity, condenser and losses, worst of 23 turbines", "%", () => Math.max(...turbines()) * 100, 0, [0, 1e-6], "The first law, added up stream by stream"],
   ["books", "Steam made against steam used, worst of 11 sizes", "%", () => most((b) => Math.abs(b.rows.find((r) => r.what === "Steam").off)) * 100, 0, [0, 1], "Worked out twice, by two benches"],
+  ["xray", "Molybdenum just below its K edge (20 keV)", "cm²/g", () => mu("Mo", 19999.9), 13.08, near(13.08, 0.02), NIST("molybdenum")],
+  ["xray", "Molybdenum at 20 keV, on the upper side", "cm²/g", () => mu("Mo", 20000), 80.54, near(80.54, 0.02), NIST("molybdenum")],
+  ["xray", "Cerium just below its K edge (40.443 keV)", "cm²/g", () => mu("Ce", 40442.9), 5.066, near(5.066, 0.02), NIST("cerium")],
+  ["xray", "Cerium just above its K edge", "cm²/g", () => mu("Ce", 40443), 26.35, near(26.35, 0.02), NIST("cerium")],
 ].map(([kind, what, unit, run, ref, ok, source]) => ({ kind, what, unit, run, ref, ok, source }));
 export function check(c) { try { const v = c.run(); return { ...c, v, pass: v >= c.ok[0] && v <= c.ok[1] }; } catch (e) { return { ...c, v: NaN, pass: false, error: e.message }; } }
 const q = (t) => `"${String(t ?? "").replace(/"/g, '""')}"`;
