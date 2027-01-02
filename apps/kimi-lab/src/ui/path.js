@@ -1,12 +1,14 @@
-// Kimi Lab: the strip on top of every nuclear bench: where you are between the fuel and the fish, and a way to carry one
-// plant along. What was last set on each bench stays as long as the page is open.
-import { h } from "./dom.js"; import { PATH } from "../sim/benches-nuclear.js"; import { BENCHES, clean } from "../sim/benches.js";
-const last = {};
-export const remember = (id, name, p) => { last[id] = { name, data: { ...p } }; };
+// Kimi Lab: the strip on top of every nuclear bench: where you are between the fuel and the fish. All the benches share one
+// plant (sim/record.js): what is set on one is what the next one gets, in whatever order they are opened.
+import { h } from "./dom.js"; import { PATH } from "../sim/benches-nuclear.js"; import { BENCHES } from "../sim/benches.js"; import { FROM, PlantRecord } from "../sim/record.js";
+export const plant = new PlantRecord();
+export const remember = (id, name, p) => plant.put(id, p, name);
 export const onPath = (id) => BENCHES[id]?.field === "nuclear";
-/** No direct link: work the bench in between out first, so the heat that arrives is the heat that left. */
-const through = (mid, to) => ({ make: (p, r) => { const q = clean(mid, { ...BENCHES[mid].base, ...BENCHES.core.links.find((x) => x.to === mid).make(p, r) }); return BENCHES[mid].links.find((x) => x.to === to).make(q, BENCHES[mid].solve(q)); } });
-/** here: {id, name, p, r}; go(id, start). A direct link carries this design's numbers over what was set there before. */
+const before = (id, a) => { for (let x = FROM[id]; x; x = FROM[x]) if (x === a) return true; return false; };
+/** The inputs bench `to` opens with when one comes from `here`. Beside the main chain, a direct link adds its numbers. */
+export function carried(here, to, r) { const p = plant.inputs(to), l = BENCHES[here]?.links.find((x) => x.to === to); if (!l || !r) return p; let d = {}; try { d = l.make(plant.sets[here] || plant.inputs(here), r); } catch { d = {}; } return before(to, here) && to !== "people" && to !== "contain" && to !== "pool" ? { ...p, ...(d.scene ? { scene: d.scene } : {}) } : { ...p, ...d }; }
+/** here: {id, now()}; go(id, start). */
 export function pathStrip(here, go) {
-  const B = BENCHES[here.id]; return h("nav", { class: "path", "aria-label": "From the fuel to the living world" }, h("ol", {}, PATH.map(([id, t]) => h("li", {}, h("button", { "aria-current": id === here.id ? "step" : null, class: last[id] ? "been" : "", onclick: () => { if (id === here.id) return; const s = here.now(); remember(here.id, s.name, s.p); const l = B.links.find((x) => x.to === id) || (here.id === "core" && id === "steam" && through("steamgen", id)), was = last[id] || { name: BENCHES[id].presets[0].name, data: BENCHES[id].base }; let d = {}; try { d = l && s.r ? l.make(s.p, s.r) : {}; } catch { d = {}; } go(id, { name: id === "plant" ? undefined : l && here.id !== "plant" ? s.name : was.name, data: { ...BENCHES[id].base, ...was.data, ...d } }); } }, t)))));
+  const stop = (id, t, on) => h("li", {}, h("button", { "aria-current": id === here.id ? "step" : null, class: plant.sets[id] ? "been" : "", onclick: () => { if (id === here.id) return; const s = here.now?.(); if (s) remember(here.id, s.name, s.p); on(s); } }, t));
+  return h("nav", { class: "path", "aria-label": "From the fuel to the living world" }, h("ol", {}, stop("whole", "Whole plant", () => go("whole")), PATH.map(([id, t]) => stop(id, t, (s) => { const direct = BENCHES[here.id]?.links.some((x) => x.to === id); go(id, { name: id === "plant" ? undefined : plant.names[id] || (direct && s?.name) || BENCHES[id].presets[0].name, data: carried(here.id, id, s?.r) }); }))));
 }

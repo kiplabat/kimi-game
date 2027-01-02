@@ -37,6 +37,11 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 
 ## Nuclear energy and safety
 
+Since 0.6.0 all nuclear benches share **one plant** (`src/sim/record.js`): what is set on one bench is what the next one gets, in whatever order they are opened, and the heat of the plant is written down once. **Whole plant**, the first stop of the strip, shows it on one sheet: heat from the core to the grid, a ledger of heat, water, steam and fuel between the benches, and the range of the electricity when small errors go through the whole chain (160 repeatable draws). **How it was checked** works out 21 comparisons on the reader's computer (IAPWS check values, published plants, accidents, bookkeeping) and saves them as a table (`src/sim/validation.js`). The references were chosen by us; it does not replace an independent check.
+
+Saved designs of the calculated benches keep their inputs, repeat number, results and lab version (`src/sim/experiment.js`). Opening one works it out again and says whether the results are the same; "As a file" saves it as `.kimilab.json`. New agent tools: `whole_plant` and `checks`.
+
+
 Twelve benches follow one plant from the fuel to the fish. The strip on top carries its numbers from one to the next.
 
 | Bench | What you can do | Checked against |
