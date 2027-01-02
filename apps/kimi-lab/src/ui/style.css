@@ -112,3 +112,9 @@ dialog { border: 0; border-radius: 12px; padding: 0; background: var(--panel); c
 .story { list-style: none; padding: 0; } .story li { display: grid; grid-template-columns: 96px 88px 1fr; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--line); } .story .t { font-variant-numeric: tabular-nums; color: var(--mid); } .story .who { font-weight: 650; } .story .alarm { border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 7px 0; font-size: inherit; } .story .event .who, .story .slip .who { color: var(--bad); } .story .you .who, .story .crew .who, .story .block .who { color: var(--good); }
 @media (max-width: 860px) { .life-row { grid-template-columns: 110px 1fr; } .life-val { grid-column: 1 / -1; } .walls { margin: 0; } .nowbox { position: static; } .story li { grid-template-columns: 74px 74px 1fr; gap: 8px; } }
 .back-look { scroll-margin-top: 96px; }
+
+.sheet { max-width: 1120px; margin: 0 auto; padding: 18px 22px 60px; overflow: auto; } .sheet .lead { font-size: 17px; margin: 0 0 10px; } .sheet section { margin-top: 26px; } .sheet h2 { margin: 0 0 8px; } .sheet-two { display: grid; grid-template-columns: 3fr 2fr; gap: 34px; }
+.river { width: 100%; height: auto; display: block; } .rv-b { font-weight: 700; font-size: 17px; fill: var(--ink, #10313c); } .rv-s { font-size: 14px; fill: var(--ink, #10313c); opacity: .78; }
+.ledger { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; } .ledger th { text-align: left; font-weight: 600; padding: 4px 10px 4px 0; } .ledger td { padding: 7px 10px 7px 0; border-top: 1px solid var(--line); vertical-align: top; } .ledger small { opacity: .78; } .ledger .bad td { background: #fbe3dc; }
+.knows { padding-left: 18px; } .knows li { margin: 4px 0; } .knows b { white-space: nowrap; }
+@media (max-width: 800px) { .sheet-two { grid-template-columns: 1fr; gap: 0; } }
