@@ -56,6 +56,7 @@ export class Tunnel {
       for (const c of [lo, hi]) { let s = sum.get(c); if (!s) sum.set(c, s = [0, 0, 0, 0, []]); s[0] += x; s[1] += y; s[2] += z; s[3]++; s[4].push([x, y, z]); } });
     let count = 0; for (let k = 0; k < solid.length; k++) if (solid[k]) count += 1;
     const links = Math.min(18 * count, 18 * solid.length) + 64;
+    if (g.air.gas && g.air.free > 0.1 * g.length) throw new Error("Out here the gas is too thin to flow. Use the bench Lift in any fluid: it follows single molecules.");
     if (!e.init(nx, ny, nz, Math.min(links, Math.ceil(solid.length * 1.5) + 4096))) throw new Error("This computer does not have enough free memory for this quality. Choose a quicker one.");
     new Uint8Array(e.memory.buffer, e.ptr(0), solid.length).set(solid); this.solid = solid;
     const Lc = g.length / g.h, real = U0 * Lc / g.re, resolved = real > 4e-3, nu = Math.max(real, 1e-4), v = new Float32Array(e.memory.buffer, e.ptr(1), nx + 2);

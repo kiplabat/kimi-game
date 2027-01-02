@@ -4,3 +4,4 @@ xraydb==4.6.2
 xraylib==4.3.0
 iapws
 ambiance
+CoolProp==8.2.0  # only for media.py, which rewrites reference/media.csv

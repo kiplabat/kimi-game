@@ -3,6 +3,8 @@
 // is strongest: attached flow. It says when a wing is likely to stall; it cannot follow one that has.
 import { at as layerAt } from "./air.js"; import { bounds, partMeshes, shapes } from "./geometry.js";
 
+/** How much of the ideal lift is left when a layer of slowed fluid rides on the wing: nearly all at full size, little for an insect or in oil. */
+export const layerLoss = (re) => 0.93 / (1 + 48 / Math.sqrt(Math.max(re, 1e-3)));
 function solve(A, b) {           // Gauss elimination, partial pivoting; A is an array of rows
   const n = b.length;
   for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
@@ -35,7 +37,7 @@ export function section(elements, chord, floor = null) {
   const x = solve(A.map((r) => Array.from(r)), Array.from(b)); let fx = 0, fz = 0, low = 0;
   for (let i = 0; i < n; i++) { let u = 1, w = 0; for (let j = 0; j < n; j++) { const [s, v] = Vs[i][j], g = x[n + P[j].e]; u += s[0] * x[j] + v[0] * g; w += s[1] * x[j] + v[1] * g; }
     const cp = 1 - u * u - w * w; low = Math.min(low, cp); fz += cp * P[i].t[0] * P[i].L; fx -= cp * P[i].t[1] * P[i].L; }
-  return { cl: fz / chord, cd: fx / chord, low };
+  const at = (X, Z) => { let u = 1, w = 0; for (let j = 0; j < n; j++) { const s = panel(X, Z, P[j].a, P[j].b), g = x[n + P[j].e]; u += s[0] * x[j] - s[1] * g; w += s[1] * x[j] + s[0] * g; } return [u, w]; }; return { cl: fz / chord, cd: fx / chord, low, at };
 }
 
 /** The lift and drag of one wing part at a speed: newtons, up positive. */
@@ -47,7 +49,7 @@ export function wing(part, speed, air, road) {
   for (let e = 0; e < n; e++) { const o = [], k = e * per / n; for (let i = 0; i < ring; i++) { const x = m.pos[(k + i) * 3], z = m.pos[(k + i) * 3 + 2]; o.push([x * Math.cos(pitch) + z * Math.sin(pitch), -x * Math.sin(pitch) + z * Math.cos(pitch)]); } els.push(o); }
   const c = p.chord, mean = c * (1 + p.taper) / 2, S = mean * p.span, r = section(els, c, road ? -part.at[2] : null);
   const AR = p.span / mean * (1 + 1.9 * (p.endplate || 0) / p.span), limit = n > 1 ? 2.6 : 1.5;           // endplates act like extra span
-  let cl = 0.92 * r.cl * AR / (AR + 2); const stall = Math.abs(cl * (AR + 2) / AR) > limit; if (stall) cl = Math.sign(cl) * limit * AR / (AR + 2);
+  let cl = layerLoss(speed * mean / air.nu) * r.cl * AR / (AR + 2); const stall = Math.abs(cl * (AR + 2) / AR) > limit; if (stall) cl = Math.sign(cl) * limit * AR / (AR + 2);
   const re = speed * mean / air.nu, cf = 0.455 / Math.log10(Math.max(re, 1e4)) ** 2.58, cd = 2 * cf * (1 + 2 * p.thick / 100 + 60 * (p.thick / 100) ** 4) * (n > 1 ? 1.4 : 1) + cl * cl / (Math.PI * 0.9 * AR) + (stall ? 0.05 : 0);
   const q = 0.5 * air.rho * speed ** 2; return { lift: cl * q * S, drag: cd * q * S, cl, cd, cl2d: r.cl, cd2d: r.cd, stall, area: S, n: part.twin ? 2 : 1 };
 }

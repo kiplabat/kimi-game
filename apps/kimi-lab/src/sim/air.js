@@ -1,4 +1,5 @@
 // Kimi Lab: the air (or water) a design meets: the standard atmosphere at any height, and layers of wind and density.
+import { MEDIA, state } from "./media.js";
 const G = 9.80665, R = 287.05;
 /** The standard atmosphere (ISO 2533) up to 20 km: °C, Pa, kg/m³. warmer: °C away from standard. */
 export function atmosphere(alt = 0, warmer = 0) {
@@ -9,7 +10,7 @@ export function atmosphere(alt = 0, warmer = 0) {
 export function air(tempC = 15, p = 101325) { const T = tempC + 273.15, rho = p / (R * T), mu = 1.458e-6 * T ** 1.5 / (T + 110.4); return { rho, mu, nu: mu / rho, c: Math.sqrt(1.4 * R * T), T: tempC, p }; }
 export function water(tempC = 15) { const mu = 2.414e-5 * 10 ** (247.8 / (tempC + 273.15 - 140)), rho = 1000 * (1 - (tempC - 4) ** 2 * 6.5e-6); return { rho, mu, nu: mu / rho, c: 1402 + 5 * tempC - 0.055 * tempC ** 2, T: tempC, p: 101325, water: true }; }
 /** What a tunnel setting means: {fluid, alt, temp}. temp alone keeps the old meaning: °C at sea level. */
-export function medium(set) { if (set.fluid === "water") return water(set.temp ?? 15); const a = atmosphere(set.alt || 0); return air(set.temp ?? a.temp, a.p); }
+export function medium(set) { if (set.fluid && set.fluid !== "water" && set.fluid !== "air" && MEDIA[set.fluid]) { const s = state(set.fluid, { temp: set.temp, bar: set.bar, alt: (set.alt || 0) / 1000 }); return { ...s, rho: s.rho, mu: s.mu, nu: s.nu, c: s.c, T: s.T - 273.15, p: s.p, other: true }; } if (set.fluid === "water") return water(set.temp ?? 15); const a = atmosphere(set.alt || 0); return air(set.temp ?? a.temp, a.p); }
 
 /** Layers: [{z, wind %, side %, dense %}] by height above the ground (or above the design's lowest point in the open sky). */
 export const LAYERS = {
