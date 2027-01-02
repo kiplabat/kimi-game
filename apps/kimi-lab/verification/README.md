@@ -21,6 +21,6 @@ pip install -r requirements.txt && python analyse.py
 | Is absorption right near its edges? | 520 edges, 10 energies each | xraydb, the source of the table: this tests the table and its use, not the physics |
 | | 20 rows of 8 elements on and near K edges, 165 energies away from them | NIST |
 | Line energies, water and steam, air, silencer, RC circuit | 30, 108 states, 41 heights, 90, 99 | NIST, IAPWS-IF97 and IAPWS-95, ICAO, closed formulas |
-| Does a saved experiment say when it cannot be verified? | One whole file, seven altered ones | What was altered |
+| Does a saved experiment say when it cannot be verified? | One whole file, six altered ones | What was altered |
 
 **What this is not.** It is verification: the equations are solved as written and the tables are read as published. Validation against measurements made for the purpose has not been done. NIST, xraydb and xraylib give nearly the same absorption values, so agreement with all three is not three independent confirmations. The first audit (versions 0.5.0 and 0.6.0) was done with ChatGPT. The corrections of 0.6.1 and these scripts were written with Claude. `reference/nist_lines.csv` and `reference/nist_mu.csv` come from the first audit; every row names its page at NIST.
