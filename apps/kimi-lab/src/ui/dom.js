@@ -35,7 +35,7 @@ function tip() { return h("button", { class: "tip", type: "button", "aria-label"
 export function choice(q, value, on) {
   const keys = Object.keys(q.options), id = "c" + Math.random().toString(36).slice(2, 8); let ctl;
   if (keys.length <= 2) { ctl = h("div", { class: "seg", role: "radiogroup", "aria-label": q.label }, keys.map((k) => h("button", { type: "button", role: "radio", "aria-checked": String(String(value) === k), onclick: (e) => { for (const b of ctl.children) b.setAttribute("aria-checked", String(b === e.currentTarget)); on(k === "true" ? true : k === "false" ? false : k); } }, q.options[k]))); }
-  else ctl = h("select", { id, onchange: (e) => on(e.target.value) }, keys.map((k) => h("option", { value: k, selected: String(value) === k }, q.options[k])));
+  else ctl = h("select", { id, onchange: (e) => on(e.target.value) }, (() => { const o = (k) => h("option", { value: k, selected: String(value) === k }, q.options[k]); if (!q.sets) return keys.map(o); return [...new Set(keys.map((k) => q.sets[k]))].map((g) => { const el = document.createElement("optgroup"); el.label = g; el.append(...keys.filter((k) => q.sets[k] === g).map(o)); return el; }); })());
   const el = h("div", { class: "field" }, h("div", { class: "field-top" }, h("label", { for: id }, q.label), q.help && tip(q.help)), ctl, q.help && h("p", { class: "help", hidden: true }, q.help)); el.dataset.key = q.key || "";
   el.set = (v) => { if (ctl.tagName === "SELECT") ctl.value = String(v); else [...ctl.children].forEach((b, i) => b.setAttribute("aria-checked", String(keys[i] === String(v)))); }; return el;
 }

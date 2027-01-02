@@ -4,7 +4,7 @@ const mods = {}, mod = (k, b) => mods[k] ||= new WebAssembly.Module(b), room = (
 const RUN = {
   strength: (d) => { const s = new Solid(mod("solid", solid)).setup(d.parts, d.set); s.finish(1.5e-3, 260); const r = s.result(); return { ...r, broken: r.loose > 1 }; },
   fast: (d) => { const l = solidParts(d.parts).filter((p) => !p.cut); return { ...surface(l, d.set, false), volume: room(l) }; },
-  tunnel: (d) => { const s = d.set, set = { speed: s.speed / 3.6, road: s.road, still: s.still, temp: s.temp, alt: s.alt, fluid: s.fluid, layers: s.layers?.length ? s.layers : undefined, quality: "quick" }, l = solidParts(d.parts), t = new Tunnel(mod("air", air)).setup(l, set); while (t.steps / t.g.passes < 2.6) t.run(40); const r = combine(t.result(), l.filter((p) => !p.cut), set, medium(set), t.g.h); return { ...r, up: r.lift ?? r.wingLift ?? 0, volume: room(l.filter((p) => !p.cut)) }; },
+  tunnel: (d) => { const s = d.set, set = { speed: s.speed / 3.6, road: s.road, still: s.still, temp: s.temp, alt: s.alt, fluid: s.fluid, bar: s.bar, layers: s.layers?.length ? s.layers : undefined, quality: "quick" }, l = solidParts(d.parts), t = new Tunnel(mod("air", air)).setup(l, set); while (t.steps / t.g.passes < 2.6) t.run(40); const r = combine(t.result(), l.filter((p) => !p.cut), set, medium(set), t.g.h); return { ...r, up: r.lift ?? r.wingLift ?? 0, volume: room(l.filter((p) => !p.cut)) }; },
 };
 let set = null, prob = null; const rel = (a, b) => a === b || (Number.isNaN(a) && Number.isNaN(b)) ? 0 : Math.abs(a - b) / (Math.abs(a) + 1e-9);
 self.onmessage = ({ data: m }) => { try {

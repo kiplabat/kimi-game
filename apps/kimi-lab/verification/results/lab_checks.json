@@ -1,574 +1,641 @@
 {
- "0.6.0": {
-  "checks": [
-   {
-    "kind": "formula",
-    "what": "Enthalpy of water at 300 K and 3 MPa",
-    "unit": "kJ/kg",
-    "value": 115.3312730214384,
-    "reference": 115.331273,
-    "accepted": [
-     115.33115766872699,
-     115.33138833127299
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Volume of water at 300 K and 3 MPa",
-    "unit": "m\u00b3/kg",
-    "value": 0.0010021516796866943,
-    "reference": 0.00100215168,
-    "accepted": [
-     0.00100215067784832,
-     0.00100215268215168
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Enthalpy of steam at 700 K and 30 MPa",
-    "unit": "kJ/kg",
-    "value": 2631.4947448448074,
-    "reference": 2631.49474,
-    "accepted": [
-     2631.49210850526,
-     2631.49737149474
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Entropy of steam at 700 K and 30 MPa",
-    "unit": "kJ/(kg K)",
-    "value": 5.17540298229907,
-    "reference": 5.17540298,
-    "accepted": [
-     5.17539780459702,
-     5.17540815540298
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Boiling point at 1 MPa",
-    "unit": "K",
-    "value": 453.0356323914667,
-    "reference": 453.035632,
-    "accepted": [
-     453.03558669643684,
-     453.03567730356326
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Boiling pressure at 500 K",
-    "unit": "MPa",
-    "value": 2.638897756273222,
-    "reference": 2.63889776,
-    "accepted": [
-     2.638897496110224,
-     2.638898023889776
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Dose rate 1 m from 1 TBq of caesium-137",
-    "unit": "mSv/h",
-    "value": 86.97220469496035,
-    "reference": 87,
-    "accepted": [
-     81.78,
-     92.22
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Dose rate 1 m from 1 TBq of cobalt-60",
-    "unit": "mSv/h",
-    "value": 351.74861905723554,
-    "reference": 351,
-    "accepted": [
-     329.94,
-     372.06
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "k of natural uranium in ordinary water",
-    "unit": "",
-    "value": 0.8407332884649816,
-    "reference": null,
-    "accepted": [
-     0,
-     1
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "k of natural uranium in graphite (the 1942 pile)",
-    "unit": "",
-    "value": 1.104802306860809,
-    "reference": 1.07,
-    "accepted": [
-     1.03,
-     1.12
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Steam in the channels of the Chernobyl design",
-    "unit": "pcm per %",
-    "value": 25.146912952630807,
-    "reference": null,
-    "accepted": [
-     1,
-     60
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Uranium-235 left in used fuel, 37.5 GWd/t from 3.2 %",
-    "unit": "g/t",
-    "value": 7718.625548549156,
-    "reference": 8000,
-    "accepted": [
-     6500,
-     9500
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Steam pressure in a 1,000 MW plant's steam generator",
-    "unit": "bar",
-    "value": 67.41738425164404,
-    "reference": 67,
-    "accepted": [
-     60,
-     74
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Efficiency of a large pressurized-water plant",
-    "unit": "%",
-    "value": 32.90141654190567,
-    "reference": 33,
-    "accepted": [
-     31.5,
-     35
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Efficiency of coal with reheat",
-    "unit": "%",
-    "value": 40.750106045902385,
-    "reference": 41,
-    "accepted": [
-     39,
-     44
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Three Mile Island: the fuel overheats after",
-    "unit": "minutes",
-    "value": 76.33333333333333,
-    "reference": 110,
-    "accepted": [
-     60,
-     160
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Fukushima: caesium-137 let out by one unit's twin",
-    "unit": "PBq",
-    "value": 14.856819421107389,
-    "reference": 10,
-    "accepted": [
-     3,
-     40
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Windscale 1957: dose to everybody together",
-    "unit": "person-Sv",
-    "value": 1583.5352587507455,
-    "reference": 2000,
-    "accepted": [
-     1000,
-     3000
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Fukushima unit 4: heat in the fuel pool",
-    "unit": "MW",
-    "value": 3.693822807314614,
-    "reference": 2.3,
-    "accepted": [
-     1.8,
-     4.2
-    ],
-    "inside": true
-   },
-   {
-    "kind": "books",
-    "what": "Heat lost between core, steam generator, turbine and grid, worst of 11 sizes",
-    "unit": "%",
-    "value": 0,
-    "reference": 0,
-    "accepted": [
-     0,
-     0.1
-    ],
-    "inside": true
-   },
-   {
-    "kind": "books",
-    "what": "Steam made against steam used, worst of 11 sizes",
-    "unit": "%",
-    "value": 0.2820457342957218,
-    "reference": 0,
-    "accepted": [
-     0,
-     1
-    ],
-    "inside": true
-   }
-  ]
- },
- "0.6.1": {
-  "checks": [
-   {
-    "kind": "formula",
-    "what": "Enthalpy of water at 300 K and 3 MPa",
-    "unit": "kJ/kg",
-    "value": 115.3312730214384,
-    "reference": 115.331273,
-    "accepted": [
-     115.33115766872699,
-     115.33138833127299
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Volume of water at 300 K and 3 MPa",
-    "unit": "m\u00b3/kg",
-    "value": 0.0010021516796866943,
-    "reference": 0.00100215168,
-    "accepted": [
-     0.00100215067784832,
-     0.00100215268215168
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Enthalpy of steam at 700 K and 30 MPa",
-    "unit": "kJ/kg",
-    "value": 2631.4947448448074,
-    "reference": 2631.49474,
-    "accepted": [
-     2631.49210850526,
-     2631.49737149474
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Entropy of steam at 700 K and 30 MPa",
-    "unit": "kJ/(kg K)",
-    "value": 5.17540298229907,
-    "reference": 5.17540298,
-    "accepted": [
-     5.17539780459702,
-     5.17540815540298
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Boiling point at 1 MPa",
-    "unit": "K",
-    "value": 453.0356323914667,
-    "reference": 453.035632,
-    "accepted": [
-     453.03558669643684,
-     453.03567730356326
-    ],
-    "inside": true
-   },
-   {
-    "kind": "formula",
-    "what": "Boiling pressure at 500 K",
-    "unit": "MPa",
-    "value": 2.638897756273222,
-    "reference": 2.63889776,
-    "accepted": [
-     2.638897496110224,
-     2.638898023889776
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Dose rate 1 m from 1 TBq of caesium-137",
-    "unit": "mSv/h",
-    "value": 86.97220469496035,
-    "reference": 87,
-    "accepted": [
-     81.78,
-     92.22
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Dose rate 1 m from 1 TBq of cobalt-60",
-    "unit": "mSv/h",
-    "value": 351.74861905723554,
-    "reference": 351,
-    "accepted": [
-     329.94,
-     372.06
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "k of natural uranium in ordinary water",
-    "unit": "",
-    "value": 0.8407332884649816,
-    "reference": null,
-    "accepted": [
-     0,
-     1
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "k of natural uranium in graphite (the 1942 pile)",
-    "unit": "",
-    "value": 1.104802306860809,
-    "reference": 1.07,
-    "accepted": [
-     1.03,
-     1.12
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Steam in the channels of the Chernobyl design",
-    "unit": "pcm per %",
-    "value": 25.146912952630807,
-    "reference": null,
-    "accepted": [
-     1,
-     60
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Uranium-235 left in used fuel, 37.5 GWd/t from 3.2 %",
-    "unit": "g/t",
-    "value": 7718.625548549156,
-    "reference": 8000,
-    "accepted": [
-     6500,
-     9500
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Steam pressure in a 1,000 MW plant's steam generator",
-    "unit": "bar",
-    "value": 67.41738425164404,
-    "reference": 67,
-    "accepted": [
-     60,
-     74
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Efficiency of a large pressurized-water plant",
-    "unit": "%",
-    "value": 33.84004640159434,
-    "reference": 33,
-    "accepted": [
-     31.5,
-     35
-    ],
-    "inside": true
-   },
-   {
-    "kind": "plant",
-    "what": "Efficiency of coal with reheat",
-    "unit": "%",
-    "value": 40.750106045902385,
-    "reference": 41,
-    "accepted": [
-     39,
-     44
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Three Mile Island: the fuel overheats after",
-    "unit": "minutes",
-    "value": 76.33333333333333,
-    "reference": 110,
-    "accepted": [
-     60,
-     160
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Fukushima: share of the caesium-137 in the fuel that got out",
-    "unit": "%",
-    "value": 4.95227314036913,
-    "reference": 1.9,
-    "accepted": [
-     0.3,
-     8.6
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Windscale 1957: dose to everybody together",
-    "unit": "person-Sv",
-    "value": 1583.5352587507455,
-    "reference": 2000,
-    "accepted": [
-     1000,
-     3000
-    ],
-    "inside": true
-   },
-   {
-    "kind": "accident",
-    "what": "Fukushima unit 4: heat in the fuel pool",
-    "unit": "MW",
-    "value": 3.693822807314614,
-    "reference": 2.3,
-    "accepted": [
-     1.8,
-     4.2
-    ],
-    "inside": true
-   },
-   {
-    "kind": "books",
-    "what": "Heat lost between core, steam generator, turbine and grid, worst of 11 sizes",
-    "unit": "%",
-    "value": 3.7895612573872014e-14,
-    "reference": 0,
-    "accepted": [
-     0,
-     0.1
-    ],
-    "inside": true
-   },
-   {
-    "kind": "books",
-    "what": "Heat in against electricity, condenser and losses, worst of 23 turbines",
-    "unit": "%",
-    "value": 2.220446049250313e-14,
-    "reference": 0,
-    "accepted": [
-     0,
-     1e-06
-    ],
-    "inside": true
-   },
-   {
-    "kind": "books",
-    "what": "Steam made against steam used, worst of 11 sizes",
-    "unit": "%",
-    "value": 0.27653185856945095,
-    "reference": 0,
-    "accepted": [
-     0,
-     1
-    ],
-    "inside": true
-   },
-   {
-    "kind": "xray",
-    "what": "Molybdenum just below its K edge (20 keV)",
-    "unit": "cm\u00b2/g",
-    "value": 13.084198413057342,
-    "reference": 13.08,
-    "accepted": [
-     12.8184,
-     13.3416
-    ],
-    "inside": true
-   },
-   {
-    "kind": "xray",
-    "what": "Molybdenum at 20 keV, on the upper side",
-    "unit": "cm\u00b2/g",
-    "value": 79.54402295248045,
-    "reference": 80.54,
-    "accepted": [
-     78.92920000000001,
-     82.1508
-    ],
-    "inside": true
-   },
-   {
-    "kind": "xray",
-    "what": "Cerium just below its K edge (40.443 keV)",
-    "unit": "cm\u00b2/g",
-    "value": 5.06820867317627,
-    "reference": 5.066,
-    "accepted": [
-     4.9646799999999995,
-     5.16732
-    ],
-    "inside": true
-   },
-   {
-    "kind": "xray",
-    "what": "Cerium just above its K edge",
-    "unit": "cm\u00b2/g",
-    "value": 26.351176369031922,
-    "reference": 26.35,
-    "accepted": [
-     25.823,
-     26.877000000000002
-    ],
-    "inside": true
-   }
-  ]
- }
+ "version": "0.7.0",
+ "checks": [
+  {
+   "kind": "formula",
+   "what": "Enthalpy of water at 300 K and 3 MPa",
+   "unit": "kJ/kg",
+   "value": 115.3312730214384,
+   "reference": 115.331273,
+   "accepted": [
+    115.33115766872699,
+    115.33138833127299
+   ],
+   "inside": true
+  },
+  {
+   "kind": "formula",
+   "what": "Volume of water at 300 K and 3 MPa",
+   "unit": "m\u00b3/kg",
+   "value": 0.0010021516796866943,
+   "reference": 0.00100215168,
+   "accepted": [
+    0.00100215067784832,
+    0.00100215268215168
+   ],
+   "inside": true
+  },
+  {
+   "kind": "formula",
+   "what": "Enthalpy of steam at 700 K and 30 MPa",
+   "unit": "kJ/kg",
+   "value": 2631.4947448448074,
+   "reference": 2631.49474,
+   "accepted": [
+    2631.49210850526,
+    2631.49737149474
+   ],
+   "inside": true
+  },
+  {
+   "kind": "formula",
+   "what": "Entropy of steam at 700 K and 30 MPa",
+   "unit": "kJ/(kg K)",
+   "value": 5.17540298229907,
+   "reference": 5.17540298,
+   "accepted": [
+    5.17539780459702,
+    5.17540815540298
+   ],
+   "inside": true
+  },
+  {
+   "kind": "formula",
+   "what": "Boiling point at 1 MPa",
+   "unit": "K",
+   "value": 453.0356323914667,
+   "reference": 453.035632,
+   "accepted": [
+    453.03558669643684,
+    453.03567730356326
+   ],
+   "inside": true
+  },
+  {
+   "kind": "formula",
+   "what": "Boiling pressure at 500 K",
+   "unit": "MPa",
+   "value": 2.638897756273222,
+   "reference": 2.63889776,
+   "accepted": [
+    2.638897496110224,
+    2.638898023889776
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "Dose rate 1 m from 1 TBq of caesium-137",
+   "unit": "mSv/h",
+   "value": 86.97220469496035,
+   "reference": 87,
+   "accepted": [
+    81.78,
+    92.22
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "Dose rate 1 m from 1 TBq of cobalt-60",
+   "unit": "mSv/h",
+   "value": 351.74861905723554,
+   "reference": 351,
+   "accepted": [
+    329.94,
+    372.06
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "k of natural uranium in ordinary water",
+   "unit": "",
+   "value": 0.8407332884649816,
+   "reference": null,
+   "accepted": [
+    0,
+    1
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "k of natural uranium in graphite (the 1942 pile)",
+   "unit": "",
+   "value": 1.104802306860809,
+   "reference": 1.07,
+   "accepted": [
+    1.03,
+    1.12
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "Steam in the channels of the Chernobyl design",
+   "unit": "pcm per %",
+   "value": 25.146912952630807,
+   "reference": null,
+   "accepted": [
+    1,
+    60
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "Uranium-235 left in used fuel, 37.5 GWd/t from 3.2 %",
+   "unit": "g/t",
+   "value": 7718.625548549156,
+   "reference": 8000,
+   "accepted": [
+    6500,
+    9500
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "Steam pressure in a 1,000 MW plant's steam generator",
+   "unit": "bar",
+   "value": 67.41738425164404,
+   "reference": 67,
+   "accepted": [
+    60,
+    74
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "Efficiency of a large pressurized-water plant",
+   "unit": "%",
+   "value": 33.84004640159434,
+   "reference": 33,
+   "accepted": [
+    31.5,
+    35
+   ],
+   "inside": true
+  },
+  {
+   "kind": "plant",
+   "what": "Efficiency of coal with reheat",
+   "unit": "%",
+   "value": 40.750106045902385,
+   "reference": 41,
+   "accepted": [
+    39,
+    44
+   ],
+   "inside": true
+  },
+  {
+   "kind": "accident",
+   "what": "Three Mile Island: the fuel overheats after",
+   "unit": "minutes",
+   "value": 76.33333333333333,
+   "reference": 110,
+   "accepted": [
+    60,
+    160
+   ],
+   "inside": true
+  },
+  {
+   "kind": "accident",
+   "what": "Fukushima: share of the caesium-137 in the fuel that got out",
+   "unit": "%",
+   "value": 4.95227314036913,
+   "reference": 1.9,
+   "accepted": [
+    0.3,
+    8.6
+   ],
+   "inside": true
+  },
+  {
+   "kind": "accident",
+   "what": "Windscale 1957: dose to everybody together",
+   "unit": "person-Sv",
+   "value": 1583.5352587507455,
+   "reference": 2000,
+   "accepted": [
+    1000,
+    3000
+   ],
+   "inside": true
+  },
+  {
+   "kind": "accident",
+   "what": "Fukushima unit 4: heat in the fuel pool",
+   "unit": "MW",
+   "value": 3.693822807314614,
+   "reference": 2.3,
+   "accepted": [
+    1.8,
+    4.2
+   ],
+   "inside": true
+  },
+  {
+   "kind": "books",
+   "what": "Heat lost between core, steam generator, turbine and grid, worst of 11 sizes",
+   "unit": "%",
+   "value": 3.7895612573872014e-14,
+   "reference": 0,
+   "accepted": [
+    0,
+    0.1
+   ],
+   "inside": true
+  },
+  {
+   "kind": "books",
+   "what": "Heat in against electricity, condenser and losses, worst of 23 turbines",
+   "unit": "%",
+   "value": 2.220446049250313e-14,
+   "reference": 0,
+   "accepted": [
+    0,
+    1e-06
+   ],
+   "inside": true
+  },
+  {
+   "kind": "books",
+   "what": "Steam made against steam used, worst of 11 sizes",
+   "unit": "%",
+   "value": 0.27653185856945095,
+   "reference": 0,
+   "accepted": [
+    0,
+    1
+   ],
+   "inside": true
+  },
+  {
+   "kind": "xray",
+   "what": "Molybdenum just below its K edge (20 keV)",
+   "unit": "cm\u00b2/g",
+   "value": 13.084198413057342,
+   "reference": 13.08,
+   "accepted": [
+    12.8184,
+    13.3416
+   ],
+   "inside": true
+  },
+  {
+   "kind": "xray",
+   "what": "Molybdenum at 20 keV, on the upper side",
+   "unit": "cm\u00b2/g",
+   "value": 79.54402295248045,
+   "reference": 80.54,
+   "accepted": [
+    78.92920000000001,
+    82.1508
+   ],
+   "inside": true
+  },
+  {
+   "kind": "xray",
+   "what": "Cerium just below its K edge (40.443 keV)",
+   "unit": "cm\u00b2/g",
+   "value": 5.06820867317627,
+   "reference": 5.066,
+   "accepted": [
+    4.9646799999999995,
+    5.16732
+   ],
+   "inside": true
+  },
+  {
+   "kind": "xray",
+   "what": "Cerium just above its K edge",
+   "unit": "cm\u00b2/g",
+   "value": 26.351176369031922,
+   "reference": 26.35,
+   "accepted": [
+    25.823,
+    26.877000000000002
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Loss of a 10 MeV electron in water",
+   "unit": "MeV cm\u00b2/g",
+   "value": 1.9650428306482093,
+   "reference": 1.967,
+   "accepted": [
+    1.94733,
+    1.9866700000000002
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Range of a 150 MeV proton in water",
+   "unit": "g/cm\u00b2",
+   "value": 15.877504175006676,
+   "reference": 15.86,
+   "accepted": [
+    15.7014,
+    16.0186
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Range of a 10 MeV alpha particle in water",
+   "unit": "g/cm\u00b2",
+   "value": 0.011578944377598328,
+   "reference": 0.01142,
+   "accepted": [
+    0.010849,
+    0.011991
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Range of a 3,000 MeV carbon ion in water",
+   "unit": "g/cm\u00b2",
+   "value": 12.790274709881183,
+   "reference": 12.73,
+   "accepted": [
+    12.6027,
+    12.8573
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Loss of a 10 GeV muon to electrons in iron",
+   "unit": "MeV cm\u00b2/g",
+   "value": 1.942019927545298,
+   "reference": 1.942,
+   "accepted": [
+    1.92258,
+    1.96142
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Range of a 1 GeV muon in lead",
+   "unit": "g/cm\u00b2",
+   "value": 817.4071604589657,
+   "reference": 816.5,
+   "accepted": [
+    800.17,
+    832.83
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Gamma rays of 1 MeV in water",
+   "unit": "cm\u00b2/g",
+   "value": 0.07066427208030095,
+   "reference": 0.07072,
+   "accepted": [
+    0.0700128,
+    0.07142720000000001
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Gamma rays of 1 MeV in uranium",
+   "unit": "cm\u00b2/g",
+   "value": 0.07858628531275945,
+   "reference": 0.07896,
+   "accepted": [
+    0.0765912,
+    0.0813288
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Depth where half of 150 MeV protons have stopped, followed one by one",
+   "unit": "cm",
+   "value": 15.926100102227515,
+   "reference": 15.77,
+   "accepted": [
+    15.4546,
+    16.0854
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Energy kept and escaped, against what 1.25 MeV gamma rays brought",
+   "unit": "",
+   "value": 1.0000000000000007,
+   "reference": 1,
+   "accepted": [
+    0.999,
+    1.001
+   ],
+   "inside": true
+  },
+  {
+   "kind": "rays",
+   "what": "Least energy of an electron that glows in water (n = 1.333)",
+   "unit": "MeV",
+   "value": 0.2618073805612843,
+   "reference": 0.2618,
+   "accepted": [
+    0.2615382,
+    0.26206179999999996
+   ],
+   "inside": true
+  },
+  {
+   "kind": "lift",
+   "what": "Density of sea water at 5 \u00b0C, 35 g of salt per kg",
+   "unit": "kg/m\u00b3",
+   "value": 1027.6754652782759,
+   "reference": 1027.67547,
+   "accepted": [
+    1027.675367232453,
+    1027.675572767547
+   ],
+   "inside": true
+  },
+  {
+   "kind": "lift",
+   "what": "Viscosity of nitrogen at 15 \u00b0C",
+   "unit": "\u00b5Pa s",
+   "value": 16.982471024932416,
+   "reference": 17.57,
+   "accepted": [
+    16.8672,
+    18.2728
+   ],
+   "inside": true
+  },
+  {
+   "kind": "lift",
+   "what": "Speed of sound in carbon dioxide at 15 \u00b0C",
+   "unit": "m/s",
+   "value": 264.457124542886,
+   "reference": 265.1,
+   "accepted": [
+    262.449,
+    267.75100000000003
+   ],
+   "inside": true
+  },
+  {
+   "kind": "lift",
+   "what": "Angle without lift of NACA 4412",
+   "unit": "\u00b0",
+   "value": -4.030263130116447,
+   "reference": -4,
+   "accepted": [
+    -4.3,
+    -3.7
+   ],
+   "inside": true
+  },
+  {
+   "kind": "lift",
+   "what": "Drag of NACA 0012 at 0\u00b0 and Reynolds number 1,000",
+   "unit": "",
+   "value": 0.12105252632984137,
+   "reference": 0.12,
+   "accepted": [
+    0.108,
+    0.132
+   ],
+   "inside": true
+  },
+  {
+   "kind": "lift",
+   "what": "Lift of a thin plate at 5\u00b0 and Mach 2.6",
+   "unit": "",
+   "value": 0.14614631819020124,
+   "reference": 0.148,
+   "accepted": [
+    0.14504,
+    0.15095999999999998
+   ],
+   "inside": true
+  },
+  {
+   "kind": "lift",
+   "what": "Drag of a ball among single molecules, speed ratio 2",
+   "unit": "",
+   "value": 3.059661092006073,
+   "reference": 3.05964,
+   "accepted": [
+    3.05658036,
+    3.0626996399999995
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "Large Hadron Collider: dipole field at 7 TeV",
+   "unit": "T",
+   "value": 8.3255299487123,
+   "reference": 8.33,
+   "accepted": [
+    8.2467,
+    8.4133
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "Large Hadron Collider: luminosity",
+   "unit": "10\u00b3\u2074 /cm\u00b2 s",
+   "value": 1.0004132852039584,
+   "reference": 1,
+   "accepted": [
+    0.95,
+    1.05
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "Large Hadron Collider: energy in one beam",
+   "unit": "MJ",
+   "value": 362.16241505589596,
+   "reference": 362,
+   "accepted": [
+    358.38,
+    365.62
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "LEP at 104.5 GeV: lost in one turn",
+   "unit": "GeV",
+   "value": 3.4294426372488354,
+   "reference": 3.408,
+   "accepted": [
+    3.3398399999999997,
+    3.47616
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "Cyclotron near Zurich: energy at 4.46 m",
+   "unit": "MeV",
+   "value": 588.3810000000032,
+   "reference": 590,
+   "accepted": [
+    578.2,
+    601.8
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "Deuterium and tritium at 10 keV",
+   "unit": "10\u207b\u00b9\u2076 cm\u00b3/s",
+   "value": 1.1361654705836215,
+   "reference": 1.1,
+   "accepted": [
+    1.034,
+    1.1660000000000001
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "ITER: fusion power",
+   "unit": "MW",
+   "value": 563.598131759381,
+   "reference": 500,
+   "accepted": [
+    350,
+    650
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "JET, steady pulse of 1997: fusion power",
+   "unit": "MW",
+   "value": 3.7553779889484225,
+   "reference": 4.2,
+   "accepted": [
+    2.9,
+    5.5
+   ],
+   "inside": true
+  },
+  {
+   "kind": "machine",
+   "what": "SPARC: projected fusion power",
+   "unit": "MW",
+   "value": 116.61077692961,
+   "reference": 140,
+   "accepted": [
+    98,
+    182
+   ],
+   "inside": true
+  }
+ ]
 }

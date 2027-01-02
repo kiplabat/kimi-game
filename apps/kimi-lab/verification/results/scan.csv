@@ -1,0 +1,19 @@
+object,axis,true_mm,scanned_mm,see_through,taken_as_see_through
+Toy car,length,100,101.19,false,false
+Toy car,width,46,47.89,false,false
+Toy car,height,31,37.85,false,false
+Cup with a handle,length,62,65.56,false,false
+Cup with a handle,width,40,46.65,false,false
+Cup with a handle,height,60,65.67,false,false
+Arch,length,70,73.21,false,false
+Arch,width,30,32.65,false,false
+Arch,height,62,66.10,false,false
+"Glass bottle, 60 mm of it clear",length,40,41.32,true,true
+"Glass bottle, 60 mm of it clear",width,40,41.28,true,true
+"Glass bottle, 60 mm of it clear",height,100,99.13,true,true
+Solid bottle with a dome,length,40,40.77,false,false
+Solid bottle with a dome,width,40,40.78,false,false
+Solid bottle with a dome,height,100,104.01,false,false
+Can with a flat lid,length,60,60.60,false,false
+Can with a flat lid,width,60,61.30,false,false
+Can with a flat lid,height,90,108.77,false,false

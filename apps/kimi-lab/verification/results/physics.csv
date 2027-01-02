@@ -1,0 +1,845 @@
+group,what,value,ref,unit,source,kind,off_percent
+stopping,"Electron in water, 0.01 MeV",22.38650976562263,22.39,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,-0.015588362560836622
+radiative,"Electron in water, 0.01 MeV",0.0038843879587028823,0.00389,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",tuned,-0.14426841380764666
+range,"Electron in water, 0.01 MeV",0.00025793844018742127,0.0002537,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,1.6706504483331885
+stopping,"Electron in water, 0.1 MeV",4.0932649941953345,4.093,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,0.006474326785599338
+radiative,"Electron in water, 0.1 MeV",0.0042167056139135245,0.004211,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",tuned,0.13549308747384803
+range,"Electron in water, 0.1 MeV",0.014411379290877914,0.01439,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,0.1485704717019809
+stopping,"Electron in water, 1 MeV",1.828195032126864,1.845,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,-0.9108383671076359
+radiative,"Electron in water, 1 MeV",0.012773134139412418,0.01276,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",tuned,0.10293212705656529
+range,"Electron in water, 1 MeV",0.44024090194542487,0.4384,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,0.4199137649235629
+stopping,"Electron in water, 10 MeV",1.9650428306482093,1.967,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,-0.09950022124000091
+radiative,"Electron in water, 10 MeV",0.18149535326635252,0.1816,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",tuned,-0.05762485333011824
+range,"Electron in water, 10 MeV",4.994930270327709,4.98,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,0.29980462505438954
+stopping,"Electron in water, 100 MeV",2.1926063047367434,2.202,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,-0.42659833166469596
+radiative,"Electron in water, 100 MeV",2.437558871431541,2.437,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",tuned,0.022932762886385127
+range,"Electron in water, 100 MeV",32.81953347686601,32.59,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,0.7043064647622277
+stopping,"Electron in water, 1000 MeV",2.3901643705227587,2.401,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,-0.4512965213344877
+radiative,"Electron in water, 1000 MeV",26.898438718999447,26.91,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",tuned,-0.04296276848960723
+range,"Electron in water, 1000 MeV",100.83620847358688,99.94,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.3",independent,0.8967465214997805
+stopping,"Proton in water, 0.01 MeV",457.2284099777828,422.9,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,8.117382354642434
+range,"Proton in water, 0.01 MeV",0.00004228471673008585,0.00003599,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,17.49018263430355
+stopping,"Proton in water, 0.1 MeV",802.3883299634759,814.5,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,-1.48700675709319
+range,"Proton in water, 0.1 MeV",0.00016491369260602097,0.0001607,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,2.6220862514131804
+stopping,"Proton in water, 1 MeV",262.8129037962626,257.4,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,2.102915227763269
+range,"Proton in water, 1 MeV",0.002445939788451757,0.002487,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,-1.6509936287994909
+stopping,"Proton in water, 10 MeV",45.290026063426936,45.32,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,-0.06613843021417987
+range,"Proton in water, 10 MeV",0.12379592262794586,0.124,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,-0.164578525850112
+stopping,"Proton in water, 100 MeV",7.251179572392645,7.25,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,0.01626996403647496
+range,"Proton in water, 100 MeV",7.770746213031938,7.759,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,0.15138823343132657
+stopping,"Proton in water, 150 MeV",5.41785177708525,5.417,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,0.015724147780149522
+range,"Proton in water, 150 MeV",15.877504175006676,15.86,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,0.11036680332079385
+stopping,"Proton in water, 200 MeV",4.470584407623685,4.47,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,0.013073996055590342
+range,"Proton in water, 200 MeV",26.121474831870234,26.09,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,0.12063944756701694
+stopping,"Proton in water, 1000 MeV",2.196046334614368,2.203,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,-0.31564527397329734
+range,"Proton in water, 1000 MeV",327.0951407626142,326.8,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.9",independent,0.09031235086114364
+stopping,"Alpha particle in water, 1 MeV",1917.7576093624978,2190,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,-12.431159389840285
+range,"Alpha particle in water, 1 MeV",0.0005992738115754876,0.0005931,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,1.0409393990031157
+stopping,"Alpha particle in water, 5 MeV",866.7078181192928,874.7,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,-0.9137054853901039
+range,"Alpha particle in water, 5 MeV",0.0039693237437776014,0.003798,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,4.510893727688292
+stopping,"Alpha particle in water, 10 MeV",532.888959536977,529,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,0.7351530315646615
+range,"Alpha particle in water, 10 MeV",0.011578944377598328,0.01142,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,1.3918071593548964
+stopping,"Alpha particle in water, 100 MeV",85.9478056015149,85.93,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,0.020721053782035703
+range,"Alpha particle in water, 100 MeV",0.6462613238899946,0.6452,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.12",independent,0.16449533322917542
+stopping,"Carbon ion in water, 10 MeV",6866.18609773476,6926,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,-0.8636139512740448
+range,"Carbon ion in water, 10 MeV",0.0014787687214736643,0.00143,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,3.410400103053446
+stopping,"Carbon ion in water, 100 MeV",1851.4478026095196,1855,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,-0.19149312078061698
+range,"Carbon ion in water, 100 MeV",0.03264408031885237,0.03222,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,1.3162021069285101
+stopping,"Carbon ion in water, 1000 MeV",297.71026969608465,298.4,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,-0.23114286324240618
+range,"Carbon ion in water, 1000 MeV",1.8858626085591021,1.881,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,0.25851188511973877
+stopping,"Carbon ion in water, 3000 MeV",139.51363111634012,140.2,MeV cm²/g,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,-0.4895641110270077
+range,"Carbon ion in water, 3000 MeV",12.790274709881183,12.73,g/cm²,"NIST, update to ESTAR, PSTAR and ASTAR after ICRU Report 90 (newstar.pdf), table A.15",independent,0.47348554502106843
+stopping,"Muon in water, 10 MeV",7.920800335160527,7.902,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.2379186935019817
+range,"Muon in water, 10 MeV",0.7087506308596372,0.6998,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,1.2790269876589377
+stopping,"Muon in water, 20 MeV",4.8284553457367565,4.817,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.23781078963580615
+range,"Muon in water, 20 MeV",2.399083967681871,2.392,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.2961524950614969
+stopping,"Muon in water, 40 MeV",3.199899808977818,3.192,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.2474877499316408
+range,"Muon in water, 40 MeV",7.693994874596009,7.696,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.026054124272234525
+stopping,"Muon in water, 100 MeV",2.2604084161054416,2.256,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.19540851531214543
+range,"Muon in water, 100 MeV",31.196355429208815,31.24,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.13970733287831383
+stopping,"Muon in water, 300 MeV",1.9798765128758742,1.981,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.056713130950325485
+range,"Muon in water, 300 MeV",129.17579340858637,129.1,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.05870906939300369
+stopping,"Muon in water, 1000 MeV",2.0981815479646233,2.098,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.008653382489209882
+range,"Muon in water, 1000 MeV",473.6274346643519,473.2,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.09032854276245228
+stopping,"Muon in water, 4000 MeV",2.335959771803763,2.336,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.001722097441647641
+range,"Muon in water, 4000 MeV",1810.9931664628373,1810,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.05487107529487112
+stopping,"Muon in water, 10000 MeV",2.4821930308982854,2.482,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.007777232001826562
+range,"Muon in water, 10000 MeV",4281.197054954623,4279,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.051345056195906125
+stopping,"Muon in water, 40000 MeV",2.6715765330695547,2.671,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.021584914622052587
+range,"Muon in water, 40000 MeV",15641.363886547777,15630,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,0.07270560811116766
+stopping,"Muon in water, 100000 MeV",2.781488228999254,2.781,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.017555879153330345
+range,"Muon in water, 100000 MeV",36513.217828207424,36420,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,0.2559523015030818
+stopping,"Muon in water, 1000000 MeV",3.0451112869134973,3.045,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.003654742643588449
+range,"Muon in water, 1000000 MeV",247953.45282824754,243300,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,1.9126398800852984
+stopping,"Muon in iron, 10 MeV",5.493629827218056,5.494,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.006737764505704291
+range,"Muon in iron, 10 MeV",1.0420857524268359,1.025,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,1.6669026757888838
+stopping,"Muon in iron, 20 MeV",3.3987908861970793,3.399,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.006152215443389064
+range,"Muon in iron, 20 MeV",3.456699752487822,3.437,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.5731670784935083
+stopping,"Muon in iron, 40 MeV",2.2739850094920833,2.274,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.0006592131889471275
+range,"Muon in iron, 40 MeV",10.933542039586115,10.91,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.2157840475354167
+stopping,"Muon in iron, 100 MeV",1.6154640694139344,1.616,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.033164021414955336
+range,"Muon in iron, 100 MeV",43.870211514305716,43.82,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.11458583821477575
+stopping,"Muon in iron, 200 MeV",1.4625784631486423,1.463,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.02881318191099158
+range,"Muon in iron, 200 MeV",110.02774715479296,109.9,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.11623944931116181
+stopping,"Muon in iron, 400 MeV",1.4657424227344464,1.467,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.08572442164646032
+range,"Muon in iron, 400 MeV",247.46281644284153,247.2,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.10631733124657483
+stopping,"Muon in iron, 1000 MeV",1.5811598839934258,1.581,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.010112839558873432
+range,"Muon in iron, 1000 MeV",640.9365501980526,640.2,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.11505001531593173
+stopping,"Muon in iron, 4000 MeV",1.806046079821708,1.806,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.002551485144408616
+range,"Muon in iron, 4000 MeV",2383.8434589628855,2383,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.03539483688146383
+stopping,"Muon in iron, 10000 MeV",1.942019927545298,1.942,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.0010261351852891565
+range,"Muon in iron, 10000 MeV",5532.850916015855,5532,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.015381706721884214
+stopping,"Muon in iron, 40000 MeV",2.1124317550299354,2.112,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.020442946493148817
+range,"Muon in iron, 40000 MeV",19465.026216323968,19460,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,0.025828449763443118
+stopping,"Muon in iron, 100000 MeV",2.2065436531149474,2.207,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.020677248982892138
+range,"Muon in iron, 100000 MeV",43146.33198431536,43140,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,0.014677756873804348
+stopping,"Muon in iron, 1000000 MeV",2.427707428827421,2.428,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.012049883549380969
+range,"Muon in iron, 1000000 MeV",207031.5968343981,206000,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,0.5007751623291812
+stopping,"Muon in lead, 10 MeV",3.8228532901180645,3.823,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.003837559035713145
+range,"Muon in lead, 10 MeV",1.5553098165309267,1.524,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,2.0544499036041053
+stopping,"Muon in lead, 20 MeV",2.4359511672977896,2.436,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.0020046265275186492
+range,"Muon in lead, 20 MeV",4.9618631882471,4.927,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.7075946467850702
+stopping,"Muon in lead, 40 MeV",1.6661220892073534,1.666,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.007328283754715059
+range,"Muon in lead, 40 MeV",15.255763684796271,15.21,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.30087892699717234
+stopping,"Muon in lead, 100 MeV",1.215113155258465,1.215,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.009313189997128823
+range,"Muon in lead, 100 MeV",59.508874117423815,59.43,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.1327176803362251
+stopping,"Muon in lead, 200 MeV",1.1235811494926935,1.124,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.037264280009485784
+range,"Muon in lead, 200 MeV",146.44184517098805,146.3,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.09695500409299118
+stopping,"Muon in lead, 400 MeV",1.1503034048555951,1.151,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.06052086397957401
+range,"Muon in lead, 400 MeV",323.14644572894815,322.8,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.10732519484142333
+stopping,"Muon in lead, 1000 MeV",1.2698562336755355,1.27,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.011320183028706854
+range,"Muon in lead, 1000 MeV",817.4071604589657,816.5,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.11110354671961531
+stopping,"Muon in lead, 4000 MeV",1.4858378597497661,1.486,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.0109111877680923
+range,"Muon in lead, 4000 MeV",2945.402173712101,2946,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.020292813574296353
+stopping,"Muon in lead, 10000 MeV",1.6145308011112571,1.615,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.029052562770459645
+range,"Muon in lead, 10000 MeV",6687.618018881201,6691,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,-0.05054522670451256
+stopping,"Muon in lead, 40000 MeV",1.7741202523849882,1.774,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.006778601183099475
+range,"Muon in lead, 40000 MeV",22158.424710009378,22170,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,-0.052211501987464715
+stopping,"Muon in lead, 100000 MeV",1.8601706334578627,1.86,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.009173841820575568
+range,"Muon in lead, 100000 MeV",44998.56354946909,45000,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,-0.003192112290917315
+stopping,"Muon in lead, 1000000 MeV",2.0512791516525657,2.051,MeV cm²/g,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",independent,0.013610514508322069
+range,"Muon in lead, 1000000 MeV",151691.7933207789,150500,g/cm²,"Particle Data Group 2024, Atomic and Nuclear Properties, muE table",tuned,0.7918892496869834
+photons,"Water, 0.01 MeV",5.329563305171651,5.329,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.010570560548894825
+photons,"Water, 0.015 MeV",1.6724514047809569,1.673,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.032791106936236325
+photons,"Water, 0.02 MeV",0.8096765901404552,0.8096,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.009460244621450897
+photons,"Water, 0.03 MeV",0.37552027523924386,0.3756,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.021225974642202772
+photons,"Water, 0.04 MeV",0.2682644659836664,0.2683,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.013244135793366585
+photons,"Water, 0.05 MeV",0.22688327518090493,0.2269,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.007371008856349448
+photons,"Water, 0.06 MeV",0.20582676059333224,0.2059,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.03557037720629541
+photons,"Water, 0.08 MeV",0.18361072835191364,0.1837,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.04859643336220243
+photons,"Water, 0.1 MeV",0.1707347851555566,0.1707,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.02037794701617024
+photons,"Water, 0.15 MeV",0.15049589131087077,0.1505,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.002730025999486685
+photons,"Water, 0.2 MeV",0.13754186269821084,0.137,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.3955202176721295
+photons,"Water, 0.3 MeV",0.11884552005105885,0.1186,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.2070152201170794
+photons,"Water, 0.4 MeV",0.10624113401416185,0.1061,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.13301980599609298
+photons,"Water, 0.5 MeV",0.09690458178141954,0.09687,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.0356991652932237
+photons,"Water, 0.6 MeV",0.08958682138337201,0.08956,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.02994794927646538
+photons,"Water, 0.8 MeV",0.07863742752010505,0.07865,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.015985352695413457
+photons,"Water, 1.0 MeV",0.07066427208030095,0.07072,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.07880079142966734
+photons,"Water, 1.25 MeV",0.06317986523373637,0.06323,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.0792895243770797
+photons,"Water, 1.5 MeV",0.057475332456543085,0.05754,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.11238711063071838
+photons,"Water, 2.0 MeV",0.049312970230627855,0.04942,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.21657177129126293
+photons,"Water, 3.0 MeV",0.03962721416712942,0.03969,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.1581905590087751
+photons,"Water, 4.0 MeV",0.03400247972994073,0.03403,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,-0.08087061433814657
+photons,"Water, 5.0 MeV",0.030315221252215578,0.03031,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.017226170292250487
+photons,"Water, 6.0 MeV",0.027715414252629217,0.0277,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.0556471214051113
+photons,"Water, 8.0 MeV",0.02431274237817036,0.02429,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.09362856389609764
+photons,"Water, 10.0 MeV",0.022210842063220514,0.02219,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.0939254764331432
+photons,"Water, 15.0 MeV",0.019428884920522138,0.01941,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.09729479918669792
+photons,"Water, 20.0 MeV",0.018137186146066832,0.01813,cm²/g,"NIST X-ray mass attenuation coefficients, ComTab/water.html",independent,0.039636768156814384
+photons,"Iron, 0.1 MeV",0.37168379020776376,0.3717,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.004360987957008344
+photons,"Iron, 0.15 MeV",0.19644348562908942,0.1964,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,0.02214135900684422
+photons,"Iron, 0.2 MeV",0.14732143704252354,0.146,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,0.9050938647421569
+photons,"Iron, 0.3 MeV",0.11026897216221197,0.1099,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,0.33573445151227066
+photons,"Iron, 0.4 MeV",0.0942236657459807,0.094,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,0.2379422829581923
+photons,"Iron, 0.5 MeV",0.0842806610086291,0.08414,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,0.1671749567733416
+photons,"Iron, 0.6 MeV",0.07712168477066257,0.07704,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,0.10602903772400918
+photons,"Iron, 0.8 MeV",0.06701876817859839,0.06699,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,0.04294398954829415
+photons,"Iron, 1.0 MeV",0.05994032002037486,0.05995,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.016146755004409208
+photons,"Iron, 1.25 MeV",0.05349233197658566,0.0535,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.014332754045498497
+photons,"Iron, 1.5 MeV",0.04881454104090625,0.04883,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.03165873252867213
+photons,"Iron, 2.0 MeV",0.042601911758898506,0.04265,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.11275085838567955
+photons,"Iron, 3.0 MeV",0.03617541947298271,0.03621,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.09549993652938626
+photons,"Iron, 4.0 MeV",0.03309422745860738,0.03312,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.07781564430138221
+photons,"Iron, 5.0 MeV",0.031456327333108484,0.03146,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.011674084206980684
+photons,"Iron, 6.0 MeV",0.030558635060751075,0.03057,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.037176772158731275
+photons,"Iron, 8.0 MeV",0.029859114959864846,0.02991,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.17012718199649335
+photons,"Iron, 10.0 MeV",0.029844863437201594,0.02994,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.317757390776241
+photons,"Iron, 15.0 MeV",0.030778840231972183,0.03092,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.456532238123597
+photons,"Iron, 20.0 MeV",0.03202710706096312,0.03224,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z26.html",independent,-0.6603379002384502
+photons,"Tungsten, 0.1 MeV",4.4361617061317355,4.438,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.04142167346246062
+photons,"Tungsten, 0.15 MeV",1.5811381237414386,1.581,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,0.008736479534388053
+photons,"Tungsten, 0.2 MeV",0.7797556825913966,0.7844,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.5920853402095028
+photons,"Tungsten, 0.3 MeV",0.3211003360554166,0.3238,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.8337442694822061
+photons,"Tungsten, 0.4 MeV",0.1913870484566057,0.1925,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.5781566459191145
+photons,"Tungsten, 0.5 MeV",0.13730574012669888,0.1378,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.35867915333898104
+photons,"Tungsten, 0.6 MeV",0.1090712219380443,0.1093,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.20931204204546194
+photons,"Tungsten, 0.8 MeV",0.0805768456915094,0.08066,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.10309237353161027
+photons,"Tungsten, 1.0 MeV",0.06612686252275886,0.06618,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.08029235001684176
+photons,"Tungsten, 1.25 MeV",0.05574706520227653,0.05577,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.04112389765729141
+photons,"Tungsten, 1.5 MeV",0.05000971970213715,0.05,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,0.019439404274290695
+photons,"Tungsten, 2.0 MeV",0.04435327500642124,0.04433,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,0.05250396215032982
+photons,"Tungsten, 3.0 MeV",0.0407226078195814,0.04075,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.06722007464687874
+photons,"Tungsten, 4.0 MeV",0.04047738252636023,0.04038,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,0.24116524606299095
+photons,"Tungsten, 5.0 MeV",0.04128960088454114,0.04103,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,0.6327099306389083
+photons,"Tungsten, 6.0 MeV",0.04249727947779118,0.0421,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,0.943656716843666
+photons,"Tungsten, 8.0 MeV",0.04524516680888471,0.04472,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,1.1743443848048152
+photons,"Tungsten, 10.0 MeV",0.047948480405820754,0.04747,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,1.007963778851395
+photons,"Tungsten, 15.0 MeV",0.05381645455665495,0.05384,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.04373224989793201
+photons,"Tungsten, 20.0 MeV",0.058501512564708334,0.05893,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z74.html",independent,-0.7271125662509204
+photons,"Lead, 0.1 MeV",5.548645759266331,5.549,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,-0.006383866168124808
+photons,"Lead, 0.15 MeV",2.0138924094846633,2.014,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,-0.005342130850871651
+photons,"Lead, 0.2 MeV",0.9985734017671826,0.9985,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,0.007351203523531247
+photons,"Lead, 0.3 MeV",0.40301677471538033,0.4031,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.020646312235095277
+photons,"Lead, 0.4 MeV",0.23232009456752928,0.2323,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,0.008650265832654824
+photons,"Lead, 0.5 MeV",0.16139962884226378,0.1614,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.00022996142268194575
+photons,"Lead, 0.6 MeV",0.12480516724184156,0.1248,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,0.004140418142273283
+photons,"Lead, 0.8 MeV",0.08869807380381828,0.0887,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.00217158532325179
+photons,"Lead, 1.0 MeV",0.07101985081810978,0.07102,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.00021005616758218437
+photons,"Lead, 1.25 MeV",0.058739475704438174,0.05876,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.03492902580297663
+photons,"Lead, 1.5 MeV",0.05221359577086077,0.05222,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.012263939370416033
+photons,"Lead, 2.0 MeV",0.04604688347034801,0.04606,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.028477050916175806
+photons,"Lead, 3.0 MeV",0.04229705008801038,0.04234,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",tuned,-0.10144051013136757
+photons,"Lead, 4.0 MeV",0.04221402260322319,0.04197,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,0.5814214992213351
+photons,"Lead, 5.0 MeV",0.043210922375046826,0.04272,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,1.149162862937314
+photons,"Lead, 6.0 MeV",0.04459209528142099,0.04391,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,1.5533939453905576
+photons,"Lead, 8.0 MeV",0.047644096742487645,0.04675,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,1.9125064010431014
+photons,"Lead, 10.0 MeV",0.05059185662277115,0.04972,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,1.7535330305131769
+photons,"Lead, 15.0 MeV",0.05690839075360005,0.05658,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,0.580400766348621
+photons,"Lead, 20.0 MeV",0.06190797473876533,0.06206,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z82.html",independent,-0.2449649713739399
+photons,"Uranium, depleted, 0.15 MeV",2.5901944095918408,2.591,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.031091872179056512
+photons,"Uranium, depleted, 0.2 MeV",1.3054821796123863,1.298,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,0.5764391072716757
+photons,"Uranium, depleted, 0.3 MeV",0.5230025165890552,0.5192,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,0.7323799285545496
+photons,"Uranium, depleted, 0.4 MeV",0.2934344936703968,0.2922,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,0.4224824334006838
+photons,"Uranium, depleted, 0.5 MeV",0.1977684136704288,0.1976,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,0.08522959029797494
+photons,"Uranium, depleted, 0.6 MeV",0.14872892733803791,0.149,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.18192796104837816
+photons,"Uranium, depleted, 0.8 MeV",0.10116737933182385,0.1016,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.4258077442678587
+photons,"Uranium, depleted, 1.0 MeV",0.07858628531275945,0.07896,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.47329620977780706
+photons,"Uranium, depleted, 1.25 MeV",0.0633884134530822,0.0637,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.4891468554439671
+photons,"Uranium, depleted, 1.5 MeV",0.055612696386797646,0.05587,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.46053984822329586
+photons,"Uranium, depleted, 2.0 MeV",0.04855097464828736,0.04878,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.4695066660775682
+photons,"Uranium, depleted, 3.0 MeV",0.044408658454883516,0.04447,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,-0.13793916149423824
+photons,"Uranium, depleted, 4.0 MeV",0.044405495710411046,0.04392,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,1.105409176710026
+photons,"Uranium, depleted, 5.0 MeV",0.045544735140756666,0.04463,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,2.0495969992307073
+photons,"Uranium, depleted, 6.0 MeV",0.04707211029024371,0.04583,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,2.71025592459897
+photons,"Uranium, depleted, 8.0 MeV",0.05039600739226885,0.04879,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,3.2916732778619506
+photons,"Uranium, depleted, 10.0 MeV",0.05356437903844859,0.05195,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,3.1075631153967054
+photons,"Uranium, depleted, 15.0 MeV",0.06028625624364027,0.05927,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,1.714621635971425
+photons,"Uranium, depleted, 20.0 MeV",0.06556954021376174,0.06512,cm²/g,"NIST X-ray mass attenuation coefficients, ElemTab/z92.html",independent,0.6903258810837531
+monte carlo,"Depth where half of the protons that stop have stopped, 50 MeV",2.2549139694218243,2.227,cm,PSTAR projected range (table of University College London),independent,1.2534337414380037
+monte carlo,"Depth where half of the protons that stop have stopped, 100 MeV",7.806526426785905,7.718000000000001,cm,PSTAR projected range (table of University College London),independent,1.1470125263786546
+monte carlo,"Depth where half of the protons that stop have stopped, 150 MeV",15.941213164935668,15.77,cm,PSTAR projected range (table of University College London),independent,1.0856890611012693
+monte carlo,"Depth where half of the protons that stop have stopped, 200 MeV",26.243738763571866,25.96,cm,PSTAR projected range (table of University College London),independent,1.0929844513554166
+monte carlo,"Depth where half of the protons that stop have stopped, 250 MeV",38.298623626143275,37.94,cm,PSTAR projected range (table of University College London),independent,0.9452388670091683
+monte carlo,Half-dose depth of 10 MeV electrons in water,4.3500000000000005,4.291845493562231,cm,"E₀ = 2.33 R₅₀, the rule of the AAPM and IAEA dosimetry codes",independent,1.3550000000000173
+energy balance,Gamma ray or X-ray of 0.662 MeV: kept and escaped against what went in,0.9999999999999911,1,,Conservation of energy,identity,-8.881784197001252e-13
+energy balance,Gamma ray or X-ray of 1.25 MeV: kept and escaped against what went in,0.9999999999999977,1,,Conservation of energy,identity,-2.3314683517128287e-13
+energy balance,Gamma ray or X-ray of 6 MeV: kept and escaped against what went in,0.9996593340333275,1,,Conservation of energy,identity,-0.034066596667248206
+energy balance,Electron of 20 MeV: kept and escaped against what went in,0.9996934006271989,1,,Conservation of energy,identity,-0.03065993728010863
+energy balance,Electron of 1000 MeV: kept and escaped against what went in,0.9999999999999983,1,,Conservation of energy,identity,-1.6653345369377348e-13
+energy balance,Gamma ray or X-ray of 1000 MeV: kept and escaped against what went in,0.9999489001050571,1,,Conservation of energy,identity,-0.005109989494289646
+energy balance,Alpha particle of 5.3 MeV: kept and escaped against what went in,0.9999999999999901,1,,Conservation of energy,identity,-9.880984919163893e-13
+energy balance,Muon of 100000 MeV: kept and escaped against what went in,1.0000000000000002,1,,Conservation of energy,identity,2.220446049250313e-14
+monte carlo,Caesium gamma rays that pass 1 cm of lead without losing energy,0.3033,0.3051454612759677,,Exponential law with the lab's own coefficients,identity,-0.6047808373917385
+neutrons,Fermi age in water,28.34672097543059,27,cm²,"Fermi age to indium resonance, about 27 cm² measured in water (reactor physics texts)",independent,4.987855464557733
+neutrons,Fermi age in graphite,316.74737036348307,325.9792387543253,cm²,"Fermi age 368 cm² at 1.6 g/cm³ (reactor physics texts), at this density",independent,-2.832041827608489
+neutrons,Diffusion length in water,2.6725482448918196,2.75,cm,"Thermal diffusion length, about 2.75 cm (reactor physics texts)",tuned,-2.816427458479287
+neutrons,Diffusion length in graphite,54.682240237312634,55.529411764705884,cm,"Thermal diffusion length 59 cm at 1.6 g/cm³ (reactor physics texts), at this density",independent,-1.525626691280213
+cherenkov,"Least energy to glow, n = 1.333, electron",0.2618073805612843,0.2618073805612842,MeV,β n = 1,identity,2.220446049250313e-14
+cherenkov,"Least energy to glow, n = 1.333, muon",54.13346485770427,54.133464857704276,MeV,β n = 1,identity,-1.1102230246251565e-14
+cherenkov,"Least energy to glow, n = 1.333, proton",480.71832268277956,480.7183226827796,MeV,β n = 1,identity,-1.1102230246251565e-14
+cherenkov,"Photons per cm, 400 to 700 nm, n = 1.333, at the speed of light",214.78655633526222,214.78655633526228,,"Frank and Tamm, integrated by hand",identity,-2.220446049250313e-14
+lift,"Lift slope of NACA 0012, Re 6 million",0.10963808162912977,0.108,per °,"Abbott and von Doenhoff, Theory of Wing Sections (wind-tunnel data)",tuned,1.5167422491942473
+lift,"Highest lift of NACA 0012, Re 6 million",1.5570958053334394,1.59,,"Abbott and von Doenhoff, Theory of Wing Sections (wind-tunnel data)",tuned,-2.06944620544407
+lift,Angle without lift of NACA 4412,-4.030263130116447,-4,°,"Abbott and von Doenhoff, Theory of Wing Sections (wind-tunnel data)",independent,0.7565782529111775
+lift,Angle without lift of NACA 2412,-2.0162320795991335,-2.1,°,"Abbott and von Doenhoff, Theory of Wing Sections (wind-tunnel data)",independent,-3.9889485905174604
+lift,"Lift of NACA 2412 at 8°, Re 3 million",1.0814312378955278,1.05,,"Abbott and von Doenhoff, Theory of Wing Sections (wind-tunnel data)",independent,2.993451228145494
+lift,"Drag of NACA 0012 at 0°, Re 1,000",0.12105252632984137,0.12,,"Kurtulus (2015), Int. J. Micro Air Vehicles 7(3), computed flow",independent,0.8771052748678176
+lift,"Best lift against drag of NACA 0012, Re 1,000",2.7340406171109715,2.55,,"Kurtulus (2015), Int. J. Micro Air Vehicles 7(3), computed flow",independent,7.21727910239105
+lift,"Thin plate at 5° and Mach 2.6, cl",0.14614631819020124,0.148,,"Anderson, Modern Compressible Flow, worked example from tables",independent,-1.2524877093234799
+lift,"Thin plate at 5° and Mach 2.6, cd",0.012786146057695142,0.0129,,"Anderson, Modern Compressible Flow, worked example from tables",independent,-0.8825887000376564
+lift,Turning angle of a fan at Mach 2,26.379760813416457,26.38,°,NACA Report 1135,identity,-0.0009066966775717056
+lift,"Pressure behind a slanted shock, Mach 2 and 10°",1.706578604000033,1.707,,NACA Report 1135,identity,-0.02468635032026878
+lift,Rayleigh's stagnation pressure coefficient at Mach 8,1.8273541997099867,1.827,,NACA Report 1135,identity,0.01938695730634432
+lift,"Ball in free-molecule flow, speed ratio 0.5",8.677010341312817,8.676967030446116,,Closed form for diffuse reflection (Bird),identity,0.0004991475310411886
+lift,"Ball in free-molecule flow, speed ratio 2",3.059661092006073,3.059644971329056,,Closed form for diffuse reflection (Bird),identity,0.0005268806403391224
+lift,"Ball in free-molecule flow, speed ratio 7",2.2094248960535374,2.2094132086243485,,Closed form for diffuse reflection (Bird),identity,0.0005289834035249186
+lift,Open-wake lift of a plate at 10°,0.2400299276555381,0.24,,Kirchhoff,identity,0.012469856474206509
+lift,Lift after 10 half-chords (Wagner),0.8786374173853079,0.8571428571428572,,Garrick's approximation of Wagner's function,independent,2.507698694952576
+media,"Sea water, 35 g/kg, 5 °C",1027.6754652782759,1027.67547,kg/m³,UNESCO check value of EOS-80,identity,-4.5945672821900985e-7
+media,"Sea water, 35 g/kg, 25 °C",1023.3430584772268,1023.34306,kg/m³,UNESCO check value of EOS-80,identity,-1.4880379151094303e-7
+gas rho,"Air, -100.0 °C, 1 bar",2.019932245717248,2.019784,kg/m³,"CoolProp 8.2.0, Air",independent,0.007339681730722525
+gas mu,"Air, -100.0 °C, 1 bar",0.000011563126310164411,0.00001178031,Pa s,"CoolProp 8.2.0, Air",independent,-1.8436160834102822
+gas c,"Air, -100.0 °C, 1 bar",263.49252717293655,263.4878,m/s,"CoolProp 8.2.0, Air",independent,0.0017940765897117572
+gas cp,"Air, -100.0 °C, 1 bar",1008.4497649186784,1008.718,J/(kg K),"CoolProp 8.2.0, Air",independent,-0.026591681849785775
+gas k,"Air, -100.0 °C, 1 bar",0.016791362588094546,0.01620463,W/(m K),"CoolProp 8.2.0, Air",independent,3.6207712739787734
+gas rho,"Air, 15.0 °C, 1.01325 bar",1.2255761871168251,1.225539,kg/m³,"CoolProp 8.2.0, Air",independent,0.0030343478930605627
+gas mu,"Air, 15.0 °C, 1.01325 bar",0.000017656593807769603,0.00001796154,Pa s,"CoolProp 8.2.0, Air",independent,-1.6977730875548436
+gas c,"Air, 15.0 °C, 1.01325 bar",340.4337300223692,340.41,m/s,"CoolProp 8.2.0, Air",independent,0.006971012123369036
+gas cp,"Air, 15.0 °C, 1.01325 bar",1005.6387508499848,1006,J/(kg K),"CoolProp 8.2.0, Air",independent,-0.035909458252003645
+gas k,"Air, 15.0 °C, 1.01325 bar",0.025677294915997347,0.02549867,W/(m K),"CoolProp 8.2.0, Air",independent,0.7005264039157577
+gas rho,"Air, 15.0 °C, 20 bar",24.38655035365259,24.35852,kg/m³,"CoolProp 8.2.0, Air",independent,0.11507412458799937
+gas mu,"Air, 15.0 °C, 20 bar",0.000017656593807769603,0.00001827189,Pa s,"CoolProp 8.2.0, Air",independent,-3.367446893727999
+gas c,"Air, 15.0 °C, 20 bar",342.20715353213416,342.6183,m/s,"CoolProp 8.2.0, Air",independent,-0.12000131571074935
+gas cp,"Air, 15.0 °C, 20 bar",1038.6912835241244,1039.454,J/(kg K),"CoolProp 8.2.0, Air",independent,-0.07337664541918754
+gas k,"Air, 15.0 °C, 20 bar",0.025677294915997347,0.02620665,W/(m K),"CoolProp 8.2.0, Air",independent,-2.0199265606350103
+gas rho,"Air, 200.0 °C, 1 bar",0.7360651095592693,0.7360598,kg/m³,"CoolProp 8.2.0, Air",independent,0.0007213488998125683
+gas mu,"Air, 200.0 °C, 1 bar",0.00002547295418892514,0.00002604598,Pa s,"CoolProp 8.2.0, Air",independent,-2.200054715064892
+gas c,"Air, 200.0 °C, 1 bar",434.6763809878793,434.6044,m/s,"CoolProp 8.2.0, Air",independent,0.016562415815246645
+gas cp,"Air, 200.0 °C, 1 bar",1024.2240686268246,1024.958,J/(kg K),"CoolProp 8.2.0, Air",independent,-0.07160599489690611
+gas k,"Air, 200.0 °C, 1 bar",0.03770871611986559,0.03824837,W/(m K),"CoolProp 8.2.0, Air",independent,-1.410919942822153
+gas rho,"Air, 200.0 °C, 20 bar",14.630787324475325,14.63207,kg/m³,"CoolProp 8.2.0, Air",independent,-0.008766193195330896
+gas mu,"Air, 200.0 °C, 20 bar",0.00002547295418892514,0.00002624708,Pa s,"CoolProp 8.2.0, Air",independent,-2.949378792135582
+gas c,"Air, 200.0 °C, 20 bar",439.227326753485,438.9619,m/s,"CoolProp 8.2.0, Air",independent,0.060466922866186934
+gas cp,"Air, 200.0 °C, 20 bar",1034.448263310375,1035.108,J/(kg K),"CoolProp 8.2.0, Air",independent,-0.06373602461046124
+gas k,"Air, 200.0 °C, 20 bar",0.03770871611986559,0.03863531,W/(m K),"CoolProp 8.2.0, Air",independent,-2.398308387157777
+gas rho,"Air, 500.0 °C, 1 bar",0.45042448014032793,0.4504289,kg/m³,"CoolProp 8.2.0, Air",independent,-0.0009812557924426812
+gas mu,"Air, 500.0 °C, 1 bar",0.00003553558189537126,0.00003653045,Pa s,"CoolProp 8.2.0, Air",independent,-2.7233940579126203
+gas c,"Air, 500.0 °C, 1 bar",549.1176204378147,548.9035,m/s,"CoolProp 8.2.0, Air",independent,0.03900875797198111
+gas cp,"Air, 500.0 °C, 1 bar",1090.295295388901,1092.424,J/(kg K),"CoolProp 8.2.0, Air",independent,-0.19486065951489495
+gas k,"Air, 500.0 °C, 1 bar",0.05572179374298891,0.05579513,W/(m K),"CoolProp 8.2.0, Air",independent,-0.13143845531157217
+gas rho,"Nitrogen, -100.0 °C, 1 bar",1.953037683561288,1.952886,kg/m³,"CoolProp 8.2.0, Nitrogen",independent,0.007767148788406786
+gas mu,"Nitrogen, -100.0 °C, 1 bar",0.000011160446707264359,0.00001133159,Pa s,"CoolProp 8.2.0, Nitrogen",independent,-1.510320199862869
+gas c,"Nitrogen, -100.0 °C, 1 bar",267.847220452797,267.855,m/s,"CoolProp 8.2.0, Nitrogen",independent,-0.002904387524227392
+gas cp,"Nitrogen, -100.0 °C, 1 bar",1045.2925357108656,1045.407,J/(kg K),"CoolProp 8.2.0, Nitrogen",independent,-0.010949256044223699
+gas k,"Nitrogen, -100.0 °C, 1 bar",0.01679415144991054,0.01606191,W/(m K),"CoolProp 8.2.0, Nitrogen",independent,4.558869087864026
+gas rho,"Nitrogen, 15.0 °C, 1.01325 bar",1.1851327716925188,1.185099,kg/m³,"CoolProp 8.2.0, Nitrogen",independent,0.0028496937824584734
+gas mu,"Nitrogen, 15.0 °C, 1.01325 bar",0.000016982471024932414,0.00001730074,Pa s,"CoolProp 8.2.0, Nitrogen",independent,-1.8396263689737347
+gas c,"Nitrogen, 15.0 °C, 1.01325 bar",346.1339559263221,346.112,m/s,"CoolProp 8.2.0, Nitrogen",independent,0.006343590029245227
+gas cp,"Nitrogen, 15.0 °C, 1.01325 bar",1040.9599651892022,1041.341,J/(kg K),"CoolProp 8.2.0, Nitrogen",independent,-0.03659078157852713
+gas k,"Nitrogen, 15.0 °C, 1.01325 bar",0.025563055903285194,0.02512999,W/(m K),"CoolProp 8.2.0, Nitrogen",independent,1.723303126205744
+gas rho,"Nitrogen, 15.0 °C, 20 bar",23.53221349808296,23.49804,kg/m³,"CoolProp 8.2.0, Nitrogen",independent,0.1454312703653704
+gas mu,"Nitrogen, 15.0 °C, 20 bar",0.000016982471024932414,0.00001761992,Pa s,"CoolProp 8.2.0, Nitrogen",independent,-3.617774513548211
+gas c,"Nitrogen, 15.0 °C, 20 bar",348.60988422463987,349.1154,m/s,"CoolProp 8.2.0, Nitrogen",independent,-0.1447990479251704
+gas cp,"Nitrogen, 15.0 °C, 20 bar",1074.5650950200584,1075.393,J/(kg K),"CoolProp 8.2.0, Nitrogen",independent,-0.0769862719900205
+gas k,"Nitrogen, 15.0 °C, 20 bar",0.025563055903285194,0.02600931,W/(m K),"CoolProp 8.2.0, Nitrogen",independent,-1.7157475408413614
+gas rho,"Nitrogen, 200.0 °C, 1 bar",0.7118107578386139,0.7118143,kg/m³,"CoolProp 8.2.0, Nitrogen",independent,-0.0004976243644039258
+gas mu,"Nitrogen, 200.0 °C, 1 bar",0.00002444515307694537,0.00002494822,Pa s,"CoolProp 8.2.0, Nitrogen",independent,-2.0164441513447873
+gas c,"Nitrogen, 200.0 °C, 1 bar",442.62420847351393,442.5542,m/s,"CoolProp 8.2.0, Nitrogen",independent,0.015819186331067492
+gas cp,"Nitrogen, 200.0 °C, 1 bar",1051.8594934278913,1052.538,J/(kg K),"CoolProp 8.2.0, Nitrogen",independent,-0.064463855187058
+gas k,"Nitrogen, 200.0 °C, 1 bar",0.037188142483187525,0.03726673,W/(m K),"CoolProp 8.2.0, Nitrogen",independent,-0.2108784881648451
+gas rho,"Nitrogen, 200.0 °C, 20 bar",14.132213710765171,14.13096,kg/m³,"CoolProp 8.2.0, Nitrogen",independent,0.008872084877253883
+gas mu,"Nitrogen, 200.0 °C, 20 bar",0.00002444515307694537,0.00002509586,Pa s,"CoolProp 8.2.0, Nitrogen",independent,-2.592885531934863
+gas c,"Nitrogen, 200.0 °C, 20 bar",447.774648515139,447.5797,m/s,"CoolProp 8.2.0, Nitrogen",independent,0.043556156621704645
+gas cp,"Nitrogen, 200.0 °C, 20 bar",1062.3225139322642,1062.916,J/(kg K),"CoolProp 8.2.0, Nitrogen",independent,-0.05583565095790277
+gas k,"Nitrogen, 200.0 °C, 20 bar",0.037188142483187525,0.0377795,W/(m K),"CoolProp 8.2.0, Nitrogen",independent,-1.565286774077146
+gas rho,"Nitrogen, 500.0 °C, 1 bar",0.43559319094237664,0.4356054,kg/m³,"CoolProp 8.2.0, Nitrogen",independent,-0.002802779217914164
+gas mu,"Nitrogen, 500.0 °C, 1 bar",0.000034054437823832205,0.00003493137,Pa s,"CoolProp 8.2.0, Nitrogen",independent,-2.5104431236673386
+gas c,"Nitrogen, 500.0 °C, 1 bar",559.6020987078049,559.4085,m/s,"CoolProp 8.2.0, Nitrogen",independent,0.03460775226062918
+gas cp,"Nitrogen, 500.0 °C, 1 bar",1113.9844211972475,1115.79,J/(kg K),"CoolProp 8.2.0, Nitrogen",independent,-0.16182066542561602
+gas k,"Nitrogen, 500.0 °C, 1 bar",0.05461573177404853,0.05576617,W/(m K),"CoolProp 8.2.0, Nitrogen",independent,-2.0629679713551563
+gas rho,"Oxygen, -100.0 °C, 1 bar",2.233253138064427,2.233217,kg/m³,"CoolProp 8.2.0, Oxygen",independent,0.001618206579445669
+gas mu,"Oxygen, -100.0 °C, 1 bar",0.000012947185774317213,0.00001295845,Pa s,"CoolProp 8.2.0, Oxygen",independent,-0.0869257178349736
+gas c,"Oxygen, -100.0 °C, 1 bar",250.39434678466782,250.3775,m/s,"CoolProp 8.2.0, Oxygen",independent,0.006728553750967592
+gas cp,"Oxygen, -100.0 °C, 1 bar",916.099774655304,916.3721,J/(kg K),"CoolProp 8.2.0, Oxygen",independent,-0.02971776909139745
+gas k,"Oxygen, -100.0 °C, 1 bar",0.017058488035305016,0.01587497,W/(m K),"CoolProp 8.2.0, Oxygen",independent,7.4552458071103
+gas rho,"Oxygen, 15.0 °C, 1.01325 bar",1.3543307943427947,1.354364,kg/m³,"CoolProp 8.2.0, Oxygen",independent,-0.002451752793575235
+gas mu,"Oxygen, 15.0 °C, 1.01325 bar",0.000019991234856009883,0.00001999324,Pa s,"CoolProp 8.2.0, Oxygen",independent,-0.01002910978968874
+gas c,"Oxygen, 15.0 °C, 1.01325 bar",323.28573632961695,323.2432,m/s,"CoolProp 8.2.0, Oxygen",independent,0.01315923416700393
+gas cp,"Oxygen, 15.0 °C, 1.01325 bar",917.822080025523,918.3259,J/(kg K),"CoolProp 8.2.0, Oxygen",independent,-0.05486287324326655
+gas k,"Oxygen, 15.0 °C, 1.01325 bar",0.026511568557297353,0.02554963,W/(m K),"CoolProp 8.2.0, Oxygen",independent,3.7649803824844064
+gas rho,"Oxygen, 15.0 °C, 20 bar",27.1283314708613,27.10802,kg/m³,"CoolProp 8.2.0, Oxygen",independent,0.07492790274354899
+gas mu,"Oxygen, 15.0 °C, 20 bar",0.000019991234856009883,0.00002041583,Pa s,"CoolProp 8.2.0, Oxygen",independent,-2.0797349115373565
+gas c,"Oxygen, 15.0 °C, 20 bar",323.08303069432424,323.3705,m/s,"CoolProp 8.2.0, Oxygen",independent,-0.08889781401697494
+gas cp,"Oxygen, 15.0 °C, 20 bar",950.4008527998076,951.8216,J/(kg K),"CoolProp 8.2.0, Oxygen",independent,-0.14926612299955844
+gas k,"Oxygen, 15.0 °C, 20 bar",0.026511568557297353,0.02645866,W/(m K),"CoolProp 8.2.0, Oxygen",independent,0.19996688153276487
+gas rho,"Oxygen, 200.0 °C, 1 bar",0.8132501474854629,0.8132861,kg/m³,"CoolProp 8.2.0, Oxygen",independent,-0.004420647855307713
+gas mu,"Oxygen, 200.0 °C, 1 bar",0.000029050056077250158,0.00002928283,Pa s,"CoolProp 8.2.0, Oxygen",independent,-0.7949160745386985
+gas c,"Oxygen, 200.0 °C, 1 bar",410.60312692618805,410.4662,m/s,"CoolProp 8.2.0, Oxygen",independent,0.033358879778178085
+gas cp,"Oxygen, 200.0 °C, 1 bar",962.1525144215656,963.6404,J/(kg K),"CoolProp 8.2.0, Oxygen",independent,-0.15440257366071686
+gas k,"Oxygen, 200.0 °C, 1 bar",0.04027165416109556,0.0392052,W/(m K),"CoolProp 8.2.0, Oxygen",independent,2.7201854883932564
+gas rho,"Oxygen, 200.0 °C, 20 bar",16.21842231569949,16.2178,kg/m³,"CoolProp 8.2.0, Oxygen",independent,0.0038372387098917216
+gas mu,"Oxygen, 200.0 °C, 20 bar",0.000029050056077250158,0.00002959741,Pa s,"CoolProp 8.2.0, Oxygen",independent,-1.8493304743551597
+gas c,"Oxygen, 200.0 °C, 20 bar",413.5731228317696,413.3669,m/s,"CoolProp 8.2.0, Oxygen",independent,0.049888569154799
+gas cp,"Oxygen, 200.0 °C, 20 bar",972.0246702956645,973.5772,J/(kg K),"CoolProp 8.2.0, Oxygen",independent,-0.15946652246329185
+gas k,"Oxygen, 200.0 °C, 20 bar",0.04027165416109556,0.03974641,W/(m K),"CoolProp 8.2.0, Oxygen",independent,1.321488308241059
+gas rho,"Oxygen, 500.0 °C, 1 bar",0.4976186195147469,0.4976486,kg/m³,"CoolProp 8.2.0, Oxygen",independent,-0.006024428734074938
+gas mu,"Oxygen, 500.0 °C, 1 bar",0.00004070550286284521,0.00004136464,Pa s,"CoolProp 8.2.0, Oxygen",independent,-1.5934796897901005
+gas c,"Oxygen, 500.0 °C, 1 bar",517.3354751858743,516.9693,m/s,"CoolProp 8.2.0, Oxygen",independent,0.07083112785890577
+gas cp,"Oxygen, 500.0 °C, 1 bar",1044.5258117806934,1048.622,J/(kg K),"CoolProp 8.2.0, Oxygen",independent,-0.39062581362079296
+gas k,"Oxygen, 500.0 °C, 1 bar",0.06087420256601539,0.05841527,W/(m K),"CoolProp 8.2.0, Oxygen",independent,4.209400326345136
+gas rho,"Carbon dioxide, 15.0 °C, 1.01325 bar",1.8718718898535907,1.87185,kg/m³,"CoolProp 8.2.0, CarbonDioxide",independent,0.0011694234896220124
+gas mu,"Carbon dioxide, 15.0 °C, 1.01325 bar",0.000014394642992075455,0.00001443431,Pa s,"CoolProp 8.2.0, CarbonDioxide",independent,-0.2748105584856164
+gas c,"Carbon dioxide, 15.0 °C, 1.01325 bar",264.457124542886,264.4681,m/s,"CoolProp 8.2.0, CarbonDioxide",independent,-0.004150011708026202
+gas cp,"Carbon dioxide, 15.0 °C, 1.01325 bar",841.4629864715992,841.2495,J/(kg K),"CoolProp 8.2.0, CarbonDioxide",independent,0.02537730739800015
+gas k,"Carbon dioxide, 15.0 °C, 1.01325 bar",0.01706137692212592,0.01587055,W/(m K),"CoolProp 8.2.0, CarbonDioxide",independent,7.503375258739742
+gas rho,"Carbon dioxide, 15.0 °C, 20 bar",41.361012630564005,41.84374,kg/m³,"CoolProp 8.2.0, CarbonDioxide",independent,-1.1536429808520765
+gas mu,"Carbon dioxide, 15.0 °C, 20 bar",0.000014394642992075455,0.00001470029,Pa s,"CoolProp 8.2.0, CarbonDioxide",independent,-2.0791903283849833
+gas c,"Carbon dioxide, 15.0 °C, 20 bar",247.76112143187595,246.8674,m/s,"CoolProp 8.2.0, CarbonDioxide",independent,0.3620248894248279
+gas cp,"Carbon dioxide, 15.0 °C, 20 bar",990.3526996340885,1047.678,J/(kg K),"CoolProp 8.2.0, CarbonDioxide",independent,-5.471652584659759
+gas k,"Carbon dioxide, 15.0 °C, 20 bar",0.01706137692212592,0.01737101,W/(m K),"CoolProp 8.2.0, CarbonDioxide",independent,-1.782470206822051
+gas rho,"Carbon dioxide, 200.0 °C, 1 bar",1.1197568720233058,1.119754,kg/m³,"CoolProp 8.2.0, CarbonDioxide",independent,0.0002564869878485254
+gas mu,"Carbon dioxide, 200.0 °C, 1 bar",0.00002201785795704056,0.00002280635,Pa s,"CoolProp 8.2.0, CarbonDioxide",independent,-3.4573355357584212
+gas c,"Carbon dioxide, 200.0 °C, 1 bar",332.00639647408997,332.0191,m/s,"CoolProp 8.2.0, CarbonDioxide",independent,-0.003826143107432678
+gas cp,"Carbon dioxide, 200.0 °C, 1 bar",997.3746331969154,997.0558,J/(kg K),"CoolProp 8.2.0, CarbonDioxide",independent,0.031977467752097866
+gas k,"Carbon dioxide, 200.0 °C, 1 bar",0.030814669250813755,0.03068457,W/(m K),"CoolProp 8.2.0, CarbonDioxide",independent,0.4239891607206836
+gas rho,"Carbon dioxide, 200.0 °C, 20 bar",22.80471281941643,22.79516,kg/m³,"CoolProp 8.2.0, CarbonDioxide",independent,0.04190722686934212
+gas mu,"Carbon dioxide, 200.0 °C, 20 bar",0.00002201785795704056,0.00002308372,Pa s,"CoolProp 8.2.0, CarbonDioxide",independent,-4.617375548479363
+gas c,"Carbon dioxide, 200.0 °C, 20 bar",329.4199083186953,329.7004,m/s,"CoolProp 8.2.0, CarbonDioxide",independent,-0.08507471671392874
+gas cp,"Carbon dioxide, 200.0 °C, 20 bar",1026.445889822236,1027.209,J/(kg K),"CoolProp 8.2.0, CarbonDioxide",independent,-0.07428967014152521
+gas k,"Carbon dioxide, 200.0 °C, 20 bar",0.030814669250813755,0.03146263,W/(m K),"CoolProp 8.2.0, CarbonDioxide",independent,-2.0594614918913123
+gas rho,"Carbon dioxide, 500.0 °C, 1 bar",0.684572665790737,0.6845751,kg/m³,"CoolProp 8.2.0, CarbonDioxide",independent,-0.0003555795796583716
+gas mu,"Carbon dioxide, 500.0 °C, 1 bar",0.00003194357320928247,0.00003404913,Pa s,"CoolProp 8.2.0, CarbonDioxide",independent,-6.18387838607779
+gas c,"Carbon dioxide, 500.0 °C, 1 bar",417.9144846830411,417.8624,m/s,"CoolProp 8.2.0, CarbonDioxide",independent,0.012464553652380417
+gas cp,"Carbon dioxide, 500.0 °C, 1 bar",1157.157720495557,1158.567,J/(kg K),"CoolProp 8.2.0, CarbonDioxide",independent,-0.12163987964813883
+gas k,"Carbon dioxide, 500.0 °C, 1 bar",0.051490977541748174,0.05442298,W/(m K),"CoolProp 8.2.0, CarbonDioxide",independent,-5.387434606211983
+gas rho,"Helium, -100.0 °C, 1 bar",0.2776239057869698,0.2777908,kg/m³,"CoolProp 8.2.0, Helium",independent,-0.060079100182652834
+gas mu,"Helium, -100.0 °C, 1 bar",0.000013893468170011074,0.00001375093,Pa s,"CoolProp 8.2.0, Helium",independent,1.0365711265425182
+gas c,"Helium, -100.0 °C, 1 bar",775.413136586581,774.8857,m/s,"CoolProp 8.2.0, Helium",independent,0.06806637244447522
+gas cp,"Helium, -100.0 °C, 1 bar",5193.74412639627,5193.599,J/(kg K),"CoolProp 8.2.0, Helium",independent,0.0027943319511170017
+gas k,"Helium, -100.0 °C, 1 bar",0.10822657934898249,0.1068996,W/(m K),"CoolProp 8.2.0, Helium",independent,1.2413323800860798
+gas rho,"Helium, 15.0 °C, 1.01325 bar",0.1691253990245928,0.1691952,kg/m³,"CoolProp 8.2.0, Helium",independent,-0.041254701910675706
+gas mu,"Helium, 15.0 °C, 1.01325 bar",0.000019333480410969523,0.00001938848,Pa s,"CoolProp 8.2.0, Helium",independent,-0.28367148446127866
+gas c,"Helium, 15.0 °C, 1.01325 bar",999.7354826555398,999.2677,m/s,"CoolProp 8.2.0, Helium",independent,0.046812546381702624
+gas cp,"Helium, 15.0 °C, 1.01325 bar",5193.370549741178,5193.211,J/(kg K),"CoolProp 8.2.0, Helium",independent,0.003072275345217257
+gas k,"Helium, 15.0 °C, 1.01325 bar",0.15060288951510398,0.1516914,W/(m K),"CoolProp 8.2.0, Helium",independent,-0.7175821997133847
+gas rho,"Helium, 15.0 °C, 20 bar",3.282059388015216,3.308581,kg/m³,"CoolProp 8.2.0, Helium",independent,-0.8016008066535019
+gas mu,"Helium, 15.0 °C, 20 bar",0.000019333480410969523,0.00001946206,Pa s,"CoolProp 8.2.0, Helium",independent,-0.6606679304784535
+gas c,"Helium, 15.0 °C, 20 bar",1017.0572123257748,1007.951,m/s,"CoolProp 8.2.0, Helium",independent,0.9034379970628281
+gas cp,"Helium, 15.0 °C, 20 bar",5197.248846503416,5194.15,J/(kg K),"CoolProp 8.2.0, Helium",independent,0.05966031984860898
+gas k,"Helium, 15.0 °C, 20 bar",0.15060288951510398,0.1530801,W/(m K),"CoolProp 8.2.0, Helium",independent,-1.618244621538667
+gas rho,"Helium, 200.0 °C, 1 bar",0.10168699732107214,0.1017154,kg/m³,"CoolProp 8.2.0, Helium",independent,-0.027923676186547564
+gas mu,"Helium, 200.0 °C, 1 bar",0.000026670785529456807,0.0000272939,Pa s,"CoolProp 8.2.0, Helium",independent,-2.2829807046380046
+gas c,"Helium, 200.0 °C, 1 bar",1280.608954004407,1280.207,m/s,"CoolProp 8.2.0, Helium",independent,0.0313975790170673
+gas cp,"Helium, 200.0 °C, 1 bar",5193.238140616227,5193.112,J/(kg K),"CoolProp 8.2.0, Helium",independent,0.002428998570147556
+gas k,"Helium, 200.0 °C, 1 bar",0.2077586280892707,0.2139263,W/(m K),"CoolProp 8.2.0, Helium",independent,-2.883082589999131
+gas rho,"Helium, 200.0 °C, 20 bar",2.0122882745784065,2.023463,kg/m³,"CoolProp 8.2.0, Helium",independent,-0.5522574626565135
+gas mu,"Helium, 200.0 °C, 20 bar",0.000026670785529456807,0.00002733561,Pa s,"CoolProp 8.2.0, Helium",independent,-2.432082073687747
+gas c,"Helium, 200.0 °C, 20 bar",1294.3511072648485,1286.381,m/s,"CoolProp 8.2.0, Helium",independent,0.619575947160933
+gas cp,"Helium, 200.0 °C, 20 bar",5194.654793786585,5192.219,J/(kg K),"CoolProp 8.2.0, Helium",independent,0.04691238537097853
+gas k,"Helium, 200.0 °C, 20 bar",0.2077586280892707,0.2151926,W/(m K),"CoolProp 8.2.0, Helium",independent,-3.454566704770201
+gas rho,"Helium, 500.0 °C, 1 bar",0.062243390179375246,0.06225528,kg/m³,"CoolProp 8.2.0, Helium",independent,-0.01909849353300963
+gas mu,"Helium, 500.0 °C, 1 bar",0.00003667661855505164,0.00003849359,Pa s,"CoolProp 8.2.0, Helium",independent,-4.7201922318712235
+gas c,"Helium, 500.0 °C, 1 bar",1636.6445834188291,1636.298,m/s,"CoolProp 8.2.0, Helium",independent,0.021180947408661055
+gas cp,"Helium, 500.0 °C, 1 bar",5193.191229423536,5193.102,J/(kg K),"CoolProp 8.2.0, Helium",independent,0.0017182297504803046
+gas k,"Helium, 500.0 °C, 1 bar",0.2857015195722362,0.3012467,W/(m K),"CoolProp 8.2.0, Helium",independent,-5.160282395712135
+gas rho,"Hydrogen, -100.0 °C, 1 bar",0.13990134835193532,0.1399344,kg/m³,"CoolProp 8.2.0, Hydrogen",independent,-0.02361938741629599
+gas mu,"Hydrogen, -100.0 °C, 1 bar",0.000006227560552994837,0.000006101517,Pa s,"CoolProp 8.2.0, Hydrogen",independent,2.0657740197206342
+gas c,"Hydrogen, -100.0 °C, 1 bar",1023.0989684176128,1022.07,m/s,"CoolProp 8.2.0, Hydrogen",independent,0.10067494570946689
+gas cp,"Hydrogen, -100.0 °C, 1 bar",13060.473398032478,13099.54,J/(kg K),"CoolProp 8.2.0, Hydrogen",independent,-0.29822880778654914
+gas k,"Hydrogen, -100.0 °C, 1 bar",0.11883742735784372,0.1162614,W/(m K),"CoolProp 8.2.0, Hydrogen",independent,2.2157202285915334
+gas rho,"Hydrogen, 15.0 °C, 1.01325 bar",0.08518780821533038,0.08520494,kg/m³,"CoolProp 8.2.0, Hydrogen",independent,-0.020106562682431495
+gas mu,"Hydrogen, 15.0 °C, 1.01325 bar",0.000008795786281642112,0.000008692689,Pa s,"CoolProp 8.2.0, Hydrogen",independent,1.1860228939757578
+gas c,"Hydrogen, 15.0 °C, 1.01325 bar",1294.9793302241544,1293.879,m/s,"CoolProp 8.2.0, Hydrogen",independent,0.08504119969134916
+gas cp,"Hydrogen, 15.0 °C, 1.01325 bar",14225.838854677111,14267.74,J/(kg K),"CoolProp 8.2.0, Hydrogen",independent,-0.2936775223188026
+gas k,"Hydrogen, 15.0 °C, 1.01325 bar",0.18145408424634557,0.1809458,W/(m K),"CoolProp 8.2.0, Hydrogen",independent,0.2809041416521385
+gas rho,"Hydrogen, 15.0 °C, 20 bar",1.6563987873160828,1.662843,kg/m³,"CoolProp 8.2.0, Hydrogen",independent,-0.38754185956926257
+gas mu,"Hydrogen, 15.0 °C, 20 bar",0.000008795786281642112,0.000008707226,Pa s,"CoolProp 8.2.0, Hydrogen",independent,1.0170895029267824
+gas c,"Hydrogen, 15.0 °C, 20 bar",1317.0414145414134,1310.195,m/s,"CoolProp 8.2.0, Hydrogen",independent,0.5225492801768761
+gas cp,"Hydrogen, 15.0 °C, 20 bar",14289.211280941683,14323.67,J/(kg K),"CoolProp 8.2.0, Hydrogen",independent,-0.24057185803859626
+gas k,"Hydrogen, 15.0 °C, 20 bar",0.18145408424634557,0.1833311,W/(m K),"CoolProp 8.2.0, Hydrogen",independent,-1.023839246944147
+gas rho,"Hydrogen, 200.0 °C, 1 bar",0.05121320068009783,0.05122141,kg/m³,"CoolProp 8.2.0, Hydrogen",independent,-0.016027125965822897
+gas mu,"Hydrogen, 200.0 °C, 1 bar",0.000012154441457514471,0.0000122582,Pa s,"CoolProp 8.2.0, Hydrogen",independent,-0.8464419122345079
+gas c,"Hydrogen, 200.0 °C, 1 bar",1653.893965783956,1652.019,m/s,"CoolProp 8.2.0, Hydrogen",independent,0.1134954128224841
+gas cp,"Hydrogen, 200.0 °C, 1 bar",14437.973036448127,14506.13,J/(kg K),"CoolProp 8.2.0, Hydrogen",independent,-0.46984939161494044
+gas k,"Hydrogen, 200.0 °C, 1 bar",0.2541810749732353,0.2605767,W/(m K),"CoolProp 8.2.0, Hydrogen",independent,-2.454411705561055
+gas rho,"Hydrogen, 200.0 °C, 20 bar",1.0131976358076311,1.016445,kg/m³,"CoolProp 8.2.0, Hydrogen",independent,-0.3194825290467218
+gas mu,"Hydrogen, 200.0 °C, 20 bar",0.000012154441457514471,0.00001225841,Pa s,"CoolProp 8.2.0, Hydrogen",independent,-0.8481405213688342
+gas c,"Hydrogen, 200.0 °C, 20 bar",1673.033709496038,1665.187,m/s,"CoolProp 8.2.0, Hydrogen",independent,0.4712209196947814
+gas cp,"Hydrogen, 200.0 °C, 20 bar",14460.043012686621,14523.19,J/(kg K),"CoolProp 8.2.0, Hydrogen",independent,-0.4348010823612358
+gas k,"Hydrogen, 200.0 °C, 20 bar",0.2541810749732353,0.2623592,W/(m K),"CoolProp 8.2.0, Hydrogen",independent,-3.1171481795815525
+gas rho,"Hydrogen, 500.0 °C, 1 bar",0.03134729779342822,0.03135124,kg/m³,"CoolProp 8.2.0, Hydrogen",independent,-0.012574324242931034
+gas mu,"Hydrogen, 500.0 °C, 1 bar",0.000016715033927685417,0.00001728437,Pa s,"CoolProp 8.2.0, Hydrogen",independent,-3.2939359219606112
+gas c,"Hydrogen, 500.0 °C, 1 bar",2110.600235358395,2106.416,m/s,"CoolProp 8.2.0, Hydrogen",independent,0.1986424029438938
+gas cp,"Hydrogen, 500.0 °C, 1 bar",14544.651032319174,14680.98,J/(kg K),"CoolProp 8.2.0, Hydrogen",independent,-0.9286094503284215
+gas k,"Hydrogen, 500.0 °C, 1 bar",0.3519251224045562,0.3737827,W/(m K),"CoolProp 8.2.0, Hydrogen",independent,-5.847669674236878
+gas rho,"Neon, -100.0 °C, 1 bar",1.4010728327981423,1.401031,kg/m³,"CoolProp 8.2.0, Neon",independent,0.0029858581389374805
+gas c,"Neon, -100.0 °C, 1 bar",345.1085832690691,345.096,m/s,"CoolProp 8.2.0, Neon",independent,0.0036463097425221136
+gas cp,"Neon, -100.0 °C, 1 bar",1030.956354354685,1030.994,J/(kg K),"CoolProp 8.2.0, Neon",independent,-0.0036513932491377687
+gas rho,"Neon, 15.0 °C, 1.01325 bar",0.8530147686457027,0.853013,kg/m³,"CoolProp 8.2.0, Neon",independent,0.00020734100214525597
+gas c,"Neon, 15.0 °C, 1.01325 bar",445.11457409140723,445.088,m/s,"CoolProp 8.2.0, Neon",independent,0.005970525246068448
+gas cp,"Neon, 15.0 °C, 1.01325 bar",1030.3495924216816,1030.377,J/(kg K),"CoolProp 8.2.0, Neon",independent,-0.002659956338157965
+gas rho,"Neon, 15.0 °C, 20 bar",16.67752545140262,16.68669,kg/m³,"CoolProp 8.2.0, Neon",independent,-0.054921309123490136
+gas c,"Neon, 15.0 °C, 20 bar",450.42598530943667,449.8064,m/s,"CoolProp 8.2.0, Neon",independent,0.1377448852298846
+gas cp,"Neon, 15.0 °C, 20 bar",1035.9109741463626,1035.677,J/(kg K),"CoolProp 8.2.0, Neon",independent,0.022591420526163475
+gas rho,"Neon, 200.0 °C, 1 bar",0.5127603843945835,0.5127655,kg/m³,"CoolProp 8.2.0, Neon",independent,-0.0009976500791264442
+gas c,"Neon, 200.0 °C, 1 bar",570.2571058305413,570.2222,m/s,"CoolProp 8.2.0, Neon",independent,0.006121443630435763
+gas cp,"Neon, 200.0 °C, 1 bar",1030.1540931122875,1030.177,J/(kg K),"CoolProp 8.2.0, Neon",independent,-0.0022235875691722917
+gas rho,"Neon, 200.0 °C, 20 bar",10.180746191559221,10.18935,kg/m³,"CoolProp 8.2.0, Neon",independent,-0.08443922763256007
+gas c,"Neon, 200.0 °C, 20 bar",574.9056810208759,574.039,m/s,"CoolProp 8.2.0, Neon",independent,0.1509794667045261
+gas cp,"Neon, 200.0 °C, 20 bar",1032.0786087286006,1031.838,J/(kg K),"CoolProp 8.2.0, Neon",independent,0.0233184597388858
+gas rho,"Neon, 500.0 °C, 1 bar",0.31383575242108214,0.3138395,kg/m³,"CoolProp 8.2.0, Neon",independent,-0.0011941068341791983
+gas c,"Neon, 500.0 °C, 1 bar",728.8491535346981,728.8107,m/s,"CoolProp 8.2.0, Neon",independent,0.005276203367765575
+gas cp,"Neon, 500.0 °C, 1 bar",1030.0890664952594,1030.112,J/(kg K),"CoolProp 8.2.0, Neon",independent,-0.002226311773922962
+gas rho,"Argon, -100.0 °C, 1 bar",2.7876055461821503,2.787458,kg/m³,"CoolProp 8.2.0, Argon",independent,0.005293216333668305
+gas mu,"Argon, -100.0 °C, 1 bar",0.00001398655309315409,0.00001402301,Pa s,"CoolProp 8.2.0, Argon",independent,-0.2599791831133902
+gas c,"Argon, -100.0 °C, 1 bar",244.71603511822318,244.713,m/s,"CoolProp 8.2.0, Argon",independent,0.0012402766600860815
+gas cp,"Argon, -100.0 °C, 1 bar",525.2098081291172,525.2095,J/(kg K),"CoolProp 8.2.0, Argon",independent,0.00005866784913433065
+gas k,"Argon, -100.0 °C, 1 bar",0.010916441954012276,0.01098777,W/(m K),"CoolProp 8.2.0, Argon",independent,-0.6491585279608469
+gas rho,"Argon, 15.0 °C, 1.01325 bar",1.6907529699178696,1.690754,kg/m³,"CoolProp 8.2.0, Argon",independent,-0.00006092442368377249
+gas mu,"Argon, 15.0 °C, 1.01325 bar",0.000021815277283685413,0.0000219871,Pa s,"CoolProp 8.2.0, Argon",independent,-0.7814705728112825
+gas c,"Argon, 15.0 °C, 1.01325 bar",316.23344188048605,316.2207,m/s,"CoolProp 8.2.0, Argon",independent,0.004029426437313077
+gas cp,"Argon, 15.0 °C, 1.01325 bar",521.675489096736,521.6624,J/(kg K),"CoolProp 8.2.0, Argon",independent,0.0025091125478660103
+gas k,"Argon, 15.0 °C, 1.01325 bar",0.017026726069813286,0.01724542,W/(m K),"CoolProp 8.2.0, Argon",independent,-1.2681275966993866
+gas rho,"Argon, 15.0 °C, 20 bar",33.84222158545998,33.82765,kg/m³,"CoolProp 8.2.0, Argon",independent,0.04307596141022163
+gas mu,"Argon, 15.0 °C, 20 bar",0.000021815277283685413,0.00002236653,Pa s,"CoolProp 8.2.0, Argon",independent,-2.464632271141687
+gas c,"Argon, 15.0 °C, 20 bar",317.6562421997637,317.6948,m/s,"CoolProp 8.2.0, Argon",independent,-0.012136742633583886
+gas cp,"Argon, 15.0 °C, 20 bar",546.8814612697323,547.3145,J/(kg K),"CoolProp 8.2.0, Argon",independent,-0.07912063909646383
+gas k,"Argon, 15.0 °C, 20 bar",0.017026726069813286,0.0179389,W/(m K),"CoolProp 8.2.0, Argon",independent,-5.0848933334079245
+gas rho,"Argon, 200.0 °C, 1 bar",1.0152932440383187,1.015316,kg/m³,"CoolProp 8.2.0, Argon",independent,-0.0022412688937656355
+gas mu,"Argon, 200.0 °C, 1 bar",0.00003190786666725631,0.00003268397,Pa s,"CoolProp 8.2.0, Argon",independent,-2.3745687342868305
+gas c,"Argon, 200.0 °C, 1 bar",405.3266879071436,405.3029,m/s,"CoolProp 8.2.0, Argon",independent,0.0058691677615962945
+gas cp,"Argon, 200.0 °C, 1 bar",520.7383038080392,520.738,J/(kg K),"CoolProp 8.2.0, Argon",independent,0.00005834182239539132
+gas k,"Argon, 200.0 °C, 1 bar",0.024903946814455437,0.02563481,W/(m K),"CoolProp 8.2.0, Argon",independent,-2.851057548484126
+gas rho,"Argon, 200.0 °C, 20 bar",20.243419267753183,20.25047,kg/m³,"CoolProp 8.2.0, Argon",independent,-0.034817622735761056
+gas mu,"Argon, 200.0 °C, 20 bar",0.00003190786666725631,0.00003288657,Pa s,"CoolProp 8.2.0, Argon",independent,-2.975996988265095
+gas c,"Argon, 200.0 °C, 20 bar",409.06395851707504,408.6781,m/s,"CoolProp 8.2.0, Argon",independent,0.09441624522454894
+gas cp,"Argon, 200.0 °C, 20 bar",528.4895578119296,528.3633,J/(kg K),"CoolProp 8.2.0, Argon",independent,0.023896022287983598
+gas k,"Argon, 200.0 °C, 20 bar",0.024903946814455437,0.02606173,W/(m K),"CoolProp 8.2.0, Argon",independent,-4.4424648154384405
+gas rho,"Argon, 500.0 °C, 1 bar",0.6212510259468057,0.6212703,kg/m³,"CoolProp 8.2.0, Argon",independent,-0.0031023619178838224
+gas mu,"Argon, 500.0 °C, 1 bar",0.000044905147023760406,0.00004670373,Pa s,"CoolProp 8.2.0, Argon",independent,-3.8510478204622944
+gas c,"Argon, 500.0 °C, 1 bar",518.0903478423968,518.058,m/s,"CoolProp 8.2.0, Argon",independent,0.006244058077831127
+gas cp,"Argon, 500.0 °C, 1 bar",520.4649563386041,520.4639,J/(kg K),"CoolProp 8.2.0, Argon",independent,0.00020296097464900242
+gas k,"Argon, 500.0 °C, 1 bar",0.035048265834789906,0.03658875,W/(m K),"CoolProp 8.2.0, Argon",independent,-4.210267268518598
+gas rho,"Krypton, 15.0 °C, 1.01325 bar",3.552241514362254,3.552266,kg/m³,"CoolProp 8.2.0, Krypton",independent,-0.0006892962899129884
+gas mu,"Krypton, 15.0 °C, 1.01325 bar",0.000024569502407520613,0.00002456167,Pa s,"CoolProp 8.2.0, Krypton",independent,0.031888741769647844
+gas c,"Krypton, 15.0 °C, 1.01325 bar",218.1833249376033,218.1743,m/s,"CoolProp 8.2.0, Krypton",independent,0.004136572274227035
+gas cp,"Krypton, 15.0 °C, 1.01325 bar",249.34367536809617,249.3135,J/(kg K),"CoolProp 8.2.0, Krypton",independent,0.012103383128536649
+gas rho,"Krypton, 15.0 °C, 20 bar",73.2979603829756,73.33423,kg/m³,"CoolProp 8.2.0, Krypton",independent,-0.04945796393363011
+gas mu,"Krypton, 15.0 °C, 20 bar",0.000024569502407520613,0.00002533697,Pa s,"CoolProp 8.2.0, Krypton",independent,-3.0290425117107
+gas c,"Krypton, 15.0 °C, 20 bar",216.17360091668033,216.3107,m/s,"CoolProp 8.2.0, Krypton",independent,-0.06338062949251544
+gas cp,"Krypton, 15.0 °C, 20 bar",273.5711580636226,276.0163,J/(kg K),"CoolProp 8.2.0, Krypton",independent,-0.8858686738346333
+gas rho,"Krypton, 200.0 °C, 1 bar",2.130613473430769,2.130668,kg/m³,"CoolProp 8.2.0, Krypton",independent,-0.002559130246049257
+gas mu,"Krypton, 200.0 °C, 1 bar",0.00003709644499749975,0.00003774365,Pa s,"CoolProp 8.2.0, Krypton",independent,-1.714738777251934
+gas c,"Krypton, 200.0 °C, 1 bar",279.81777590115263,279.8066,m/s,"CoolProp 8.2.0, Krypton",independent,0.0039941520866948466
+gas cp,"Krypton, 200.0 °C, 1 bar",248.42265957973106,248.4193,J/(kg K),"CoolProp 8.2.0, Krypton",independent,0.001352382737995761
+gas rho,"Krypton, 200.0 °C, 20 bar",42.80714577140713,42.81252,kg/m³,"CoolProp 8.2.0, Krypton",independent,-0.012552936834531181
+gas mu,"Krypton, 200.0 °C, 20 bar",0.00003709644499749975,0.00003821575,Pa s,"CoolProp 8.2.0, Krypton",independent,-2.9289102071796247
+gas c,"Krypton, 200.0 °C, 20 bar",281.662467328078,281.5903,m/s,"CoolProp 8.2.0, Krypton",independent,0.02562848509979343
+gas cp,"Krypton, 200.0 °C, 20 bar",255.48898773534034,255.4804,J/(kg K),"CoolProp 8.2.0, Krypton",independent,0.003361406722524052
+gas rho,"Krypton, 500.0 °C, 1 bar",1.3032889980341347,1.303325,kg/m³,"CoolProp 8.2.0, Krypton",independent,-0.0027623168331269987
+gas mu,"Krypton, 500.0 °C, 1 bar",0.00005336012426986024,0.0000551248,Pa s,"CoolProp 8.2.0, Krypton",independent,-3.2012374287793466
+gas c,"Krypton, 500.0 °C, 1 bar",357.71684184481825,357.6969,m/s,"CoolProp 8.2.0, Krypton",independent,0.00557506783487316
+gas cp,"Krypton, 500.0 °C, 1 bar",248.1688822159916,248.1719,J/(kg K),"CoolProp 8.2.0, Krypton",independent,-0.0012160055221421828
+gas rho,"Xenon, 15.0 °C, 1.01325 bar",5.585877231097967,5.585377,kg/m³,"CoolProp 8.2.0, Xenon",independent,0.00895608475430798
+gas mu,"Xenon, 15.0 °C, 1.01325 bar",0.00002246366982580585,0.00002242631,Pa s,"CoolProp 8.2.0, Xenon",independent,0.16658926861283785
+gas c,"Xenon, 15.0 °C, 1.01325 bar",173.99468516318785,173.9697,m/s,"CoolProp 8.2.0, Xenon",independent,0.014361790120842599
+gas cp,"Xenon, 15.0 °C, 1.01325 bar",160.20992173529268,160.2903,J/(kg K),"CoolProp 8.2.0, Xenon",independent,-0.05014543282240158
+gas k,"Xenon, 15.0 °C, 1.01325 bar",0.005334633501874357,0.00532417,W/(m K),"CoolProp 8.2.0, Xenon",independent,0.19652832036463064
+gas rho,"Xenon, 15.0 °C, 20 bar",124.15047853177057,125.5671,kg/m³,"CoolProp 8.2.0, Xenon",independent,-1.1281788527643166
+gas mu,"Xenon, 15.0 °C, 20 bar",0.00002246366982580585,0.00002398494,Pa s,"CoolProp 8.2.0, Xenon",independent,-6.3426057108925455
+gas c,"Xenon, 15.0 °C, 20 bar",166.34714384499424,165.2781,m/s,"CoolProp 8.2.0, Xenon",independent,0.6468151830122837
+gas cp,"Xenon, 15.0 °C, 20 bar",195.64573643965332,213.5341,J/(kg K),"CoolProp 8.2.0, Xenon",independent,-8.377286606844848
+gas k,"Xenon, 15.0 °C, 20 bar",0.005334633501874357,0.006176935,W/(m K),"CoolProp 8.2.0, Xenon",independent,-13.636237035449494
+gas rho,"Xenon, 200.0 °C, 1 bar",3.3413223953674906,3.341338,kg/m³,"CoolProp 8.2.0, Xenon",independent,-0.0004670174794996207
+gas mu,"Xenon, 200.0 °C, 1 bar",0.000035297861820791805,0.0000354753,Pa s,"CoolProp 8.2.0, Xenon",independent,-0.5001738652194554
+gas c,"Xenon, 200.0 °C, 1 bar",223.46472678089359,223.4569,m/s,"CoolProp 8.2.0, Xenon",independent,0.0035025908323271793
+gas cp,"Xenon, 200.0 °C, 1 bar",158.81786310493865,158.7988,J/(kg K),"CoolProp 8.2.0, Xenon",independent,0.012004564857326372
+gas k,"Xenon, 200.0 °C, 1 bar",0.008382475244423815,0.008422449,W/(m K),"CoolProp 8.2.0, Xenon",independent,-0.474609648288582
+gas rho,"Xenon, 200.0 °C, 20 bar",68.35193388956488,68.3382,kg/m³,"CoolProp 8.2.0, Xenon",independent,0.020096943678460377
+gas mu,"Xenon, 200.0 °C, 20 bar",0.000035297861820791805,0.00003661746,Pa s,"CoolProp 8.2.0, Xenon",independent,-3.6037403446557814
+gas c,"Xenon, 200.0 °C, 20 bar",223.3559571629183,223.4063,m/s,"CoolProp 8.2.0, Xenon",independent,-0.022534206547308866
+gas cp,"Xenon, 200.0 °C, 20 bar",168.29914510091308,168.4797,J/(kg K),"CoolProp 8.2.0, Xenon",independent,-0.10716715372055541
+gas k,"Xenon, 200.0 °C, 20 bar",0.008382475244423815,0.008840864,W/(m K),"CoolProp 8.2.0, Xenon",independent,-5.184886404498313
+gas rho,"Xenon, 500.0 °C, 1 bar",2.042398859776817,2.042453,kg/m³,"CoolProp 8.2.0, Xenon",independent,-0.0026507451179158537
+gas mu,"Xenon, 500.0 °C, 1 bar",0.00005215699068213358,0.00005338376,Pa s,"CoolProp 8.2.0, Xenon",independent,-2.2980196933794494
+gas c,"Xenon, 500.0 °C, 1 bar",285.77406519202634,285.7593,m/s,"CoolProp 8.2.0, Xenon",independent,0.00516700314787677
+gas cp,"Xenon, 500.0 °C, 1 bar",158.4698333502244,158.4686,J/(kg K),"CoolProp 8.2.0, Xenon",independent,0.0007782931283450978
+gas k,"Xenon, 500.0 °C, 1 bar",0.012386152040492659,0.01268573,W/(m K),"CoolProp 8.2.0, Xenon",independent,-2.361535043764451
+gas rho,"Methane (natural gas), -100.0 °C, 1 bar",1.1252435453640224,1.125217,kg/m³,"CoolProp 8.2.0, Methane",independent,0.002359132862594926
+gas mu,"Methane (natural gas), -100.0 °C, 1 bar",0.000006560254156768308,0.000006674436,Pa s,"CoolProp 8.2.0, Methane",independent,-1.710733959119426
+gas c,"Methane (natural gas), -100.0 °C, 1 bar",343.83953951172134,343.7879,m/s,"CoolProp 8.2.0, Methane",independent,0.015020747304195226
+gas cp,"Methane (natural gas), -100.0 °C, 1 bar",2102.9732578693697,2105.24,J/(kg K),"CoolProp 8.2.0, Methane",independent,-0.10767143559071712
+gas k,"Methane (natural gas), -100.0 °C, 1 bar",0.019517126629591357,0.01861669,W/(m K),"CoolProp 8.2.0, Methane",independent,4.836717104873944
+gas rho,"Methane (natural gas), 15.0 °C, 1.01325 bar",0.6798340357670122,0.6798343,kg/m³,"CoolProp 8.2.0, Methane",independent,-0.00003886726336332913
+gas mu,"Methane (natural gas), 15.0 °C, 1.01325 bar",0.000010547690974223643,0.00001075003,Pa s,"CoolProp 8.2.0, Methane",independent,-1.8822182428919532
+gas c,"Methane (natural gas), 15.0 °C, 1.01325 bar",441.6313012212913,441.5023,m/s,"CoolProp 8.2.0, Methane",independent,0.02921869745442507
+gas cp,"Methane (natural gas), 15.0 °C, 1.01325 bar",2206.00641477824,2209.982,J/(kg K),"CoolProp 8.2.0, Methane",independent,-0.17989219920162558
+gas k,"Methane (natural gas), 15.0 °C, 1.01325 bar",0.03308468981683444,0.03276543,W/(m K),"CoolProp 8.2.0, Methane",independent,0.9743800610412912
+gas rho,"Methane (natural gas), 15.0 °C, 20 bar",13.940940845075444,13.9324,kg/m³,"CoolProp 8.2.0, Methane",independent,0.06130203752006125
+gas mu,"Methane (natural gas), 15.0 °C, 20 bar",0.000010547690974223643,0.00001104925,Pa s,"CoolProp 8.2.0, Methane",independent,-4.539303805926698
+gas c,"Methane (natural gas), 15.0 °C, 20 bar",434.3756055877134,434.972,m/s,"CoolProp 8.2.0, Methane",independent,-0.1371109892789879
+gas cp,"Methane (natural gas), 15.0 °C, 20 bar",2326.3465520589352,2340.836,J/(kg K),"CoolProp 8.2.0, Methane",independent,-0.6189860349492426
+gas k,"Methane (natural gas), 15.0 °C, 20 bar",0.03308468981683444,0.03415616,W/(m K),"CoolProp 8.2.0, Methane",independent,-3.136974950244864
+gas rho,"Methane (natural gas), 200.0 °C, 1 bar",0.40783042599328906,0.4078405,kg/m³,"CoolProp 8.2.0, Methane",independent,-0.0024700849255876456
+gas mu,"Methane (natural gas), 200.0 °C, 1 bar",0.000015758200713439007,0.00001617975,Pa s,"CoolProp 8.2.0, Methane",independent,-2.6054128559526157
+gas c,"Methane (natural gas), 200.0 °C, 1 bar",548.9140076272053,548.6965,m/s,"CoolProp 8.2.0, Methane",independent,0.039640789982309244
+gas cp,"Methane (natural gas), 200.0 °C, 1 bar",2790.9121435435,2799.908,J/(kg K),"CoolProp 8.2.0, Methane",independent,-0.32129114444117146
+gas k,"Methane (natural gas), 200.0 °C, 1 bar",0.061689743232850085,0.06330572,W/(m K),"CoolProp 8.2.0, Methane",independent,-2.552655221597533
+gas rho,"Methane (natural gas), 200.0 °C, 20 bar",8.171124474485131,8.169875,kg/m³,"CoolProp 8.2.0, Methane",independent,0.015293679341876754
+gas mu,"Methane (natural gas), 200.0 °C, 20 bar",0.000015758200713439007,0.00001634611,Pa s,"CoolProp 8.2.0, Methane",independent,-3.5966311652190885
+gas c,"Methane (natural gas), 200.0 °C, 20 bar",550.8915215591486,550.7784,m/s,"CoolProp 8.2.0, Methane",independent,0.02053848864598251
+gas cp,"Methane (natural gas), 200.0 °C, 20 bar",2826.2929775015855,2835.003,J/(kg K),"CoolProp 8.2.0, Methane",independent,-0.30723150904653496
+gas k,"Methane (natural gas), 200.0 °C, 20 bar",0.061689743232850085,0.06407365,W/(m K),"CoolProp 8.2.0, Methane",independent,-3.720572758302221
+gas rho,"Methane (natural gas), 500.0 °C, 1 bar",0.24948539591143312,0.2494937,kg/m³,"CoolProp 8.2.0, Methane",independent,-0.0033283760539459806
+gas mu,"Methane (natural gas), 500.0 °C, 1 bar",0.000022505674570042388,0.00002321743,Pa s,"CoolProp 8.2.0, Methane",independent,-3.065608165751388
+gas c,"Methane (natural gas), 500.0 °C, 1 bar",680.8635426116415,680.3899,m/s,"CoolProp 8.2.0, Methane",independent,0.06961341014048994
+gas cp,"Methane (natural gas), 500.0 °C, 1 bar",3840.169231650996,3873.129,J/(kg K),"CoolProp 8.2.0, Methane",independent,-0.8509855558388013
+gas k,"Methane (natural gas), 500.0 °C, 1 bar",0.11931294183389146,0.1268875,W/(m K),"CoolProp 8.2.0, Methane",independent,-5.969506977526173
+gas rho,"Carbon monoxide, -100.0 °C, 1 bar",1.9538784727788152,1.953929,kg/m³,"CoolProp 8.2.0, CarbonMonoxide",independent,-0.0025859292320684624
+gas c,"Carbon monoxide, -100.0 °C, 1 bar",267.77727512922377,267.7663,m/s,"CoolProp 8.2.0, CarbonMonoxide",independent,0.004098771661609213
+gas cp,"Carbon monoxide, -100.0 °C, 1 bar",1046.2773989510758,1045.939,J/(kg K),"CoolProp 8.2.0, CarbonMonoxide",independent,0.032353602942025717
+gas rho,"Carbon monoxide, 15.0 °C, 1.01325 bar",1.185151748341979,1.185173,kg/m³,"CoolProp 8.2.0, CarbonMonoxide",independent,-0.0017931270811177846
+gas c,"Carbon monoxide, 15.0 °C, 1.01325 bar",346.10225751024,346.0809,m/s,"CoolProp 8.2.0, CarbonMonoxide",independent,0.006171247890307541
+gas cp,"Carbon monoxide, 15.0 °C, 1.01325 bar",1041.6804218045359,1042.02,J/(kg K),"CoolProp 8.2.0, CarbonMonoxide",independent,-0.032588452761384
+gas rho,"Carbon monoxide, 15.0 °C, 20 bar",23.59212503301507,23.56933,kg/m³,"CoolProp 8.2.0, CarbonMonoxide",independent,0.09671481121893422
+gas c,"Carbon monoxide, 15.0 °C, 20 bar",348.1166088887458,348.738,m/s,"CoolProp 8.2.0, CarbonMonoxide",independent,-0.17818279374607338
+gas cp,"Carbon monoxide, 15.0 °C, 20 bar",1078.8075445376228,1079.966,J/(kg K),"CoolProp 8.2.0, CarbonMonoxide",independent,-0.10726777161291778
+gas rho,"Carbon monoxide, 200.0 °C, 1 bar",0.7117471708202386,0.7117517,kg/m³,"CoolProp 8.2.0, CarbonMonoxide",independent,-0.0006363426685696005
+gas c,"Carbon monoxide, 200.0 °C, 1 bar",442.13634241531867,442.064,m/s,"CoolProp 8.2.0, CarbonMonoxide",independent,0.016364692741022147
+gas cp,"Carbon monoxide, 200.0 °C, 1 bar",1058.229712127703,1059.034,J/(kg K),"CoolProp 8.2.0, CarbonMonoxide",independent,-0.07594542500969359
+gas rho,"Carbon monoxide, 200.0 °C, 20 bar",14.138541147637406,14.13614,kg/m³,"CoolProp 8.2.0, CarbonMonoxide",independent,0.016985879012287874
+gas c,"Carbon monoxide, 200.0 °C, 20 bar",447.19191028128574,447.1032,m/s,"CoolProp 8.2.0, CarbonMonoxide",independent,0.019841119742758373
+gas cp,"Carbon monoxide, 200.0 °C, 20 bar",1069.6467218713574,1070.913,J/(kg K),"CoolProp 8.2.0, CarbonMonoxide",independent,-0.11824285713616378
+gas rho,"Carbon monoxide, 500.0 °C, 1 bar",0.43554244383560126,0.4355522,kg/m³,"CoolProp 8.2.0, CarbonMonoxide",independent,-0.002239952960569891
+gas c,"Carbon monoxide, 500.0 °C, 1 bar",558.2163162364379,557.9955,m/s,"CoolProp 8.2.0, CarbonMonoxide",independent,0.039573121367086905
+gas cp,"Carbon monoxide, 500.0 °C, 1 bar",1129.982619585438,1132.214,J/(kg K),"CoolProp 8.2.0, CarbonMonoxide",independent,-0.19708115378912483
+gas rho,"Sulphur hexafluoride, 15.0 °C, 1.01325 bar",6.2579585291438775,6.256346,kg/m³,"CoolProp 8.2.0, SulfurHexafluoride",independent,0.025774296112746065
+gas mu,"Sulphur hexafluoride, 15.0 °C, 1.01325 bar",0.00001486097975366339,0.00001476245,Pa s,"CoolProp 8.2.0, SulfurHexafluoride",independent,0.667434969557168
+gas c,"Sulphur hexafluoride, 15.0 °C, 1.01325 bar",132.6905556432911,132.7156,m/s,"CoolProp 8.2.0, SulfurHexafluoride",independent,-0.018870695463746312
+gas cp,"Sulphur hexafluoride, 15.0 °C, 1.01325 bar",652.9857256682,652.9657,J/(kg K),"CoolProp 8.2.0, SulfurHexafluoride",independent,0.003066879041280224
+gas k,"Sulphur hexafluoride, 15.0 °C, 1.01325 bar",0.013081821171914726,0.01224219,W/(m K),"CoolProp 8.2.0, SulfurHexafluoride",independent,6.858504662276332
+gas rho,"Sulphur hexafluoride, 200.0 °C, 1 bar",3.7211001802492016,3.720443,kg/m³,"CoolProp 8.2.0, SulfurHexafluoride",independent,0.01766403219192192
+gas mu,"Sulphur hexafluoride, 200.0 °C, 1 bar",0.000023184393826586716,0.0000227367,Pa s,"CoolProp 8.2.0, SulfurHexafluoride",independent,1.969036080815223
+gas c,"Sulphur hexafluoride, 200.0 °C, 1 bar",169.52179812096827,169.5516,m/s,"CoolProp 8.2.0, SulfurHexafluoride",independent,-0.01757687867984803
+gas cp,"Sulphur hexafluoride, 200.0 °C, 1 bar",861.3957581719277,861.7148,J/(kg K),"CoolProp 8.2.0, SulfurHexafluoride",independent,-0.03702406272612091
+gas k,"Sulphur hexafluoride, 200.0 °C, 1 bar",0.026923998291111154,0.02580573,W/(m K),"CoolProp 8.2.0, SulfurHexafluoride",independent,4.333410801055249
+gas rho,"Sulphur hexafluoride, 200.0 °C, 20 bar",77.7880235076561,77.41054,kg/m³,"CoolProp 8.2.0, SulfurHexafluoride",independent,0.487638385749678
+gas mu,"Sulphur hexafluoride, 200.0 °C, 20 bar",0.000023184393826586716,0.0000235403,Pa s,"CoolProp 8.2.0, SulfurHexafluoride",independent,-1.5119016045389566
+gas c,"Sulphur hexafluoride, 200.0 °C, 20 bar",163.48572219910957,164.6481,m/s,"CoolProp 8.2.0, SulfurHexafluoride",independent,-0.7059770509896146
+gas cp,"Sulphur hexafluoride, 200.0 °C, 20 bar",880.988343430864,883.8355,J/(kg K),"CoolProp 8.2.0, SulfurHexafluoride",independent,-0.32213648005041673
+gas k,"Sulphur hexafluoride, 200.0 °C, 20 bar",0.026923998291111154,0.02780803,W/(m K),"CoolProp 8.2.0, SulfurHexafluoride",independent,-3.179051910145547
+gas rho,"Sulphur hexafluoride, 300.0 °C, 1 bar",3.0678064731326047,3.067332,kg/m³,"CoolProp 8.2.0, SulfurHexafluoride",independent,0.01546859396390765
+gas mu,"Sulphur hexafluoride, 300.0 °C, 1 bar",0.000027091700570804197,0.00002660839,Pa s,"CoolProp 8.2.0, SulfurHexafluoride",independent,1.8163841209640985
+gas c,"Sulphur hexafluoride, 300.0 °C, 1 bar",186.36498960435068,186.3927,m/s,"CoolProp 8.2.0, SulfurHexafluoride",independent,-0.014866674311442285
+gas cp,"Sulphur hexafluoride, 300.0 °C, 1 bar",920.1909338693862,920.4358,J/(kg K),"CoolProp 8.2.0, SulfurHexafluoride",independent,-0.02660328190339234
+gas k,"Sulphur hexafluoride, 300.0 °C, 1 bar",0.033579748961438866,0.03244155,W/(m K),"CoolProp 8.2.0, SulfurHexafluoride",independent,3.5084604818168774
+gas rho,"Steam, 200.0 °C, 1 bar",0.4604309447183631,0.4603137,kg/m³,"CoolProp 8.2.0, Water",independent,0.025470612402611614
+gas mu,"Steam, 200.0 °C, 1 bar",0.000016239878467295283,0.00001620399,Pa s,"CoolProp 8.2.0, Water",independent,0.22147919922985704
+gas c,"Steam, 200.0 °C, 1 bar",533.3433847356872,533.6936,m/s,"CoolProp 8.2.0, Water",independent,-0.06562103504945682
+gas cp,"Steam, 200.0 °C, 1 bar",1995.4520568703185,1975.408,J/(kg K),"CoolProp 8.2.0, Water",independent,1.0146793406890398
+gas k,"Steam, 200.0 °C, 1 bar",0.033146095117831495,0.03343557,W/(m K),"CoolProp 8.2.0, Water",independent,-0.8657692456521704
+gas rho,"Steam, 500.0 °C, 1 bar",0.2804783650456276,0.280463,kg/m³,"CoolProp 8.2.0, Water",independent,0.005478457275143178
+gas mu,"Steam, 500.0 °C, 1 bar",0.00002856181970898704,0.00002856357,Pa s,"CoolProp 8.2.0, Water",independent,-0.0061277039703377945
+gas c,"Steam, 500.0 °C, 1 bar",674.9616080404459,674.6354,m/s,"CoolProp 8.2.0, Water",independent,0.04835323501344302
+gas cp,"Steam, 500.0 °C, 1 bar",2126.0592539226486,2134.442,J/(kg K),"CoolProp 8.2.0, Water",independent,-0.39273712180285525
+gas k,"Steam, 500.0 °C, 1 bar",0.06650753712400241,0.0665859,W/(m K),"CoolProp 8.2.0, Water",independent,-0.11768689166564705
+liquid rho,"Fresh water, 9.91 °C, 1.01325 bar",999.6612018749374,999.7106,kg/m³,"CoolProp 8.2.0, Water",tuned,-0.004941242501832477
+liquid mu,"Fresh water, 9.91 °C, 1.01325 bar",0.0013094969301429753,0.001309425,Pa s,"CoolProp 8.2.0, Water",tuned,0.005493261773326097
+liquid c,"Fresh water, 9.91 °C, 1.01325 bar",1446.801133401662,1446.9,m/s,"CoolProp 8.2.0, Water",tuned,-0.006832994563421568
+liquid cp,"Fresh water, 9.91 °C, 1.01325 bar",4196.934437217152,4195.311,J/(kg K),"CoolProp 8.2.0, Water",tuned,0.038696468918564264
+liquid k,"Fresh water, 9.91 °C, 1.01325 bar",0.5783362047376,0.5785812,W/(m K),"CoolProp 8.2.0, Water",tuned,-0.04234414502235495
+liquid rho,"Fresh water, 49.49 °C, 1.01325 bar",988.2998310892168,988.2639,kg/m³,"CoolProp 8.2.0, Water",tuned,0.0036357787850826995
+liquid mu,"Fresh water, 49.49 °C, 1.01325 bar",0.0005512300682672158,0.0005512087,Pa s,"CoolProp 8.2.0, Water",tuned,0.003876620092491123
+liquid c,"Fresh water, 49.49 °C, 1.01325 bar",1542.106224937795,1542.016,m/s,"CoolProp 8.2.0, Water",tuned,0.005851102569298661
+liquid cp,"Fresh water, 49.49 °C, 1.01325 bar",4180.053828305541,4181.201,J/(kg K),"CoolProp 8.2.0, Water",tuned,-0.027436415863735242
+liquid k,"Fresh water, 49.49 °C, 1.01325 bar",0.6402286417924343,0.6400485,W/(m K),"CoolProp 8.2.0, Water",tuned,0.02814502220289672
+liquid rho,"Fresh water, 94.03 °C, 1.01325 bar",962.5363529671836,962.5637,kg/m³,"CoolProp 8.2.0, Water",tuned,-0.0028410621360941413
+liquid mu,"Fresh water, 94.03 °C, 1.01325 bar",0.0003002699968176965,0.0003002834,Pa s,"CoolProp 8.2.0, Water",tuned,-0.004463510904528789
+liquid c,"Fresh water, 94.03 °C, 1.01325 bar",1547.8294362302786,1547.897,m/s,"CoolProp 8.2.0, Water",tuned,-0.00436487503505667
+liquid cp,"Fresh water, 94.03 °C, 1.01325 bar",4210.060505867942,4209.163,J/(kg K),"CoolProp 8.2.0, Water",tuned,0.021322668377132814
+liquid k,"Fresh water, 94.03 °C, 1.01325 bar",0.6745943705742068,0.6747303,W/(m K),"CoolProp 8.2.0, Water",tuned,-0.020145742053268023
+liquid rho,"Heavy water, 13.5 °C, 1.01325 bar",1105.8518957015497,1105.902,kg/m³,"CoolProp 8.2.0, HeavyWater",tuned,-0.004530627347665295
+liquid mu,"Heavy water, 13.5 °C, 1.01325 bar",0.0014962095863219264,0.001495622,Pa s,"CoolProp 8.2.0, HeavyWater",tuned,0.03928708737410691
+liquid c,"Heavy water, 13.5 °C, 1.01325 bar",1361.230522173312,1361.419,m/s,"CoolProp 8.2.0, HeavyWater",tuned,-0.013844218913361406
+liquid cp,"Heavy water, 13.5 °C, 1.01325 bar",4215.007647888811,4213.53,J/(kg K),"CoolProp 8.2.0, HeavyWater",tuned,0.03506911992585682
+liquid k,"Heavy water, 13.5 °C, 1.01325 bar",0.5845658634087242,0.5848038,W/(m K),"CoolProp 8.2.0, HeavyWater",tuned,-0.04068656723430486
+liquid rho,"Heavy water, 52.12 °C, 1.01325 bar",1094.7552672871018,1094.712,kg/m³,"CoolProp 8.2.0, HeavyWater",tuned,0.0039523899529658735
+liquid mu,"Heavy water, 52.12 °C, 1.01325 bar",0.0006260583661120679,0.0006260181,Pa s,"CoolProp 8.2.0, HeavyWater",tuned,0.006432100296760446
+liquid c,"Heavy water, 52.12 °C, 1.01325 bar",1449.2331874372308,1449.111,m/s,"CoolProp 8.2.0, HeavyWater",tuned,0.008431889429494355
+liquid cp,"Heavy water, 52.12 °C, 1.01325 bar",4169.302907207324,4170.284,J/(kg K),"CoolProp 8.2.0, HeavyWater",tuned,-0.023525802863200163
+liquid k,"Heavy water, 52.12 °C, 1.01325 bar",0.6233978993693821,0.6232779,W/(m K),"CoolProp 8.2.0, HeavyWater",tuned,0.0192529479036585
+liquid rho,"Heavy water, 95.57 °C, 1.01325 bar",1066.8220260840997,1066.85,kg/m³,"CoolProp 8.2.0, HeavyWater",tuned,-0.00262210394152973
+liquid mu,"Heavy water, 95.57 °C, 1.01325 bar",0.00034250244179858926,0.0003424927,Pa s,"CoolProp 8.2.0, HeavyWater",tuned,0.002844381380762151
+liquid c,"Heavy water, 95.57 °C, 1.01325 bar",1453.879626670449,1453.968,m/s,"CoolProp 8.2.0, HeavyWater",tuned,-0.006078079404159276
+liquid cp,"Heavy water, 95.57 °C, 1.01325 bar",4163.6244979081,4162.839,J/(kg K),"CoolProp 8.2.0, HeavyWater",tuned,0.018869283873335085
+liquid k,"Heavy water, 95.57 °C, 1.01325 bar",0.6376540427921312,0.6376818,W/(m K),"CoolProp 8.2.0, HeavyWater",tuned,-0.004352830497711402
+liquid rho,"Alcohol (ethanol), -13.09 °C, 1.01325 bar",817.4853214340437,817.4941,kg/m³,"CoolProp 8.2.0, Ethanol",tuned,-0.0010738384480402097
+liquid mu,"Alcohol (ethanol), -13.09 °C, 1.01325 bar",0.0024615067253597944,0.002462685,Pa s,"CoolProp 8.2.0, Ethanol",tuned,-0.04784512189767165
+liquid c,"Alcohol (ethanol), -13.09 °C, 1.01325 bar",1277.741622282053,1277.789,m/s,"CoolProp 8.2.0, Ethanol",tuned,-0.003707788840490167
+liquid cp,"Alcohol (ethanol), -13.09 °C, 1.01325 bar",2178.14130293458,2178.793,J/(kg K),"CoolProp 8.2.0, Ethanol",tuned,-0.029910921570808213
+liquid k,"Alcohol (ethanol), -13.09 °C, 1.01325 bar",0.17228282994806027,0.1722848,W/(m K),"CoolProp 8.2.0, Ethanol",tuned,-0.0011434856352465772
+liquid rho,"Alcohol (ethanol), 27.14 °C, 1.01325 bar",783.2958655444135,783.2945,kg/m³,"CoolProp 8.2.0, Ethanol",tuned,0.00017433346122253113
+liquid mu,"Alcohol (ethanol), 27.14 °C, 1.01325 bar",0.0010387412795150692,0.001038848,Pa s,"CoolProp 8.2.0, Ethanol",tuned,-0.010272964373114757
+liquid c,"Alcohol (ethanol), 27.14 °C, 1.01325 bar",1134.4919854658758,1134.482,m/s,"CoolProp 8.2.0, Ethanol",tuned,0.0008801784317391537
+liquid cp,"Alcohol (ethanol), 27.14 °C, 1.01325 bar",2452.33118513422,2451.385,J/(kg K),"CoolProp 8.2.0, Ethanol",tuned,0.03859798172134443
+liquid k,"Alcohol (ethanol), 27.14 °C, 1.01325 bar",0.1630805941178272,0.1630807,W/(m K),"CoolProp 8.2.0, Ethanol",tuned,-0.00006492624375908918
+liquid rho,"Alcohol (ethanol), 72.39 °C, 1.01325 bar",742.3286240322769,742.3216,kg/m³,"CoolProp 8.2.0, Ethanol",tuned,0.0009462249619174301
+liquid mu,"Alcohol (ethanol), 72.39 °C, 1.01325 bar",0.000481816860951456,0.0004817135,Pa s,"CoolProp 8.2.0, Ethanol",tuned,0.0214569347664062
+liquid c,"Alcohol (ethanol), 72.39 °C, 1.01325 bar",986.5954516524491,986.5469,m/s,"CoolProp 8.2.0, Ethanol",tuned,0.0049213729675701146
+liquid cp,"Alcohol (ethanol), 72.39 °C, 1.01325 bar",2867.1083181102863,2868.027,J/(kg K),"CoolProp 8.2.0, Ethanol",tuned,-0.032031842437807434
+liquid k,"Alcohol (ethanol), 72.39 °C, 1.01325 bar",0.15529500714967306,0.1552907,W/(m K),"CoolProp 8.2.0, Ethanol",tuned,0.0027736043903825447
+liquid rho,"Methanol, -41.49 °C, 1.01325 bar",849.2060965153847,849.2101,kg/m³,"CoolProp 8.2.0, Methanol",tuned,-0.0004714362930036131
+liquid mu,"Methanol, -41.49 °C, 1.01325 bar",0.0018384578442004415,0.001838882,Pa s,"CoolProp 8.2.0, Methanol",tuned,-0.023065960706480926
+liquid c,"Methanol, -41.49 °C, 1.01325 bar",1337.4856362632574,1337.352,m/s,"CoolProp 8.2.0, Methanol",tuned,0.009992602041752896
+liquid cp,"Methanol, -41.49 °C, 1.01325 bar",2262.005104422932,2261.648,J/(kg K),"CoolProp 8.2.0, Methanol",tuned,0.015789566852664194
+liquid k,"Methanol, -41.49 °C, 1.01325 bar",0.21270336642106435,0.2127058,W/(m K),"CoolProp 8.2.0, Methanol",tuned,-0.0011441055841610037
+liquid rho,"Methanol, 5.17 °C, 1.01325 bar",804.8961584056478,804.8896,kg/m³,"CoolProp 8.2.0, Methanol",tuned,0.0008148205229430161
+liquid mu,"Methanol, 5.17 °C, 1.01325 bar",0.0007388355509799615,0.0007389801,Pa s,"CoolProp 8.2.0, Methanol",tuned,-0.01956061063599357
+liquid c,"Methanol, 5.17 °C, 1.01325 bar",1165.8579455150154,1165.824,m/s,"CoolProp 8.2.0, Methanol",tuned,0.0029117186655325256
+liquid cp,"Methanol, 5.17 °C, 1.01325 bar",2425.2637540189316,2425.279,J/(kg K),"CoolProp 8.2.0, Methanol",tuned,-0.0006286279256251248
+liquid k,"Methanol, 5.17 °C, 1.01325 bar",0.20398325037043388,0.2039792,W/(m K),"CoolProp 8.2.0, Methanol",tuned,0.001985678164184712
+liquid rho,"Methanol, 57.65 °C, 1.01325 bar",755.1299357707172,755.1282,kg/m³,"CoolProp 8.2.0, Methanol",tuned,0.0002298643749787388
+liquid mu,"Methanol, 57.65 °C, 1.01325 bar",0.0003536230611651839,0.0003535234,Pa s,"CoolProp 8.2.0, Methanol",tuned,0.028190825609808456
+liquid c,"Methanol, 57.65 °C, 1.01325 bar",997.9655772992509,997.9776,m/s,"CoolProp 8.2.0, Methanol",tuned,-0.0012047064732900736
+liquid cp,"Methanol, 57.65 °C, 1.01325 bar",2768.5228458960187,2768.575,J/(kg K),"CoolProp 8.2.0, Methanol",tuned,-0.0018837887354017369
+liquid k,"Methanol, 57.65 °C, 1.01325 bar",0.19395731690737422,0.1939562,W/(m K),"CoolProp 8.2.0, Methanol",tuned,0.0005758554633583657
+liquid rho,"Liquid ammonia, -69.27 °C, 1.01325 bar",724.238725402863,724.2324,kg/m³,"CoolProp 8.2.0, Ammonia",tuned,0.0008733940739302781
+liquid mu,"Liquid ammonia, -69.27 °C, 1.01325 bar",0.00047495753093756553,0.0004750327,Pa s,"CoolProp 8.2.0, Ammonia",tuned,-0.01582397641982647
+liquid c,"Liquid ammonia, -69.27 °C, 1.01325 bar",1959.134636562318,1959.13,m/s,"CoolProp 8.2.0, Ammonia",tuned,0.00023666435193803181
+liquid cp,"Liquid ammonia, -69.27 °C, 1.01325 bar",4329.855777222636,4330.005,J/(kg K),"CoolProp 8.2.0, Ammonia",tuned,-0.0034462495392961756
+liquid k,"Liquid ammonia, -69.27 °C, 1.01325 bar",0.609347876436142,0.6093381,W/(m K),"CoolProp 8.2.0, Ammonia",tuned,0.0016044353934097089
+liquid rho,"Liquid ammonia, -53.73 °C, 1.01325 bar",706.1619996770281,706.1725,kg/m³,"CoolProp 8.2.0, Ammonia",tuned,-0.0014869345622892105
+liquid mu,"Liquid ammonia, -53.73 °C, 1.01325 bar",0.0003510455511987532,0.000351025,Pa s,"CoolProp 8.2.0, Ammonia",tuned,0.005854625383738821
+liquid c,"Liquid ammonia, -53.73 °C, 1.01325 bar",1862.9753936981235,1863.015,m/s,"CoolProp 8.2.0, Ammonia",tuned,-0.002125925012763652
+liquid cp,"Liquid ammonia, -53.73 °C, 1.01325 bar",4388.751059601853,4387.388,J/(kg K),"CoolProp 8.2.0, Ammonia",tuned,0.031067678578988733
+liquid k,"Liquid ammonia, -53.73 °C, 1.01325 bar",0.6004755821398354,0.6004979,W/(m K),"CoolProp 8.2.0, Ammonia",tuned,-0.00371655923602221
+liquid rho,"Liquid ammonia, -36.26 °C, 1.01325 bar",685.2562260858579,685.2444,kg/m³,"CoolProp 8.2.0, Ammonia",tuned,0.00172582013917566
+liquid mu,"Liquid ammonia, -36.26 °C, 1.01325 bar",0.000263019183763908,0.000262952,Pa s,"CoolProp 8.2.0, Ammonia",tuned,0.025549820464565443
+liquid c,"Liquid ammonia, -36.26 °C, 1.01325 bar",1754.3344245592407,1754.242,m/s,"CoolProp 8.2.0, Ammonia",tuned,0.005268632220678526
+liquid cp,"Liquid ammonia, -36.26 °C, 1.01325 bar",4452.289741690643,4454.124,J/(kg K),"CoolProp 8.2.0, Ammonia",tuned,-0.041181123591471636
+liquid k,"Liquid ammonia, -36.26 °C, 1.01325 bar",0.5822493130484429,0.5821763,W/(m K),"CoolProp 8.2.0, Ammonia",tuned,0.012541398274512616
+liquid rho,"Liquid natural gas, -180.18 °C, 1.01325 bar",448.49820354125075,448.5,kg/m³,"CoolProp 8.2.0, Methane",tuned,-0.0004005482161062446
+liquid mu,"Liquid natural gas, -180.18 °C, 1.01325 bar",0.00019053823871182946,0.0001905942,Pa s,"CoolProp 8.2.0, Methane",tuned,-0.02936148538126293
+liquid c,"Liquid natural gas, -180.18 °C, 1.01325 bar",1518.480207173108,1518.492,m/s,"CoolProp 8.2.0, Methane",tuned,-0.0007766143576559692
+liquid cp,"Liquid natural gas, -180.18 °C, 1.01325 bar",3375.321228598731,3375.452,J/(kg K),"CoolProp 8.2.0, Methane",tuned,-0.003874189331354305
+liquid k,"Liquid natural gas, -180.18 °C, 1.01325 bar",0.20854999680880715,0.2085519,W/(m K),"CoolProp 8.2.0, Methane",tuned,-0.0009125743725468816
+liquid rho,"Liquid natural gas, -172.32 °C, 1.01325 bar",437.78020560025243,437.7836,kg/m³,"CoolProp 8.2.0, Methane",tuned,-0.0007753601888094153
+liquid mu,"Liquid natural gas, -172.32 °C, 1.01325 bar",0.00015123843621154742,0.0001512106,Pa s,"CoolProp 8.2.0, Methane",tuned,0.018408902251176862
+liquid c,"Liquid natural gas, -172.32 °C, 1.01325 bar",1444.5789802963081,1444.595,m/s,"CoolProp 8.2.0, Methane",tuned,-0.0011089408236797382
+liquid cp,"Liquid natural gas, -172.32 °C, 1.01325 bar",3413.380436449114,3412.346,J/(kg K),"CoolProp 8.2.0, Methane",tuned,0.03031452405803936
+liquid k,"Liquid natural gas, -172.32 °C, 1.01325 bar",0.19856756101848647,0.198569,W/(m K),"CoolProp 8.2.0, Methane",tuned,-0.0007246758122025909
+liquid rho,"Liquid natural gas, -163.47 °C, 1.01325 bar",425.26480498598363,425.2482,kg/m³,"CoolProp 8.2.0, Methane",tuned,0.0039047751368759265
+liquid mu,"Liquid natural gas, -163.47 °C, 1.01325 bar",0.00012206283047470296,0.0001220257,Pa s,"CoolProp 8.2.0, Methane",tuned,0.030428405412097348
+liquid c,"Liquid natural gas, -163.47 °C, 1.01325 bar",1358.0998127042012,1357.992,m/s,"CoolProp 8.2.0, Methane",tuned,0.007939126607614533
+liquid cp,"Liquid natural gas, -163.47 °C, 1.01325 bar",3465.4658107978207,3466.884,J/(kg K),"CoolProp 8.2.0, Methane",tuned,-0.0409067393711271
+liquid k,"Liquid natural gas, -163.47 °C, 1.01325 bar",0.18656409810641789,0.1865499,W/(m K),"CoolProp 8.2.0, Methane",tuned,0.00761088932124121
+liquid rho,"Liquid oxygen, -214.73 °C, 1.01325 bar",1288.9186872183573,1289.035,kg/m³,"CoolProp 8.2.0, Oxygen",tuned,-0.009023244647565765
+liquid mu,"Liquid oxygen, -214.73 °C, 1.01325 bar",0.000624383846502599,0.0006260043,Pa s,"CoolProp 8.2.0, Oxygen",tuned,-0.2588566080777732
+liquid c,"Liquid oxygen, -214.73 °C, 1.01325 bar",1129.1115267481596,1131.574,m/s,"CoolProp 8.2.0, Oxygen",tuned,-0.21761486671136865
+liquid cp,"Liquid oxygen, -214.73 °C, 1.01325 bar",1673.9642538126743,1671.504,J/(kg K),"CoolProp 8.2.0, Oxygen",tuned,0.1471880302215567
+liquid k,"Liquid oxygen, -214.73 °C, 1.01325 bar",0.19621743113149373,0.1962278,W/(m K),"CoolProp 8.2.0, Oxygen",tuned,-0.005284097618318828
+liquid rho,"Liquid oxygen, -201.06 °C, 1.01325 bar",1227.582504216238,1227.476,kg/m³,"CoolProp 8.2.0, Oxygen",tuned,0.00867668420709844
+liquid mu,"Liquid oxygen, -201.06 °C, 1.01325 bar",0.00034359687252688196,0.0003433162,Pa s,"CoolProp 8.2.0, Oxygen",tuned,0.0817533594051012
+liquid c,"Liquid oxygen, -201.06 °C, 1.01325 bar",1052.4594303863046,1050.578,m/s,"CoolProp 8.2.0, Oxygen",tuned,0.17908526414074366
+liquid cp,"Liquid oxygen, -201.06 °C, 1.01325 bar",1676.6978182985977,1678.036,J/(kg K),"CoolProp 8.2.0, Oxygen",tuned,-0.07974690062683143
+liquid k,"Liquid oxygen, -201.06 °C, 1.01325 bar",0.17678047347518877,0.1767709,W/(m K),"CoolProp 8.2.0, Oxygen",tuned,0.005415752925830297
+liquid rho,"Liquid oxygen, -185.67 °C, 1.01325 bar",1154.5386503501247,1154.577,kg/m³,"CoolProp 8.2.0, Oxygen",tuned,-0.0033215324638624644
+liquid mu,"Liquid oxygen, -185.67 °C, 1.01325 bar",0.00020928217225300586,0.0002095123,Pa s,"CoolProp 8.2.0, Oxygen",tuned,-0.10983973112514978
+liquid c,"Liquid oxygen, -185.67 °C, 1.01325 bar",925.6832610170701,926.7329,m/s,"CoolProp 8.2.0, Oxygen",tuned,-0.11326229843894309
+liquid cp,"Liquid oxygen, -185.67 °C, 1.01325 bar",1692.9286890944168,1692.626,J/(kg K),"CoolProp 8.2.0, Oxygen",tuned,0.017882810166969243
+liquid k,"Liquid oxygen, -185.67 °C, 1.01325 bar",0.15471074498567705,0.1547118,W/(m K),"CoolProp 8.2.0, Oxygen",tuned,-0.0006819223375087446
+liquid rho,"Liquid nitrogen, -207.91 °C, 1.01325 bar",858.7597208419392,858.7706,kg/m³,"CoolProp 8.2.0, Nitrogen",tuned,-0.001266829355917043
+liquid mu,"Liquid nitrogen, -207.91 °C, 1.01325 bar",0.00027857977667807016,0.0002787497,Pa s,"CoolProp 8.2.0, Nitrogen",tuned,-0.060959104863544944
+liquid c,"Liquid nitrogen, -207.91 °C, 1.01325 bar",974.4563352767555,974.4839,m/s,"CoolProp 8.2.0, Nitrogen",tuned,-0.0028286483998885004
+liquid cp,"Liquid nitrogen, -207.91 °C, 1.01325 bar",2003.0730596331043,2003.306,J/(kg K),"CoolProp 8.2.0, Nitrogen",tuned,-0.011627797595359368
+liquid k,"Liquid nitrogen, -207.91 °C, 1.01325 bar",0.16722351468235927,0.1672285,W/(m K),"CoolProp 8.2.0, Nitrogen",tuned,-0.0029811411575986213
+liquid rho,"Liquid nitrogen, -202.97 °C, 1.01325 bar",837.846578222549,837.8819,kg/m³,"CoolProp 8.2.0, Nitrogen",tuned,-0.004215603350654629
+liquid mu,"Liquid nitrogen, -202.97 °C, 1.01325 bar",0.00021726416684277985,0.0002172576,Pa s,"CoolProp 8.2.0, Nitrogen",tuned,0.0030226067027516734
+liquid c,"Liquid nitrogen, -202.97 °C, 1.01325 bar",924.3327637458682,924.392,m/s,"CoolProp 8.2.0, Nitrogen",tuned,-0.006408131413060403
+liquid cp,"Liquid nitrogen, -202.97 °C, 1.01325 bar",2015.5942658354961,2014.5,J/(kg K),"CoolProp 8.2.0, Nitrogen",tuned,0.05431947557688055
+liquid k,"Liquid nitrogen, -202.97 °C, 1.01325 bar",0.15733142061604752,0.1573473,W/(m K),"CoolProp 8.2.0, Nitrogen",tuned,-0.010091932910494261
+liquid rho,"Liquid nitrogen, -197.41 °C, 1.01325 bar",813.437020234443,813.4237,kg/m³,"CoolProp 8.2.0, Nitrogen",tuned,0.0016375518002487155
+liquid mu,"Liquid nitrogen, -197.41 °C, 1.01325 bar",0.00017009075010027968,0.0001700404,Pa s,"CoolProp 8.2.0, Nitrogen",tuned,0.029610669158430802
+liquid c,"Liquid nitrogen, -197.41 °C, 1.01325 bar",867.9678596013647,867.9671,m/s,"CoolProp 8.2.0, Nitrogen",tuned,0.00008751499507297922
+liquid cp,"Liquid nitrogen, -197.41 °C, 1.01325 bar",2032.8377747127236,2033.986,J/(kg K),"CoolProp 8.2.0, Nitrogen",tuned,-0.056451975936733234
+liquid k,"Liquid nitrogen, -197.41 °C, 1.01325 bar",0.14634481666753368,0.1463334,W/(m K),"CoolProp 8.2.0, Nitrogen",tuned,0.007801819361596962
+liquid rho,"Liquid hydrogen, -258.62 °C, 1.01325 bar",76.46799298422552,76.46939,kg/m³,"CoolProp 8.2.0, ParaHydrogen",tuned,-0.001826895408063578
+liquid mu,"Liquid hydrogen, -258.62 °C, 1.01325 bar",0.00002367874922064573,0.00002371451,Pa s,"CoolProp 8.2.0, ParaHydrogen",tuned,-0.15079704094357327
+liquid c,"Liquid hydrogen, -258.62 °C, 1.01325 bar",1245.597080129953,1245.345,m/s,"CoolProp 8.2.0, ParaHydrogen",tuned,0.020241790825270556
+liquid cp,"Liquid hydrogen, -258.62 °C, 1.01325 bar",7136.367895752571,7130.633,J/(kg K),"CoolProp 8.2.0, ParaHydrogen",tuned,0.08042618029242554
+liquid k,"Liquid hydrogen, -258.62 °C, 1.01325 bar",0.08976730968935494,0.08975984,W/(m K),"CoolProp 8.2.0, ParaHydrogen",tuned,0.008321861263271835
+liquid rho,"Liquid hydrogen, -256.51 °C, 1.01325 bar",74.62873194744977,74.63298,kg/m³,"CoolProp 8.2.0, ParaHydrogen",tuned,-0.005691924066597576
+liquid mu,"Liquid hydrogen, -256.51 °C, 1.01325 bar",0.000018858503944790264,0.00001884868,Pa s,"CoolProp 8.2.0, ParaHydrogen",tuned,0.052120067772731815
+liquid c,"Liquid hydrogen, -256.51 °C, 1.01325 bar",1200.1762500961074,1200.457,m/s,"CoolProp 8.2.0, ParaHydrogen",tuned,-0.023386918806145296
+liquid cp,"Liquid hydrogen, -256.51 °C, 1.01325 bar",7894.151647366637,7891.869,J/(kg K),"CoolProp 8.2.0, ParaHydrogen",tuned,0.0289240402576052
+liquid k,"Liquid hydrogen, -256.51 °C, 1.01325 bar",0.09547798436192464,0.09546307,W/(m K),"CoolProp 8.2.0, ParaHydrogen",tuned,0.015623174411483198
+liquid rho,"Liquid hydrogen, -254.14 °C, 1.01325 bar",72.25143654852579,72.25805,kg/m³,"CoolProp 8.2.0, ParaHydrogen",tuned,-0.0091525462895925
+liquid mu,"Liquid hydrogen, -254.14 °C, 1.01325 bar",0.000015048606543487488,0.0000150656,Pa s,"CoolProp 8.2.0, ParaHydrogen",tuned,-0.11279641376721328
+liquid c,"Liquid hydrogen, -254.14 °C, 1.01325 bar",1145.7850278082833,1146.169,m/s,"CoolProp 8.2.0, ParaHydrogen",tuned,-0.03350048655275106
+liquid cp,"Liquid hydrogen, -254.14 °C, 1.01325 bar",8994.598253574126,9005.69,J/(kg K),"CoolProp 8.2.0, ParaHydrogen",tuned,-0.12316376008806307
+liquid k,"Liquid hydrogen, -254.14 °C, 1.01325 bar",0.09950625352656545,0.09951693,W/(m K),"CoolProp 8.2.0, ParaHydrogen",tuned,-0.01072829862672764
+liquid rho,"Liquid propane, -160.15 °C, 1.01325 bar",704.8718603197038,704.9214,kg/m³,"CoolProp 8.2.0, n-Propane",tuned,-0.007027688519045672
+liquid mu,"Liquid propane, -160.15 °C, 1.01325 bar",0.001972333986002553,0.001977823,Pa s,"CoolProp 8.2.0, n-Propane",tuned,-0.27752806987515477
+liquid c,"Liquid propane, -160.15 °C, 1.01325 bar",1949.279628317141,1949.253,m/s,"CoolProp 8.2.0, n-Propane",tuned,0.0013660780381563598
+liquid cp,"Liquid propane, -160.15 °C, 1.01325 bar",1949.967263610615,1947.058,J/(kg K),"CoolProp 8.2.0, n-Propane",tuned,0.14941843594875603
+liquid k,"Liquid propane, -160.15 °C, 1.01325 bar",0.19821209909364798,0.1982208,W/(m K),"CoolProp 8.2.0, n-Propane",tuned,-0.004389502187474026
+liquid rho,"Liquid propane, -108.13 °C, 1.01325 bar",652.2467534696375,652.1889,kg/m³,"CoolProp 8.2.0, n-Propane",tuned,0.008870661496618304
+liquid mu,"Liquid propane, -108.13 °C, 1.01325 bar",0.0004865671443893179,0.0004888349,Pa s,"CoolProp 8.2.0, n-Propane",tuned,-0.46391033264648884
+liquid c,"Liquid propane, -108.13 °C, 1.01325 bar",1599.5065280730605,1599.845,m/s,"CoolProp 8.2.0, n-Propane",tuned,-0.021156544974010316
+liquid cp,"Liquid propane, -108.13 °C, 1.01325 bar",2032.1406766851908,2035.623,J/(kg K),"CoolProp 8.2.0, n-Propane",tuned,-0.17106916726767896
+liquid k,"Liquid propane, -108.13 °C, 1.01325 bar",0.16978733483873473,0.1697855,W/(m K),"CoolProp 8.2.0, n-Propane",tuned,0.0010806804672469639
+liquid rho,"Liquid propane, -49.62 °C, 1.01325 bar",589.437451330171,589.4926,kg/m³,"CoolProp 8.2.0, n-Propane",tuned,-0.009355277713241072
+liquid mu,"Liquid propane, -49.62 °C, 1.01325 bar",0.00021628228432334415,0.0002151247,Pa s,"CoolProp 8.2.0, n-Propane",tuned,0.5380992156382547
+liquid c,"Liquid propane, -49.62 °C, 1.01325 bar",1210.605953062683,1210.25,m/s,"CoolProp 8.2.0, n-Propane",tuned,0.029411531723444462
+liquid cp,"Liquid propane, -49.62 °C, 1.01325 bar",2216.601206258004,2212.991,J/(kg K),"CoolProp 8.2.0, n-Propane",tuned,0.16313696070178185
+liquid k,"Liquid propane, -49.62 °C, 1.01325 bar",0.1339257975771043,0.1339254,W/(m K),"CoolProp 8.2.0, n-Propane",tuned,0.0002968646009682274
+liquid rho,"Refrigerant R-134a, -86.54 °C, 1.01325 bar",1546.6954306983143,1546.74,kg/m³,"CoolProp 8.2.0, R134a",tuned,-0.0028814992620418423
+liquid mu,"Refrigerant R-134a, -86.54 °C, 1.01325 bar",0.001212576213337026,0.001214464,Pa s,"CoolProp 8.2.0, R134a",tuned,-0.15544196147222467
+liquid c,"Refrigerant R-134a, -86.54 °C, 1.01325 bar",1035.1581081035222,1035.199,m/s,"CoolProp 8.2.0, R134a",tuned,-0.003950148375131413
+liquid cp,"Refrigerant R-134a, -86.54 °C, 1.01325 bar",1192.3808927056061,1191.825,J/(kg K),"CoolProp 8.2.0, R134a",tuned,0.046642141724340114
+liquid k,"Refrigerant R-134a, -86.54 °C, 1.01325 bar",0.13529745992278597,0.1352979,W/(m K),"CoolProp 8.2.0, R134a",tuned,-0.00032526536926091865
+liquid rho,"Refrigerant R-134a, -60.11 °C, 1.01325 bar",1474.830773363315,1474.802,kg/m³,"CoolProp 8.2.0, R134a",tuned,0.0019509983926857544
+liquid mu,"Refrigerant R-134a, -60.11 °C, 1.01325 bar",0.0006632966891762346,0.0006625219,Pa s,"CoolProp 8.2.0, R134a",tuned,0.11694544380111971
+liquid c,"Refrigerant R-134a, -60.11 °C, 1.01325 bar",903.9579971347798,903.9498,m/s,"CoolProp 8.2.0, R134a",tuned,0.0009068130530920371
+liquid cp,"Refrigerant R-134a, -60.11 °C, 1.01325 bar",1222.2377458592919,1222.74,J/(kg K),"CoolProp 8.2.0, R134a",tuned,-0.04107611926559285
+liquid k,"Refrigerant R-134a, -60.11 °C, 1.01325 bar",0.12079980992853183,0.1208016,W/(m K),"CoolProp 8.2.0, R134a",tuned,-0.0014818276150019294
+liquid rho,"Refrigerant R-134a, -30.38 °C, 1.01325 bar",1389.5997859306915,1389.57,kg/m³,"CoolProp 8.2.0, R134a",tuned,0.002143535819820741
+liquid mu,"Refrigerant R-134a, -30.38 °C, 1.01325 bar",0.00040281282491593336,0.0004032786,Pa s,"CoolProp 8.2.0, R134a",tuned,-0.11549709904434824
+liquid c,"Refrigerant R-134a, -30.38 °C, 1.01325 bar",762.1903690396595,762.1462,m/s,"CoolProp 8.2.0, R134a",tuned,0.0057953499813301335
+liquid cp,"Refrigerant R-134a, -30.38 °C, 1.01325 bar",1271.9483146996258,1272.107,J/(kg K),"CoolProp 8.2.0, R134a",tuned,-0.012474210139090669
+liquid k,"Refrigerant R-134a, -30.38 °C, 1.01325 bar",0.10595764911957588,0.1059535,W/(m K),"CoolProp 8.2.0, R134a",tuned,0.003915981610669306
+liquid rho,"Jet fuel (as dodecane), 6.45 °C, 1.01325 bar",759.507818468222,759.518,kg/m³,"CoolProp 8.2.0, n-Dodecane",tuned,-0.0013405254092768715
+liquid mu,"Jet fuel (as dodecane), 6.45 °C, 1.01325 bar",0.0019549814462527194,0.001958237,Pa s,"CoolProp 8.2.0, n-Dodecane",tuned,-0.16624922046107882
+liquid c,"Jet fuel (as dodecane), 6.45 °C, 1.01325 bar",1357.6880544343155,1357.668,m/s,"CoolProp 8.2.0, n-Dodecane",tuned,0.0014771235910204794
+liquid cp,"Jet fuel (as dodecane), 6.45 °C, 1.01325 bar",2155.7181037635337,2155.536,J/(kg K),"CoolProp 8.2.0, n-Dodecane",tuned,0.008448189384613336
+liquid k,"Jet fuel (as dodecane), 6.45 °C, 1.01325 bar",0.13985780498947087,0.1398561,W/(m K),"CoolProp 8.2.0, n-Dodecane",tuned,0.0012191026854457832
+liquid rho,"Jet fuel (as dodecane), 68.85 °C, 1.01325 bar",713.3204705008271,713.3072,kg/m³,"CoolProp 8.2.0, n-Dodecane",tuned,0.0018604187406401351
+liquid mu,"Jet fuel (as dodecane), 68.85 °C, 1.01325 bar",0.0007160047081643645,0.0007160174,Pa s,"CoolProp 8.2.0, n-Dodecane",tuned,-0.0017725596662243603
+liquid c,"Jet fuel (as dodecane), 68.85 °C, 1.01325 bar",1114.462852513277,1114.474,m/s,"CoolProp 8.2.0, n-Dodecane",tuned,-0.0010002464591263305
+liquid cp,"Jet fuel (as dodecane), 68.85 °C, 1.01325 bar",2366.5146753662098,2366.715,J/(kg K),"CoolProp 8.2.0, n-Dodecane",tuned,-0.00846424828466752
+liquid k,"Jet fuel (as dodecane), 68.85 °C, 1.01325 bar",0.125225021883936,0.1252249,W/(m K),"CoolProp 8.2.0, n-Dodecane",tuned,0.0000973320290142965
+liquid rho,"Jet fuel (as dodecane), 139.05 °C, 1.01325 bar",659.8478330585699,659.8615,kg/m³,"CoolProp 8.2.0, n-Dodecane",tuned,-0.0020711833362163645
+liquid mu,"Jet fuel (as dodecane), 139.05 °C, 1.01325 bar",0.00035566367019804353,0.0003556333,Pa s,"CoolProp 8.2.0, n-Dodecane",tuned,0.008539750929825729
+liquid c,"Jet fuel (as dodecane), 139.05 °C, 1.01325 bar",876.9031732948047,876.8944,m/s,"CoolProp 8.2.0, n-Dodecane",tuned,0.0010004961606080442
+liquid cp,"Jet fuel (as dodecane), 139.05 °C, 1.01325 bar",2643.538640488865,2643.341,J/(kg K),"CoolProp 8.2.0, n-Dodecane",tuned,0.007476919885296418
+liquid k,"Jet fuel (as dodecane), 139.05 °C, 1.01325 bar",0.1104197777756742,0.1104187,W/(m K),"CoolProp 8.2.0, n-Dodecane",tuned,0.0009760807491820955
+liquid rho,"Petrol (as heptane), -65.1 °C, 1.01325 bar",754.4700367066038,754.5096,kg/m³,"CoolProp 8.2.0, n-Heptane",tuned,-0.005243577205138461
+liquid mu,"Petrol (as heptane), -65.1 °C, 1.01325 bar",0.001649765846926862,0.001652061,Pa s,"CoolProp 8.2.0, n-Heptane",tuned,-0.13892665422995387
+liquid c,"Petrol (as heptane), -65.1 °C, 1.01325 bar",1535.977082401306,1535.936,m/s,"CoolProp 8.2.0, n-Heptane",tuned,0.0026747469494825538
+liquid cp,"Petrol (as heptane), -65.1 °C, 1.01325 bar",1994.5487194101108,1994.206,J/(kg K),"CoolProp 8.2.0, n-Heptane",tuned,0.017185757645443722
+liquid k,"Petrol (as heptane), -65.1 °C, 1.01325 bar",0.14975792988438294,0.149766,W/(m K),"CoolProp 8.2.0, n-Heptane",tuned,-0.005388483111701259
+liquid rho,"Petrol (as heptane), 7.12 °C, 1.01325 bar",694.6447641712916,694.6065,kg/m³,"CoolProp 8.2.0, n-Heptane",tuned,0.005508755142891175
+liquid mu,"Petrol (as heptane), 7.12 °C, 1.01325 bar",0.00047784139670613995,0.0004786314,Pa s,"CoolProp 8.2.0, n-Heptane",tuned,-0.1650546315724477
+liquid c,"Petrol (as heptane), 7.12 °C, 1.01325 bar",1203.912181573397,1203.864,m/s,"CoolProp 8.2.0, n-Heptane",tuned,0.004002243891076951
+liquid cp,"Petrol (as heptane), 7.12 °C, 1.01325 bar",2175.782768024342,2176.219,J/(kg K),"CoolProp 8.2.0, n-Heptane",tuned,-0.020045407914270896
+liquid k,"Petrol (as heptane), 7.12 °C, 1.01325 bar",0.1275944400575041,0.127582,W/(m K),"CoolProp 8.2.0, n-Heptane",tuned,0.009750636848515626
+liquid rho,"Petrol (as heptane), 88.36 °C, 1.01325 bar",623.67729210758,623.697,kg/m³,"CoolProp 8.2.0, n-Heptane",tuned,-0.003159850443401613
+liquid mu,"Petrol (as heptane), 88.36 °C, 1.01325 bar",0.000215294946982939,0.0002148522,Pa s,"CoolProp 8.2.0, n-Heptane",tuned,0.20607049075549444
+liquid c,"Petrol (as heptane), 88.36 °C, 1.01325 bar",873.1988908698745,873.2159,m/s,"CoolProp 8.2.0, n-Heptane",tuned,-0.0019478722416255145
+liquid cp,"Petrol (as heptane), 88.36 °C, 1.01325 bar",2510.6963066941794,2510.303,J/(kg K),"CoolProp 8.2.0, n-Heptane",tuned,0.01566769804997037
+liquid k,"Petrol (as heptane), 88.36 °C, 1.01325 bar",0.10396384478177292,0.1039636,W/(m K),"CoolProp 8.2.0, n-Heptane",tuned,0.00023544949667719806
+accel,LHC: dipole field at 7 TeV,8.3255299487123,8.33,T,"LHC Design Report, volume I, chapter 2, table 2.1 and text",independent,-0.05366208028452224
+accel,LHC: turns per second,11.245450140924325,11.24551,kHz,"LHC Design Report, volume I, chapter 2, table 2.1 and text",independent,-0.0005322931167617284
+accel,LHC: beam current,0.5818113402039742,0.582,A,"LHC Design Report, volume I, chapter 2, table 2.1 and text",independent,-0.03241577251301697
+accel,LHC: energy in one beam,362.16241505589596,362,MJ,"LHC Design Report, volume I, chapter 2, table 2.1 and text",independent,0.044866037540325365
+accel,LHC: synchrotron light of one beam,3.876448589051918,3.6,kW,"LHC Design Report, volume I, chapter 2, table 2.1 and text",independent,7.679127473664371
+accel,LHC: luminosity,1.0004132852039582,1,10³⁴ /cm² s,"LHC Design Report, volume I, chapter 2, table 2.1 and text",independent,0.041328520395822466
+accel,LEP at 104.5 GeV: lost in one turn,3.429442637248836,3.408,GeV,"CERN, LEP2 energy (core.ac.uk 25315746) and arXiv:1112.2518",independent,0.6291853652827362
+accel,PSI ring: energy at 4.46 m,588.3810000000032,590,MeV,"PSI ring cyclotron (psi.ch/en/cas/ring; cyclotron data sheets; Seidel et al., IPAC 2010)",independent,-0.27440677966048543
+accel,PSI ring: beam power at 2.2 mA,1.294438200000007,1.3,MW,"PSI ring cyclotron (psi.ch/en/cas/ring; cyclotron data sheets; Seidel et al., IPAC 2010)",independent,-0.4278307692302308
+accel,"PSI ring: turns (it starts at 72 MeV, the lab at rest)",201.5,180,,"PSI ring cyclotron (psi.ch/en/cas/ring; cyclotron data sheets; Seidel et al., IPAC 2010)",independent,11.944444444444446
+fusion,ITER: fusion power,563.598131759381,500,MW,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",tuned,12.719626351876201
+fusion,ITER: gain,11.020658492502086,10,,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",tuned,10.206584925020866
+fusion,ITER: volume of the gas,832.2050430998547,837,m³,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent,-0.5728741816183103
+fusion,ITER: normalized pressure,1.7204433374692334,1.8,,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent,-4.419814585042592
+fusion,ITER: safety factor,2.996338563658756,3,,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent,-0.12204787804147577
+fusion,"JET, steady pulse of 1997: fusion power",3.7553779889484225,4.2,MW,"Horton et al., JET-P(98)66, pulse 42982",independent,-10.586238358370903
+fusion,"JET, steady pulse of 1997: gain",0.15331636308837288,0.18,,"Horton et al., JET-P(98)66, pulse 42982",independent,-14.824242728681735
+fusion,SPARC: projected fusion power,116.61077692961,140,MW,"Creely et al. (2020), J. Plasma Phys. 86 865860502",independent,-16.706587907421433
+fusion,SPARC: projected gain,9.111490944142867,11,,"Creely et al. (2020), J. Plasma Phys. 86 865860502",independent,-17.168264144155753
+fusion,National Ignition Facility: energy set free,3.343113497580383,3.15,MJ,"Lawrence Livermore National Laboratory, shot of 5 December 2022: 2.05 MJ in, 3.15 MJ out",tuned,6.1305872247740645
+reactivity,"Deuterium and tritium, 1 keV",6.856884249593281e-21,5.5e-21,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,24.670622719877855
+reactivity,"Deuterium and tritium, 10 keV",1.1361654705836215e-16,1.1e-16,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,3.2877700530564935
+reactivity,"Deuterium and tritium, 20 keV",4.330201895538215e-16,4.2e-16,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,3.1000451318622613
+reactivity,"Deuterium and tritium, 50 keV",8.649084945486889e-16,8.7e-16,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,-0.585230511644963
+reactivity,"Deuterium and helium-3, 10 keV",2.1260732682232565e-19,2.3e-19,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,-7.562031816380143
+reactivity,"Deuterium and helium-3, 20 keV",3.482112852415835e-18,3.8e-18,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,-8.36545125221486
+reactivity,"Deuterium and helium-3, 50 keV",5.553863949338884e-17,5.4e-17,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,2.8493323951645166
+reactivity,"Deuterium and helium-3, 100 keV",1.7184772663480244e-16,1.6e-16,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,7.404829146751513
+reactivity,"Deuterium, both branches, 1 keV",2.0098788613671404e-22,1.5e-22,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,33.99192409114269
+reactivity,"Deuterium, both branches, 10 keV",1.1803923455027936e-18,1.2e-18,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,-1.6339712081005375
+reactivity,"Deuterium, both branches, 20 keV",5.001606454167165e-18,5.2e-18,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,-3.815260496785289
+reactivity,"Deuterium, both branches, 50 keV",2.1168112925988542e-17,2.1e-17,cm³/s,"NRL Plasma Formulary (Duane's fit), as tabulated in UWFDM-1268",independent,0.8005377428025762
+cuts,"Volume of both halves against the whole, worst of 3108 cuts",1.0000042709888493,1,,Conservation of volume,identity,0.00042709888492531434
+cuts,Share of 3108 cuts whose halves are closed,0.9996782496782497,1,,Every edge has two faces,identity,-0.03217503217503026

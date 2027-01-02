@@ -33,11 +33,17 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 | Gas chemistry | Equilibrium of any mix of H, C, N, O, S and Cl gases, with soot | Cantera; ammonia at 450 °C and 200 bar 25 % |
 | Composites | Classical laminate theory, Tsai-Wu, heat of curing, sandwich cores | Maker's sheet of a standard carbon laminate |
 | Keeping things cool | Fins, fans, heat pipes, cold plates, boiling, wax, thermoelectric, radiators | Textbook formulas, about 20 % |
+| Lift and drag in anything | Wing, plate, ball and turning roller in about 50 media: gases, liquids, the air of other planets, low orbit, the solar wind, interstellar space. Thin-airfoil theory with friction and stall, creeping flow, shocks and fans, single molecules | Wind-tunnel data and closed formulas, see `verification/` |
+| Take things apart | 13 machines made of closed parts (car, bicycle, jet engine, bottles and more). Pull apart, cut open, take out one part or a whole group, split any model by shape, by colour or with a straight cut | 3,108 cuts keep their volume, 3,107 leave both halves closed |
+| Radiation through matter | Gamma rays, electrons, positrons, protons, antiprotons, neutrons, alpha particles, carbon ions, muons and pions through layers of 20 materials, followed one by one | NIST and Particle Data Group tables, mostly within 2 % above 1 MeV per nucleon |
+| Cherenkov light | Threshold, angle, photons, colour, rings in a tank | Frank and Tamm's formula |
+| Particle accelerators | Ring, straight machine and cyclotron: field, focusing, light given off, bunches, luminosity, and what comes out of a collision | Large Hadron Collider, LEP and the cyclotron near Zurich, mostly within 1 %. Collision pictures are schematic |
+| Nuclear fusion | Tokamak, stellarator and laser pellet, five fuels: does it burn, does it pay | ITER, JET and SPARC within 17 %. Expect 30 %: it hangs on a formula for how long heat stays |
 | Heat shield, alloy, reactor | Layered heat flow, spinodal and Orowan strengthening, stirred tank and pipe with runaway | Energy balance and limiting cases |
 
 ## Nuclear energy and safety
 
-Since 0.6.0 all nuclear benches share **one plant** (`src/sim/record.js`): what is set on one bench is what the next one gets, in whatever order they are opened, and the heat of the plant is written down once. **Whole plant**, the first stop of the strip, shows it on one sheet: heat from the core to the grid, a ledger of heat, water, steam and fuel between the benches, and the range of the electricity when small errors go through the whole chain (160 repeatable draws). **How it was checked** works out 26 comparisons on the reader's computer (IAPWS check values, published plants, accidents, bookkeeping, X-ray edges) and saves them as a table (`src/sim/validation.js`). The references were chosen by us; it does not replace an independent check.
+Since 0.6.0 all nuclear benches share **one plant** (`src/sim/record.js`): what is set on one bench is what the next one gets, in whatever order they are opened, and the heat of the plant is written down once. **Whole plant**, the first stop of the strip, shows it on one sheet: heat from the core to the grid, a ledger of heat, water, steam and fuel between the benches, and the range of the electricity when small errors go through the whole chain (160 repeatable draws). **How it was checked** works out 53 comparisons on the reader's computer (IAPWS check values, published plants, accidents, bookkeeping, X-ray edges, radiation, fluids, lift, accelerators, fusion) and saves them as a table (`src/sim/validation.js`). The references were chosen by us; it does not replace an independent check.
 
 Saved designs of the calculated benches keep their inputs, repeat number, results and lab version (`src/sim/experiment.js`). Opening one works it out again and says one of three things: verified, different, or not enough in the file to tell. For spectra every channel is kept and compared; "As a file" saves it as `.kimilab.json`. Agent tools: `whole_plant` and `checks`.
 
@@ -67,7 +73,7 @@ The data in `src/data/nuclides.json` and `if97.json` come from `tools/make-nucle
 
 ## Verification study
 
-`verification/` holds the scripts, references and results of a study that puts the same questions to versions 0.5.0, 0.6.0 and 0.6.1.
+`verification/` holds the scripts, references and results of a study that compares this version with conservation laws, closed formulas and published values: more than 800 comparisons of the radiation, fluid, accelerator and fusion benches alone, each with its source, and the heat, X-ray, steam and sound benches beside them. Its README says where the lab is weak.
 
 ## Find the best setup
 
@@ -79,7 +85,7 @@ The data in `src/data/nuclides.json` and `if97.json` come from `tools/make-nucle
 
 ## Scan an object
 
-Print the mat (A4, Letter or A3), put the object in the middle, and film it from a video file, the computer's camera or, in KimiLM, a paired phone. The markers give the camera its place and the true size, so the twin comes out in millimetres. On rendered test films sizes came out within about 5 % along the length and up to 13 % high on small heights. It carves the outline: hollows that no outline shows (the inside of a cup) are not seen, and shiny or see-through objects need powder or tape. Then **Real size** makes it any size or model scale, and it can be cut, hollowed, joined with other parts and tested. STL, OBJ, PLY, 3MF and GLB files open the same way.
+Print the mat (A4, Letter or A3), put the object in the middle, and film it from a video file, the computer's camera or, in KimiLM, a paired phone. The markers give the camera its place and the true size, so the twin comes out in millimetres. The mat has never changed, so an old print still works. The scan learns what the paper and the table look like, so it tells an object from its shadow, and it notices glass: a thing that lets the mat shine through is carved by its edges. The twin keeps its colours, and a switch shows it plain. Round things can be made perfectly round or left as scanned. In drawn test films with objects of known size, widths came out 1 to 17 % large and heights 1 % small to 22 % large: flat tops read too tall, because a camera never sees under their far edge. Film once from low down and once from high up. Hollows that no outline shows (the inside of a cup) are not seen. Then **Real size** makes it any size or model scale, and it can be taken apart, cut, hollowed, joined with other parts and tested. STL, OBJ, PLY, 3MF and GLB files open the same way.
 
 ## The air
 
@@ -93,7 +99,7 @@ Height above the sea sets temperature, pressure and density by the standard atmo
 
 ## Kimi inside the lab
 
-`src/api.js` says what the lab can do in words a model can use. In KimiLM it is handed over with `kimi.agent.expose`, and the Ask Kimi panel has KimiLM's agent look, change, run and compare on the open screen. The same calls are on `window.kimiLab`.
+**Agent tool `apart`** works the take-apart screen. `src/api.js` says what the lab can do in words a model can use. In KimiLM it is handed over with `kimi.agent.expose`, and the Ask Kimi panel has KimiLM's agent look, change, run and compare on the open screen. The same calls are on `window.kimiLab`.
 
 ## What the tunnel gets right, and what it does not
 
@@ -119,7 +125,7 @@ Drag coefficient, this solver against published values (Quick is about 160,000 c
 ```sh
 npm ci
 node apps/kimi-lab/build.mjs              # dist/play/kimi-lab.html, and build/kimilm/ for KimiLM
-node --test test/kimi-lab.test.mjs        # physics, printing, agents
+node --test test/kimi-lab*.test.mjs       # physics, printing, agents (about 10 minutes)
 sh apps/kimi-lab/src/core/build.sh        # only after changing a .c file (needs clang and wasm-ld)
 ```
 
