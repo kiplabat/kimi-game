@@ -472,7 +472,7 @@
    },
    "fusion": {
     "n": 7,
-    "median": 10.586238358370903,
+    "median": 6.115550276289438,
     "p95": 17.029761273135456,
     "max": 17.168264144155753,
     "worst": "SPARC: projected gain"
@@ -731,11 +731,11 @@
    "independent"
   ],
   [
-   "JET, steady pulse of 1997: fusion power",
+   "JET, steady pulse of 1997: fusion power (published as more than 4)",
    3.7553779889484225,
-   4.2,
+   4.0,
    "MW",
-   -10.59,
+   -6.12,
    "independent"
   ],
   [

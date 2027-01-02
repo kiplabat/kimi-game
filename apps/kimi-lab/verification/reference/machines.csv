@@ -14,7 +14,7 @@ fusion,iter,Q,1,10,,ITER: gain,"ITER main parameters (fire.pppl.gov ITER_poster1
 fusion,iter,V,1,837,m³,ITER: volume of the gas,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent
 fusion,iter,bn,1,1.8,,ITER: normalized pressure,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent
 fusion,iter,q95,1,3,,ITER: safety factor,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent
-fusion,jet,Pf,1,4.2,MW,"JET, steady pulse of 1997: fusion power","Horton et al., JET-P(98)66, pulse 42982",independent
+fusion,jet,Pf,1,4,MW,"JET, steady pulse of 1997: fusion power (published as more than 4)","Horton et al., JET-P(98)66, pulse 42982",independent
 fusion,jet,Q,1,0.18,,"JET, steady pulse of 1997: gain","Horton et al., JET-P(98)66, pulse 42982",independent
 fusion,sparc,Pf,1,140,MW,SPARC: projected fusion power,"Creely et al. (2020), J. Plasma Phys. 86 865860502",independent
 fusion,sparc,Q,1,11,,SPARC: projected gain,"Creely et al. (2020), J. Plasma Phys. 86 865860502",independent

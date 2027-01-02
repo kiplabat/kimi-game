@@ -824,7 +824,7 @@ fusion,ITER: gain,11.020658492502086,10,,"ITER main parameters (fire.pppl.gov IT
 fusion,ITER: volume of the gas,832.2050430998547,837,m³,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent,-0.5728741816183103
 fusion,ITER: normalized pressure,1.7204433374692334,1.8,,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent,-4.419814585042592
 fusion,ITER: safety factor,2.996338563658756,3,,"ITER main parameters (fire.pppl.gov ITER_poster1; Casper et al. 2014, Nucl. Fusion 54 013005)",independent,-0.12204787804147577
-fusion,"JET, steady pulse of 1997: fusion power",3.7553779889484225,4.2,MW,"Horton et al., JET-P(98)66, pulse 42982",independent,-10.586238358370903
+fusion,"JET, steady pulse of 1997: fusion power (published as more than 4)",3.7553779889484225,4,MW,"Horton et al., JET-P(98)66, pulse 42982",independent,-6.115550276289438
 fusion,"JET, steady pulse of 1997: gain",0.15331636308837288,0.18,,"Horton et al., JET-P(98)66, pulse 42982",independent,-14.824242728681735
 fusion,SPARC: projected fusion power,116.61077692961,140,MW,"Creely et al. (2020), J. Plasma Phys. 86 865860502",independent,-16.706587907421433
 fusion,SPARC: projected gain,9.111490944142867,11,,"Creely et al. (2020), J. Plasma Phys. 86 865860502",independent,-17.168264144155753

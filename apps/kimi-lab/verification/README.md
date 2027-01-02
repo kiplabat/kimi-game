@@ -42,7 +42,7 @@ Column `kind` in `results/physics.csv` keeps them apart.
 ## Where it is weak
 
 - Slow protons and alpha particles (below 1 MeV per nucleon): up to 12 % in energy loss, 17 % in range at 0.01 MeV.
-- Fusion power depends on the formula for confinement so strongly that 10 to 17 % is luck. Expect 30 %. ITER's inputs were chosen with its goal in mind; JET's and SPARC's were taken from papers, except for the peak and the impurities.
+- Fusion power depends on the formula for confinement so strongly that 6 to 17 % is luck. Expect 30 %. ITER's inputs were chosen with its goal in mind; JET's and SPARC's were taken from papers, except for the peak and the impurities.
 - At 1 keV the reaction rates are 25 to 34 % above the NRL table. That table uses an older fit (Duane); the lab uses Bosch and Hale's, which replaced it.
 - Dense xenon (20 bar, near its critical point): 14 % in heat conduction.
 - Fermi age in beryllium was found 25 to 35 % low, in a separate trial. Water and graphite are within 5 %.
