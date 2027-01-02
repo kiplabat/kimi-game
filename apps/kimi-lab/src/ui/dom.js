@@ -13,7 +13,7 @@ const mem = {};          // __SEALED__: built for KimiLM, whose apps have its st
 export async function load(key) { try { if (window.kimi?.storage) return await Promise.race([window.kimi.storage.get(key), new Promise((r) => setTimeout(r, 2500, null))]); if (!__SEALED__) return JSON.parse(localStorage.getItem("kimi-lab:" + key)); return mem[key] ?? null; } catch { return mem[key] ?? null; } }
 export async function keep(key, v) { mem[key] = v; try { if (window.kimi?.storage) await window.kimi.storage.set(key, v); else if (!__SEALED__) localStorage.setItem("kimi-lab:" + key, JSON.stringify(v)); return true; } catch (e) { toast(/full|quota/i.test(e.message) ? "There is no room left to save. Delete an older design first." : "This could not be saved here."); return false; } }
 
-let bar; export function toast(text, action) { bar ||= document.body.appendChild(h("div", { class: "toasts", role: "status" })); const t = h("div", { class: "toast" }, text, action && h("button", { class: "link", onclick: () => { action[1](); t.remove(); } }, action[0])); bar.append(t); setTimeout(() => t.remove(), action ? 8000 : 5000); }
+let bar; export function toast(text, action) { bar ||= document.body.appendChild(h("div", { class: "toasts", role: "status" })); const t = h("div", { class: "toast" }, text, action && h("button", { class: "link", onclick: () => { action[1](); t.remove(); } }, action[0])); bar.append(t); setTimeout(() => t.remove(), Math.max(action ? 8000 : 5000, String(text).length * 65)); }
 
 /** Hands a file to the person: through KimiLM's window, or as a download in a browser. */
 export async function give(name, data, type) {

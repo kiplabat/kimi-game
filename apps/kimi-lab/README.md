@@ -17,7 +17,7 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 | Generator | 2D magnetic field with iron that saturates, winding, losses and heat | Only that tooth flux and voltage are plausible; no measured machine yet |
 | Gears, suspension | Tooth bending and contact stress, noise, spring stress, quarter-car model | Built from handbook formulas; no measured part yet |
 | Battery cell | Single-particle model with electrolyte, from the materials to the packaged cell | PyBaMM: capacity within 0.5 % |
-| X-rays | Absorption, fluorescence with enhancement, detector response, spectrum with counting noise | NIST tables |
+| X-rays | Absorption, fluorescence with enhancement, detector response, spectrum with counting noise. Every absorption edge is a jump between two values, never a slope | NIST tables, on both sides of the edges |
 | Crystals | Structure, density, powder diffraction, strain and mixing | Known densities and line positions |
 | Superconductors | Eliashberg equations, critical field and current, a magnet coil | Published temperatures (the scale is set by one measured value for each material) |
 | Atoms | Molecular dynamics with published potentials | Published properties; a few thousand atoms only |
@@ -37,9 +37,11 @@ A virtual test bench for people who are not engineers yet, and for engineers who
 
 ## Nuclear energy and safety
 
-Since 0.6.0 all nuclear benches share **one plant** (`src/sim/record.js`): what is set on one bench is what the next one gets, in whatever order they are opened, and the heat of the plant is written down once. **Whole plant**, the first stop of the strip, shows it on one sheet: heat from the core to the grid, a ledger of heat, water, steam and fuel between the benches, and the range of the electricity when small errors go through the whole chain (160 repeatable draws). **How it was checked** works out 21 comparisons on the reader's computer (IAPWS check values, published plants, accidents, bookkeeping) and saves them as a table (`src/sim/validation.js`). The references were chosen by us; it does not replace an independent check.
+Since 0.6.0 all nuclear benches share **one plant** (`src/sim/record.js`): what is set on one bench is what the next one gets, in whatever order they are opened, and the heat of the plant is written down once. **Whole plant**, the first stop of the strip, shows it on one sheet: heat from the core to the grid, a ledger of heat, water, steam and fuel between the benches, and the range of the electricity when small errors go through the whole chain (160 repeatable draws). **How it was checked** works out 26 comparisons on the reader's computer (IAPWS check values, published plants, accidents, bookkeeping, X-ray edges) and saves them as a table (`src/sim/validation.js`). The references were chosen by us; it does not replace an independent check.
 
-Saved designs of the calculated benches keep their inputs, repeat number, results and lab version (`src/sim/experiment.js`). Opening one works it out again and says whether the results are the same; "As a file" saves it as `.kimilab.json`. New agent tools: `whole_plant` and `checks`.
+Saved designs of the calculated benches keep their inputs, repeat number, results and lab version (`src/sim/experiment.js`). Opening one works it out again and says one of three things: verified, different, or not enough in the file to tell. For spectra every channel is kept and compared; "As a file" saves it as `.kimilab.json`. Agent tools: `whole_plant` and `checks`.
+
+A number of steam generators that you chose is kept. When it cannot carry the heat or the water of the reactor, the sheet says so, uses the nearest number that can, and offers the two ways out. The power that was asked for never changes by itself. The waste heat of the turbine is added up stream by stream, so the balance is a check and not a definition.
 
 
 Twelve benches follow one plant from the fuel to the fish. The strip on top carries its numbers from one to the next.
@@ -48,7 +50,7 @@ Twelve benches follow one plant from the fuel to the fish. The strip on top carr
 |---|---|---|
 | Reactor core | Choose fuel, moderator, absorbers and coolant; read k, the three natural brakes, stopping power, fuel temperature | k of 1.33 for fresh 3.1 % fuel in hot water; natural uranium runs in heavy water (1.15) and graphite (1.09), not in ordinary water (0.84) |
 | Steam generator | Tubes, deposits, shaking, cracks | Steam at 67 bar and 417 kg/s for a quarter of a 3,000 MW plant |
-| Steam turbine and condenser | Nuclear, coal, solar and geothermal cycles, last blades | IAPWS-IF97 check values; 33 % nuclear, 41 % coal |
+| Steam turbine and condenser | Nuclear, coal, solar and geothermal cycles, last blades | IAPWS-IF97 check values; 34 % nuclear, 41 % coal; heat in and out agree to rounding |
 | **Control room** | Run the whole plant live: 13 situations from a normal day to an earthquake and a wave, 6 human mistakes, interlocks, a look 20 minutes ahead before a risky order, alarms by priority, the next thing to do, a debrief | Order and timing of published studies; fuel uncovered after about 75 minutes in the Three Mile Island case |
 | Defence in depth | Separate trains, shared failures, people, last lines; how likely fuel damage is and why | Published studies: about 1 in 100,000 to 1,000,000 years |
 | What is inside | 45 isotopes in the core, the pool, dry storage and the steel, from an hour to 1,000 years | 3,080 PBq of iodine-131 and 310 of caesium-137 in a 1,000 MW core; decay heat within 16 % of the ANS curve |
@@ -62,6 +64,10 @@ Twelve benches follow one plant from the fuel to the fish. The strip on top carr
 **What it is not.** These are teaching models with one fuel rod, one loop and a straight wind. Doses are right within a factor of three to ten. Nothing here may be used to run a plant or to decide in an emergency: follow the operator, the regulator and the authorities. Safety benches are searched one way only, towards less harm, by people and by agents alike. Plutonium appears as radioactivity only, and enrichment stops at 5 % for water reactors and under 20 % for small gas reactors.
 
 The data in `src/data/nuclides.json` and `if97.json` come from `tools/make-nuclear.py` (half-lives and decay chains: ICRP 107 through the radioactivedecay package; water: IAPWS-IF97).
+
+## Verification study
+
+`verification/` holds the scripts, references and results of a study that puts the same questions to versions 0.5.0, 0.6.0 and 0.6.1.
 
 ## Find the best setup
 

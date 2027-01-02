@@ -1,0 +1,4 @@
+results/*.csv
+results/values.json
+results/curves.json
+__pycache__/
